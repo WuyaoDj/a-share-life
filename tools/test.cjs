@@ -1,6 +1,6 @@
 // Run with node tools/test.cjs
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const code=['assets/market.js','engine.js'].map(file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8')).join('\n')
+const code=['assets/market.js','engine.js','journey.js'].map(file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8')).join('\n')
 Function('assert',code+'\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
  const ledger=()=>assert.equal(worth(),round2(s.fund+s.income-s.expenses+s.profit))
@@ -43,5 +43,23 @@ function regression(assert){
  s=newLife(20150612,5000)
  for(let i=0;i<15&&!s.ended;i++){advance(240);if(s.event!==null)resolveEvent(1)}
  assert.ok(s.ended)
+ s=newLife(20070101)
+ deliverLetters()
+ assert.equal(reply('mom',1),true);ledger()
+ assert.equal(reply('mom',1),false)
+ assert.equal(reply('route',0),false)
+ journey().orders=7
+ assert.equal(reply('route',0),true)
+ assert.equal(wageExtra(0),45)
+ assert.ok(pet());assert.equal(pet(),false)
+ for(let i=0;i<100;i++){
+  const d=dealDuel(10139*i)
+  for(let j=0;j<duelRounds;j++)playRound(d,(j%3)*.5)
+  assert.ok(duelBars(d).at(-1)[0]<=date())
+  assert.ok(!duelBars(d).some(r=>r[6]))
+  settleDuel(d);settleDuel(d)
+  assert.equal(journey().duels,i+1);ledger()
+ }
+ console.log('Letters, bonuses, cat and 100 blind duels passed.')
  console.log('Quotes, accounting, T+1, suspensions, dividends, expenses, jobs and endings passed.')
 }

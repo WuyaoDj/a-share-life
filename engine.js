@@ -93,6 +93,7 @@ function trade(qty,sell){
    pos.cost+=cost;pos.qty+=qty;pos.locked+=qty;s.book[id]=pos
    say('已上车，坐等起飞！')
  }
+ trackOrder(id,sell,qty,price)
  s.pnl=round2(s.pnl-f);s.profit=round2(s.profit-f);s.trades++
  log('交易',(sell?'卖出':'买入')+stocks[id].name+' '+qty+' 股，成交价 '+fmt(price)+' 元。')
 }
@@ -111,7 +112,7 @@ function jobProblem(id){
 function work(id,quiet=false){
  if(jobProblem(id))return 0
  const [title,cost,low,high,mood]=jobs[id]
- const wage=Math.round(low+rnd()*(high-low))+Math.min(80,Math.floor(s.worked/10)*5)+(id===1?cars[s.car][2]:0)
+ const wage=Math.round(low+rnd()*(high-low))+wageExtra(id)
  adjust(-cost,id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
  if(!quiet){log('打工',title+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！'][id])}
  return wage
@@ -157,10 +158,11 @@ function encounter(auto,old){
  }else if(days()%37===0)s.event=Math.floor(rnd()*6)
  if(s.event!==null){
   log('际遇',choices[s.event][0])
-  if(auto)resolveEvent(1)
+  if(auto&&resolveEvent(1))resolveEvent(0)
  }
 }
 function check(){
+ deliverLetters()
  s.curve||=[]
  if(!s.curve.length||s.curve.at(-1)[0]!==date())s.curve.push([date(),worth()])
  else s.curve.at(-1)[1]=worth()
@@ -182,6 +184,7 @@ function advance(count=1,auto=false){
     gain+=work(id,true)
   }
   const prev=date(),old=marketValue(),lastAge=age()
+  if(old>0)journey().daysHeld++
   s.day++;i++
   let distribution=0
   for(const id in s.book){
@@ -200,9 +203,10 @@ function advance(count=1,auto=false){
   const charge=(elapsed-food)*32+elapsed*((s.house?0:55)+[0,15,20,55][s.car])
   cost+=charge;spend(charge)
   const shock=old?Math.max(-9,Math.min(7,Math.round(100*s.pnl/old))):0
-  adjust(36+homes[s.house][2]*3,(s.mood<20?-2:0)+(s.cash<0?-1:0)+(s.energy<8?-1:0),shock+(s.mood<65?2:0)+(s.cash<0?-3:0))
+  adjust(36+homes[s.house][2]*3+(journey().mail.dad?.pick===0?10:0),(s.mood<20?-2:0)+(s.cash<0?-1:0)+(s.energy<8?-1:0),shock+(s.mood<65?2:0)+(s.cash<0?-3:0))
   s.rest=false;s.cat=false;s.shift=0
   if(age()>lastAge){log('生活','今天满 '+age()+' 岁了，橘子陪你过生日。');adjust(0,0,10)}
+  if(typeof refreshRumor==='function')refreshRumor()
   encounter(auto,old)
   check()
  }

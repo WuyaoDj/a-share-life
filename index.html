@@ -12,6 +12,7 @@
 <header>
 <h1><i data-i="coin"></i><span>大<span>A</span>人生</span></h1>
 <div class="calendar"><i data-i="calendar"></i><strong id="date"></strong><span id="weekday"></span><b id="day"></b></div>
+<button class="arenaLink" data-act="arena" title="K 线擂台"><i data-i="cup"></i><span>K线擂台</span></button>
 <div class="utils">
 <button data-act="sound" id="sound" aria-label="音效" title="音效开关"></button>
 <button data-act="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
@@ -19,6 +20,19 @@
 </div>
 <div class="advance"><button data-act="next" id="next">下一天 <i data-i="skip"></i></button><button data-act="speed" aria-label="快速推进" title="快速推进"><i data-i="down"></i></button></div>
 </header>
+<div id="district" hidden>
+<canvas id="world" tabindex="0" aria-label="沪上街区，用方向键移动，E 互动，或直接点击人物和建筑"></canvas>
+<div class="hud">
+<button class="badge" data-act="profile"><i data-i="face"></i><span id="snapshot"></span></button>
+<button class="streetMail badge" data-act="mail" aria-label="收件箱"><i data-i="mail"></i><b id="pending"></b></button>
+<button class="badge mapBtn" data-act="guide"><i data-i="pin"></i>地图</button>
+<button class="badge homeBtn" data-act="inside"><i data-i="house"></i>回家看盘</button>
+</div>
+<button class="task" id="objective" data-act="goal"></button>
+<div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="zoom" aria-label="切换视角"><i data-i="expand"></i></button></div>
+<button id="interact" data-act="interact" hidden></button>
+<div id="walkHelp">点人或店铺自动寻路，触屏可拖动行走</div>
+</div>
 <main>
 <section class="life">
 <div class="panel home">
@@ -26,8 +40,12 @@
 <img src="assets/room.png" alt="上海，阿强在窗边盯着两台炒股显示器，橘猫趴在床上打盹。">
 <canvas id="room" width="908" height="433"></canvas>
 <button class="location" data-act="estate"><i data-i="pin"></i><span id="place"></span></button>
+<button class="inbox" data-act="mail"><i data-i="mail"></i>消息<b id="unread"></b></button>
 <button class="talk" id="talk" data-act="talk"></button>
+<button class="monitor" data-act="stocks" aria-label="打开股票列表" title="切换股票"></button>
 <button class="cat" aria-label="摸摸橘猫" title="摸摸橘猫" data-act="cat"></button>
+<button class="outside" data-act="street"><i data-i="pin"></i>出门逛街 <i data-i="skip"></i></button>
+<button class="closet" data-act="closet" aria-label="橘子的衣柜" title="橘子的衣柜"><i data-i="kitty"></i><span id="collection"></span></button>
 </div>
 <div class="status">
 <button class="person" data-act="profile"><i data-i="face"></i><span><b>阿强</b><small id="age"></small></span></button>
@@ -65,6 +83,6 @@
 </div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="assets/market.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="actions.js"></script>
+<script src="assets/market.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="journey.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="extras.js"></script><script src="arcade.js"></script><script src="district.js"></script><script src="story.js"></script><script src="actions.js"></script>
 </body>
 </html>

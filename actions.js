@@ -24,7 +24,7 @@ function settings(){
  show('设置与存档',`<p>每次操作后会在此浏览器自动保存。手动存档可以保留一个回溯点。</p>
  ${line('手动存档',slot?dateStr(calendar[slot.s.day])+' · 第 '+(slot.s.day-slot.s.start+1)+' 天':'暂无')}
  <div class="inline">${btn('manual','手动存档')+btn('load','读档','btn',!slot)}</div>
- ${btn('profile','我的人生档案')+btn('source','行情来源与规则')+btn('reset','重新开局')+btn('retire','提前退休，结算人生')}`)
+ ${btn('profile','我的人生档案')+btn('ambiance','设置房间天气')+btn('journal','街区见闻录')+btn('source','行情来源与规则')+btn('reset','重新开局')+btn('retire','提前退休，结算人生')}`)
 }
 function reset(){
  show('新的股民人生',`<label>入市时间</label><select id="start"><option value="20070101">2007 年 · 全民炒股</option><option value="20140603">2014 年 · 牛市前夜</option><option value="20150612" selected>2015 年 · 站上五千点</option><option value="20180102">2018 年 · 风云再起</option><option value="20200102">2020 年 · 新十年</option><option value="20240102">2024 年 · 绝地反击</option></select>
@@ -34,7 +34,7 @@ function reset(){
  ${btn('start','开始新人生','primary')}${s.ended?btn('end','返回结局'):''}`,false,!!s.ended)
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点击股票名称选股，买入后按「下一天」查看盈亏。红涨绿跌，图表只显示当日及之前的行情。右上角小箭头可以快速推进。</p><p>每天最多打两份工、休息一次。买车解锁跑滴滴，上编程课可以接单。摸摸猫也能改善心情。点头像查看身家和成就。</p><p>房租每天 55 元，生活费每天 32 元，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重选入市年份、本金和年龄。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。点左下角任务可以自动寻路。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>点击股票名称选股，买入后按「下一天」查看盈亏。红涨绿跌，图表只显示当日及之前的行情。右上角小箭头可以快速推进。</p><p>每天最多打两份工、休息一次。买车解锁跑滴滴，上编程课可以接单。摸摸猫也能改善心情。点头像查看身家和成就。</p><p>房租每天 55 元，生活费每天 32 元，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重选入市年份、本金和年龄。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  show('行情与模拟规则',`<p>行情来自腾讯财经历史日 K 接口，离线快照覆盖 2004 至 2025 年的上证指数和 20 只 A 股。个股按上市时间开放，名称统一用简称。数据仅用于游戏，非实时，不构成投资建议。</p><p>使用不复权收盘价模拟成交。买入每手 100 股，次日可卖。停牌时沿用最近收盘估值。佣金按 0.03% 计算，最低 5 元，卖出另收 0.05%。不模拟涨跌停排队或滑点。</p><p>按行情附带的分红送转记录在除权日结算，可能有缺漏。图表保留除权缺口。行情、费用及成交均为简化回放。</p><p>总资产为现金、持仓和房车原价之和，今日盈亏只统计证券变动、红利和交易费。生活设定、房价和工资为虚构。</p>${btn('close','知道了','primary')}`)
@@ -47,6 +47,35 @@ function actions(act){
   return
  }
  switch(a){
+  case 'street':travel(true);break
+  case 'inside':travel(false);break
+  case 'guide':guide();break
+  case 'journal':journal();break
+  case 'goal':locate(mission()[2]);break
+  case 'locate':locate(v);break
+  case 'zoom':view.zoom=!view.zoom;resizeWorld();break
+  case 'interact':if(nearest)visit(nearest.id);break
+  case 'visit':visit(v);break
+  case 'story':story(v);break
+  case 'forecast':forecast();break
+  case 'tipstock':s.stock=local().hint.id;travel(false);break
+  case 'meal':if(s.cash>=(id?58:18)){spend(id?58:18);adjust(id?50:30,id?5:0,id?15:5);log('生活',id?'吃了碗黄鱼面。':'吃了碗葱油拌面。');finish('吃饱了，再去逛逛！')}break
+  case 'closet':closet();break
+  case 'wear':putOn(id);break
+  case 'ambiance':ambiance();break
+  case 'weather':journey().background=id;finish();break
+  case 'mail':mail();break
+  case 'letter':letter(v);break
+  case 'reply':answer(v,Number(u));break
+  case 'arena':arena();break
+  case 'fight':startFight();break
+  case 'bet':bet(id);break
+  case 'arcade':arcadeMenu();break
+  case 'play':arcadeReady(id);break
+  case 'launch':launchArcade(id);break
+  case 'lane':controlGame(id);break
+  case 'cashout':cashout();break
+  case 'pause':pauseGame();break
   case 'close':dismiss();break
   case 'sound':sound=!sound;render();if(sound)beep();toast(sound?'音效已开启':'音效已关闭');break
   case 'manual':if(save('manual')){settings();toast('手动存档已保存')}else toast('存档失败');break
@@ -76,7 +105,7 @@ function actions(act){
   case 'confirm':result(trade(Number($('quantity').value),!!id),id?'卖出成功':'买入成功');break
   case 'stocks':stockTab=0;stockList();break
   case 'tab':stockTab=id;stockList();break
-  case 'select':s.stock=id;finish();break
+  case 'select':s.stock=id;local().outside=false;finish();break
   case 'expand':large(s.stock);break
   case 'index':large(0);break
   case 'logs':show('人生日志',s.log.map(l=>entry(l)).join('')+'<small>保留最近 500 条记录</small>');break
@@ -88,7 +117,12 @@ function actions(act){
   case 'work':workView();break
   case 'job':job(id);break
   case 'rest':result(rest(),'午觉睡醒了，精力 +45');break
-  case 'cat':if(!s.cat){adjust(0,0,5);s.cat=true;log('生活','摸了摸橘子，心情 +5。');finish('橘子打起了呼噜，心情 +5')}else toast('橘子睡着了，明天再来吧。');break
+  case 'cat':{
+   const msg=pet()
+   if(msg)finish(msg)
+   else toast('橘子睡着了，明天再来吧。')
+   break
+  }
   case 'talk':{
    const list=['涨了怕踏空，跌了怕套牢。','先定个小目标，买辆车。','账户可以绿，生活得红火。','我研究了一晚上，决定睡觉。','今天的我，比昨天更懂风险。']
    say(list[(list.indexOf(s.speech)+1)%list.length]);render();break
@@ -100,7 +134,7 @@ document.addEventListener('click',e=>{
  if(!button||button.disabled)return
  $('toast').className=''
  const act=button.dataset.act
- if(act!=='sound')beep(act.startsWith('confirm')?1:0)
+ if(!['lane','sound'].includes(act.split(':')[0]))beep(act.startsWith('confirm')?1:0)
  actions(act)
 })
 modal.addEventListener('cancel',e=>{if(modal.dataset.lock==='yes')e.preventDefault()})

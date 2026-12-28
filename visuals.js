@@ -31,37 +31,53 @@ skyline()
 window.addEventListener('resize',skyline)
 let jobScene=null
 function animate(t){
+ if(outdoors()){
+  if(jobScene&&$('job'))drawJob(t)
+  if(!reduce.matches)requestAnimationFrame(animate)
+  return
+ }
  const p=$('room').getContext('2d')
+ const room=interior(),dark=room==='home'
  p.clearRect(0,0,908,433)
  // steam over the noodles, dust, sleeping cat and the flashing tower beacon
  for(let i=0;i<3;i++)for(let j=0;j<7;j++){
   let step=(Math.floor(t/150)+j+i*7)%21
-  let x=(s.house?445:452)+i*6+Math.floor(2*Math.sin(step/2+i))
+  let x=(dark?445:452)+i*6+Math.floor(2*Math.sin(step/2+i))
   p.fillStyle='rgba(255,247,210,'+(21-step)/47+')'
   p.fillRect(x,238-step*2,3,3)
  }
- for(let i=0;i<42;i++){
+ if(room==='rain'||(dark&&raining()&&journey().background===0)){
+  p.save()
+  p.beginPath();p.rect(300,10,449,126);p.rect(705,136,69,52);p.clip()
+  p.fillStyle='#acdfff88'
+  for(let i=0;i<100;i++){
+   const y=(t*.27+i*179)%192,x=300+i*79%490-y*.19
+   p.fillRect(x,y,1,6);p.fillRect(x-1,y+6,1,4)
+  }
+  p.restore()
+ }else for(let i=0;i<42;i++){
   const x=40+((i*131+t/100)%800),y=(i*67+t/70)%365
   p.fillStyle='rgba(255,239,154,'+(.33+.32*Math.sin(i+t/550))+')'
   p.fillRect(Math.round(x),Math.round(y),2,2)
  }
- if(t%1800<900){p.fillStyle='#ffede0';p.fillRect(s.house?752:708,s.house?51:36,4,4)}
+ if(t%1800<900){p.fillStyle='#ffede0';p.fillRect(dark?752:708,dark?51:36,4,4)}
  for(let i=0;i<2;i++){
   const k=(Math.floor(t/240)+i*10)%20
   p.font=(12+Math.floor(k/3))+'px pixel';p.fillStyle='rgba(255,255,255,'+(1-k/20)+')';p.fillText('z',121+Math.floor(k*.7),262-k*2)
  }
  // independently rotating fan blades, on-screen cursor and trade tape
- if(!s.house){
+ if(!dark){
  p.save();p.translate(818,231);p.scale(.64,1);p.rotate(Math.floor(t/70)*.64)
  for(let i=0;i<3;i++){p.rotate(Math.PI*2/3);p.fillStyle='#ffe5bc40';p.fillRect(-6,9,12,25)}
  p.restore()
  }
  p.fillStyle='#ffc96980';p.fillRect(476+Math.floor(t/130)%72,171,1,54)
  for(let i=0;i<7;i++){p.fillStyle=Math.floor(t/420+i*1.7)%3?'#ff686b':'#64efb4';p.fillRect(679,165+i*7,Math.floor(3+Math.sin(t/300+i)*2),1)}
+ if(journey().hat)stamp(p,hats[journey().hat],106,251+Math.round(Math.sin(t/510)),2)
  if(jobScene&&$('job'))drawJob(t)
  if(!reduce.matches)requestAnimationFrame(animate)
 }
-requestAnimationFrame(animate)
+window.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(animate))
 reduce.addEventListener('change',()=>{if(!reduce.matches)requestAnimationFrame(animate)})
 function drawJob(t){
  const p=$('job').getContext('2d'),j=jobScene.id
@@ -164,6 +180,18 @@ function chart(id=s.stock,big=false){
   p.setLineDash([4,4]);line(0,cy,right,cy,col+'aa');p.setLineDash([])
   p.fillStyle=col;p.fillRect(right,cy-9,w-right,18);p.textAlign='center'
   label((close/100).toFixed(2),(right+w)/2,cy+4,'#14192d')
+  if(id&&!period){
+   p.font='bold 11px Menlo,monospace'
+   const marked=new Set()
+   for(const r of journey().records.slice().reverse()){
+    if(r.id!==id||marked.has(r.date))continue
+    const i=bars.findIndex(b=>b[0]===r.date)
+    if(i<0)continue
+    marked.add(r.date)
+    const xx=Math.max(8,Math.min(right-7,x(i))),yy=Math.max(9,Math.min(bottom-5,y(bars[i][r.sell?3:4])+(r.sell?-12:12)))
+    p.fillStyle=r.sell?colorDown:colorUp;p.fillRect(xx-7,yy-7,14,14);label(r.sell?'S':'B',xx,yy+4,'#10162e')
+   }
+  }
   if(hover!==null){
    const [dt,o,cl,hh,ll,v]=bars[hover]
    line(x(hover),0,x(hover),h-19,'#bbceeac0')

@@ -1,4 +1,5 @@
 'use strict'
+const roomImage=file=>'assets/'+file+'.png'
 const colors={账户:'#ffda62',生活:'#78d5ff',市场:'#bb9dff',打工:'#50e8c2',交易:'#ff8796',际遇:'#ffac72',成就:'#f3c55c'}
 const modal=$('modal'),content=$('content'),key='a-life-1'
 let sound=true,audioCtx,timer,autoJob=true,stockTab=0
@@ -50,9 +51,10 @@ function render(){
  $('sound').innerHTML=icon(sound?'sound':'mute')
  $('sound').setAttribute('aria-pressed',String(sound))
  $('place').textContent='上海 · '+homes[s.house][0]
- const bg=document.querySelector('.scene img'),file=s.house?'assets/home.png':'assets/room.png'
- if(bg.getAttribute('src')!==file){
-  bg.src=file;bg.alt=s.house?'阿强和橘子搬进了自己的家，窗外是上海的夜景。':'阿强在上海的出租屋里看盘。'
+ updateExtras()
+ const bg=document.querySelector('.scene img'),file=interior()
+ if(bg.dataset.room!==file){
+  bg.dataset.room=file;bg.src=roomImage(file);bg.alt=file==='rain'?'雨夜，阿强看着屏幕上一路下跌的行情。':file==='home'?'阿强和橘子搬进了自己的家，窗外是上海的夜景。':'阿强在上海的出租屋里看盘。'
   if(reduce.matches)animate(0)
  }
  $('age').textContent=age()+' 岁'
@@ -72,10 +74,12 @@ function render(){
  $('price').innerHTML=`<b>${q.price.toFixed(2)}</b> ${q.open?signed(q.change)+'%':'停牌'}`
  $('periods').innerHTML=periods()
  $('holding').innerHTML=`<span>持有 <b>${fmt(pos.qty,0)}</b> 股</span><span>可卖 <b>${fmt(available(),0)}</b> 股</span><span>成本 <b>${pos.qty?fmt(pos.cost/pos.qty):'--'}</b></span>`
- chart()
+ syncTown()
+ if(!outdoors())chart()
  save()
 }
 function show(title,body,wide=false,lock=false){
+ stopArcade()
  jobScene=null
  if($('toast').parentElement===content)document.body.append($('toast'))
  modal.className=wide?'wide':''
@@ -84,7 +88,7 @@ function show(title,body,wide=false,lock=false){
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
-function dismiss(){jobScene=null;modal.close()}
+function dismiss(){stopArcade();jobScene=null;modal.close()}
 function finish(message){
  check();dismiss();render()
  if(s.ended)ending()
@@ -131,7 +135,7 @@ function stockList(){
   let term=$('search').value.trim()
   let a=stocks.map((v,i)=>({...v,i,...quote(i)})).filter(o=>o.i&&o.end&&(stockTab!==1||s.book[o.i])&&(o.name+o.code).includes(term))
   if(stockTab===2)a.sort((x,y)=>y.change-x.change)
-  $('list').innerHTML=a.map(o=>row('select:'+o.i,o.name+' '+o.code,s.book[o.i]?position(o.i).qty+' 股':'未持有',`<span class="${tone(o.change)}">${fmt(o.price)}　${o.open?signed(o.change)+'%':'停牌'}</span>`)).join('')||'<p>没有符合条件的股票。</p>'
+  $('list').innerHTML=a.map(o=>row('select:'+o.i,o.name+' '+o.code,s.book[o.i]?position(o.i).qty+' 股':'未持有',`${spark(o)}<span class="${tone(o.change)}">${fmt(o.price)}　${o.open?signed(o.change)+'%':'停牌'}</span>`)).join('')||'<p>没有符合条件的股票。</p>'
  }
  $('search').oninput()
 }
@@ -167,8 +171,8 @@ function shopView(){
  show('生活商店',line('现金 '+fmt(s.cash)+' 元','存粮 '+s.food+' 天')+goods.map(([name,cost,,,,,desc],id)=>row('goods:'+id,name,desc,id===5&&s.course?'已学习':'¥'+cost,s.cash<cost||id===5&&s.course)).join('')+'<small>每天自动购买 32 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function workView(){
- show('打工补仓',line('精力 '+s.energy+' / 100','今日打工 '+s.shift+' / 2')+jobs.map(([name,cost,l,h,,desc],i)=>{
- const extra=Math.min(80,Math.floor(s.worked/10)*5)+(i===1?cars[s.car][2]:0)
+ show('打工补仓',btn('arcade','街机打工 · 亲自上阵赚奖金','primary')+'<small>赶时间？点下面的工作可直接结算基础工资。</small>'+line('精力 '+s.energy+' / 100','今日打工 '+s.shift+' / 2')+jobs.map(([name,cost,l,h,,desc],i)=>{
+ const extra=wageExtra(i)
  return row('job:'+i,name+'　精力 -'+cost,desc,jobProblem(i)||`¥${l+extra}~${h+extra}`,!!jobProblem(i))
  }).join('')+`<div class="inline">${btn('estate','去买车')}${btn('shop','补给 / 学编程')}</div>`)
 }

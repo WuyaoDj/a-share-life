@@ -318,4 +318,93 @@ function pixel(name){
  return '<svg aria-hidden="true" shape-rendering="crispEdges" viewBox="0 0 '+w+' '+rows.length+'">'+Object.keys(path).map(k=>'<path fill="'+palette[k]+'" d="'+path[k]+'"/>').join('')+'</svg>'
 }
 const icon=n=>'<i data-i="'+n+'">'+pixel(n)+'</i>'
-document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=pixel(el.dataset.i))
+
+Object.assign(sprites,{
+ cup:`...kkkkkkkkk...
+.kkwyyyyyyyokk.
+kykwyyyyyyyokyk
+kykwyyyyyoyokyk
+kykyyyowyyyokyk
+.kyoyyyyyyookk.
+..kkoyyyyookk..
+....koyyyok....
+.....koyok.....
+......kyk......
+.....koyok.....
+...kkkkkkkkk...
+...kbayyyabk...
+..kbbbbbbbbbk..
+..kkkkkkkkkkk..`,
+ mail:`.kkkkkkkkkkkkkk.
+kwwwwwwwwwwwwwwk
+kctwwwwwwwwwwtck
+kwctwwwwwwwwtcwk
+kwwctwwwwwwtcwwk
+kwwwctwwwwtcwwwk
+kwwwwcttttcwwwwk
+kwwwllcccc llwwwk
+kwwllwwwwwwllwwk
+kwllwwwwwwwwllwk
+kllllllllllllllk
+.kkkkkkkkkkkkkk.`.replace(' ',''),
+ kitty:`..k.........k..
+.kok.......kok.
+.krokkkkkkkor k.
+.kooyyoyoyyook.
+.koyyyyoyyyyok.
+koookyyyyykoook
+koyykywwwykyyok
+kyyywwwhwwwyyyk
+.kwwwwkkkwwwwk.
+..kkwwwwwwwkk..
+....kkkkkkk....`.replace(' ',''),
+ wang:`......kkkkkk......
+...kkkbbbbbbkkk...
+..kbbbbbkkbbbbbkk.
+.kbbbbkassakbbbbk.
+.kbbbassssssabbbk.
+.kbbassssssssabbk.
+.kbsskkksskkkssbk.
+kakkkkkkkkkkkkkkak
+kakbbblbkbbblbbkak
+kaskbbbkss kbbbksak
+.kassssassassssak.
+..kasskkkkkkssak..
+...kaskssssksak...
+....kakkkkkkak....
+...kbakasssakbk...
+..kdbkwkkkkwbdbk..
+.kdbdbkwhhwkbd bdk.
+kdbkdbbwhhwbbdkbdk`.replaceAll(' ',''),
+ helmet:`....kkkkkk....
+..kkyyyyyykk..
+.kywwyyyyyyok.
+kywyyyyyyyyyok
+kyyykkkkkyyyok
+kooyyyyyyyyook
+kkkkkkkkkkkkkk`,
+ crown:`......kk......
+.k...kyyk...k.
+kyk..kyyk..kyk
+kyykkyyyy kkyyk
+.kyyyryyryyyk.
+.koyyyyyyyyok.
+.koyooooooyok.
+..kkkkkkkkkk..`.replace(' ',''),
+ bow:`.kkk......kkk.
+krrrkk..kkrrrk
+krwrrrkkrrrwrk
+krrrrhrrhrrrrk
+khhrrhrrhrrhhk
+.kkhhkkkkhhkk.
+..kkkk..kkkk..`,
+ ingot:`.....kkkk.....
+....kyyyyk....
+.k.kywwyyyk.k.
+kykk yyyyyykkyk
+kyyyyyyyyyyyyk
+.koyyyyyyyyok.
+..kooooooook..
+...kkkkkkkk...`.replace(' ','')
+})
+document.querySelectorAll('i[data-i]').forEach(el=>el.innerHTML=pixel(el.dataset.i))

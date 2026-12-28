@@ -8,6 +8,18 @@
 
 下载解压后，直接打开 `index.html` 即可离线游玩。也可运行 `python3 tools/build.py`，在上级目录生成独立的「大A人生.html」。
 
+## 沪上街区
+
+开局找营业部门口戴墨镜的爷叔。他想吃一碗葱油拌面，吃完才肯说出那条“内部消息”。你可以去找 K 姐求证，也可以先写下判断，三天后回来对答案。人物、台词和市场传闻均为游戏虚构，传闻不读取未来价格，也不会自动交易。
+
+- 点击人物、建筑或左下角任务自动寻路。方向键或 WASD 移动，Shift 跑步，E 互动，M 选地点。手机支持在街道上拖动摇杆。
+- 点右上角「回家看盘」打开交易和生活面板。点房间内的「出门逛街」回到街区。
+- 找隔壁老王玩八轮盲盘对决。每轮选仓位后揭晓五根日 K，结算独立于人生账户。
+- 去快递驿站接急件，亲自送给街坊。街机打工可以变道收金币或挑战时机，保留快速打工选项。
+- 收件箱里的委托会随着经历解锁。试试赢过老王、拿到街机满分，再回家给橘子换装。
+
+![爷叔的消息](assets/uncle-preview.png)
+
 ## 怎样玩
 
 点击股票名称切换标的，点买入或卖出进行交易。点击上证指数打开大盘图。图表支持查看日、周、月 K 线，成交量和均线。下一天会跳到下个交易日，周末与假期照收生活费。旁边的箭头支持快速推进，也可以关闭自动打工。
@@ -25,7 +37,8 @@
 ## 文件
 
 - engine.js 包括行情查询、买卖、钱包、时间推进与事件。
+- district.js 和 story.js 负责街区渲染、寻路和任务。journey.js、extras.js 和 arcade.js 负责消息、盲盘擂台和街机挑战。
 - game.js 和 actions.js 管理交互、界面和存档，visuals.js 绘制 Canvas 动画与行情图，icons.js 包含像素图标。
 - node tools/test.cjs 运行模拟测试。运行 python3 tools/quotes.py 可重新拉取固定历史区间，需联网与 curl，会替换 assets/market.js。
-- assets/room.png 和 assets/home.png 由内置 imagegen 生成，对应提示词见同目录的 room-prompt.txt、home-prompt.txt。
+- assets 下的 room.png、home.png、street.png 和 rain.png 由内置 imagegen 生成，对应提示词保存在同目录的同名 -prompt.txt 文件中。
 - 使用 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) 12px 简体中文字体，许可文本在 assets/OFL.txt 与 assets/LICENSES 中。
