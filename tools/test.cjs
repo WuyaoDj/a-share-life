@@ -1,0 +1,47 @@
+// Run with node tools/test.cjs
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const code=['assets/market.js','engine.js'].map(file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8')).join('\n')
+Function('assert',code+'\n('+regression.toString()+')(assert)')(assert)
+function regression(assert){
+ const ledger=()=>assert.equal(worth(),round2(s.fund+s.income-s.expenses+s.profit))
+ assert.equal(quote(0).price,5166.35)
+ assert.equal(quote(1).price,266)
+ assert.equal(maxBuy(),300)
+ assert.ok(trade(1,false));assert.ok(trade(400,false))
+ assert.equal(trade(100,false),undefined)
+ assert.equal(available(),0)
+ assert.ok(trade(100,true))
+ ledger()
+ advance();assert.equal(date(),20150615);assert.equal(s.expenses,261)
+ assert.equal(available(),100)
+ assert.equal(trade(100,true),undefined);ledger()
+ assert.equal(quote(16).open,false)
+ assert.equal(quote(18).end,0)
+ assert.ok(jobProblem(1))
+ changeAsset('car',1);assert.ok(work(1)>0)
+ shop(2);assert.equal(s.food,7);ledger()
+ changeAsset('car',0);ledger()
+ s=newLife(20150716)
+ trade(100,false);advance()
+ assert.equal(position().qty,110);ledger()
+ assert.ok(!trade(110,true));ledger()
+ s=newLife()
+ assert.ok(advance(60)<60);assert.notEqual(s.event,null)
+ resolveEvent(1);assert.equal(s.event,null);ledger()
+ s=newLife(20070101,500000,45)
+ changeAsset('house',1);changeAsset('car',1);trade(200,false)
+ const count=advance(6000,true)
+ assert.equal(date(),20251231)
+ assert.ok(s.ended);assert.ok(count>4500);assert.equal(age(),63);ledger()
+ console.log('full life',count,'sessions,',s.health,'health, net worth',worth())
+ for(let i=1;i<stocks.length;i++){
+  s=newLife(20150612,500000);s.stock=i
+  if(!quote().open)continue
+  trade(100,false);advance(2600,true);ledger()
+  assert.equal(date(),20251231)
+ }
+ s=newLife(20150612,5000)
+ for(let i=0;i<15&&!s.ended;i++){advance(240);if(s.event!==null)resolveEvent(1)}
+ assert.ok(s.ended)
+ console.log('Quotes, accounting, T+1, suspensions, dividends, expenses, jobs and endings passed.')
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>大A人生 · 股民生存模拟器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="shell">
+<header>
+<h1><i data-i="coin"></i><span>大<span>A</span>人生</span></h1>
+<div class="calendar"><i data-i="calendar"></i><strong id="date"></strong><span id="weekday"></span><b id="day"></b></div>
+<div class="utils">
+<button data-act="sound" id="sound" aria-label="音效" title="音效开关"></button>
+<button data-act="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
+<button data-act="settings" title="设置与存档" aria-label="设置与存档"><i data-i="gear"></i></button>
+</div>
+<div class="advance"><button data-act="next" id="next">下一天 <i data-i="skip"></i></button><button data-act="speed" aria-label="快速推进" title="快速推进"><i data-i="down"></i></button></div>
+</header>
+<main>
+<section class="life">
+<div class="panel home">
+<div class="scene">
+<img src="assets/room.png" alt="上海，阿强在窗边盯着两台炒股显示器，橘猫趴在床上打盹。">
+<canvas id="room" width="908" height="433"></canvas>
+<button class="location" data-act="estate"><i data-i="pin"></i><span id="place"></span></button>
+<button class="talk" id="talk" data-act="talk"></button>
+<button class="cat" aria-label="摸摸橘猫" title="摸摸橘猫" data-act="cat"></button>
+</div>
+<div class="status">
+<button class="person" data-act="profile"><i data-i="face"></i><span><b>阿强</b><small id="age"></small></span></button>
+<div class="stats" id="stats"></div>
+</div>
+</div>
+<nav>
+<button data-act="work"><i data-i="bike"></i>去打工</button>
+<button data-act="shop"><i data-i="cart"></i>逛商店</button>
+<button data-act="estate"><i data-i="house"></i>买房买车</button>
+<button data-act="rest"><i data-i="bed"></i>休息</button>
+</nav>
+<div class="panel diary">
+<div class="heading"><h2><i data-i="book"></i>人生日志</h2><button class="link" data-act="logs">全部记录 <i data-i="right"></i></button></div>
+<div id="recent"></div>
+</div>
+</section>
+<section class="money">
+<div class="panel wallet">
+<div class="heading"><h2><i data-i="coins"></i>总资产<span class="dim">（元）</span></h2><button class="link" data-act="positions">我的持仓 <i data-i="right"></i></button></div>
+<div class="worth"><strong id="worth"></strong><div>今日盈亏<span id="pnl"></span></div></div>
+<div class="balances"><span>可用现金 <b id="cash"></b></span><span>持仓市值 <b id="marketValue"></b></span></div>
+</div>
+<div class="panel exchange">
+<div class="heading"><h2><i data-i="bars"></i>股票市场</h2><button class="index" data-act="index" id="index"></button></div>
+<div class="quote"><button data-act="stocks" id="stock"></button><div id="price"></div></div>
+<div class="tools"><div id="periods"></div><span id="ma"></span><button class="expand" data-act="expand" aria-label="放大图表" title="放大图表"><i data-i="expand"></i></button></div>
+<div class="graph" id="graph"><canvas id="chart" aria-label="真实历史K线及成交量"></canvas><div class="tooltip" hidden></div></div>
+<div id="holding"></div>
+<div class="trades"><button class="buy" data-act="buy"><i data-i="up"></i>买入</button><button class="sell" data-act="sell"><i data-i="up"></i>卖出</button></div>
+</div>
+</section>
+</main>
+<footer><span><em></em> <span id="autosave">自动存档已开启</span></span><button data-act="source">历史行情回放 · 仅供娱乐</button></footer>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="assets/market.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="actions.js"></script>
+</body>
+</html>
