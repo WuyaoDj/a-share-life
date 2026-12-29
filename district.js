@@ -1,13 +1,38 @@
 'use strict'
 // The town is drawn in map pixels. Collision uses feet rather than the whole sprite.
-const world=$('world'),ctx=world.getContext('2d'),block=new Image()
-block.src=roomImage('street')
-const streetArt=districts.map(({art},i)=>{
- if(!i)return block
- const img=new Image()
+const world=$('world'),ctx=world.getContext('2d')
+const streetArt=districts.map(()=>new Image())
+function loadStreet(zone){
+ const img=streetArt[zone]
+ if(img.getAttribute('src'))return
+ const art=districts[zone].art
+ img.onerror=()=>{
+  img.onerror=null
+  if(img.src.includes('release/'))img.src='assets/'+art+'.png'
+ }
  img.src=roomImage(art)
- return img
-})
+}
+// Streets stay navigable while the large illustration is arriving.
+function simpleStreet(p,zone){
+ const d=districts[zone],night=dayLight()<.5
+ const [b,edge]=brushes(p)
+ p.save()
+ b(0,0,1536,1024,night?'#212440':'#7c6f80')
+ for(const [x,y,r,t] of d.streets)b(x,y,r-x,t-y,night?'#46516b':'#ac9490')
+ for(let x=20;x<1536;x+=64)b(x,d.gate,38,4,'#ffebb177')
+ p.font='26px pixel,sans-serif';p.textAlign='center'
+ for(const o of d.places){
+  const x=o.x1+8,y=o.y1+8,w=o.x2-x-8,h=o.y2-y-8
+  edge(x,y,w,h,night?'#4b3750':'#b3745d')
+  edge(x+5,y+5,w-10,30,'#324257')
+  for(let u=x+25;u<x+w-20;u+=62)for(let v=y+55;v<y+h-135;v+=74)edge(u,v,39,52,night?'#ffcf7f':'#81acb3')
+  edge(o.x-40,y+h-96,80,96,'#39344a')
+  edge(o.x-32,y+h-88,64,83,night?'#e9aa67':'#537279')
+  edge(o.x-100,y+h-145,200,43,'#253648')
+  p.fillStyle='#ffeeb9';p.fillText(o.name,o.x,y+h-113,190)
+ }
+ p.restore()
+}
 const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let oldLife=null,hoverTarget=null,previousGoal='',stick=null
@@ -300,9 +325,11 @@ function nameplate(o,t,tracked){
 }
 function streetScene(p,zone,t){
  const img=streetArt[zone]
- if(!img.naturalWidth)return
- p.drawImage(img,0,0,1536,1024)
- if(p===ctx)focusStreet(p,zone,local(),t)
+ if(!img.naturalWidth)simpleStreet(p,zone)
+ else{
+  p.drawImage(img,0,0,1536,1024)
+  if(p===ctx)focusStreet(p,zone,local(),t)
+ }
  if(zone!==0){
   // Sun glints on the Huangpu, or the lights in the financial district.
   for(let i=0;i<38;i++){
@@ -364,7 +391,7 @@ function townLoop(t){
  const v=view,p=ctx,k=v.dpr*v.z
  p.setTransform(k,0,0,k,-Math.round(v.x*k),-Math.round(v.y*k))
  p.imageSmoothingEnabled=false
- if(streetArt[zoneId()].naturalWidth){
+ {
   streetScene(p,zoneId(),reduce.matches?0:t)
   const a=local(),goal=mission()[2]
   if(route.length){

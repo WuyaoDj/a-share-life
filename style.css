@@ -971,6 +971,6 @@ body.loading{overflow:hidden}
 #bootMeter:not([aria-valuenow]) div{width:30%;animation:wharf 1.25s ease-in-out infinite alternate}
 @keyframes wharf{from{transform:translateX(0)}to{transform:translateX(233%)}}
 #bootMeter.stalled div{animation:none!important;background:#d18472}
-.bootFoot{margin:14px 0 0;color:#bfcbdb;font-size:14px}
-#bootRetry{padding:6px 12px;color:#ffdb91;border:1px solid #a5875c}
+.bootFoot{flex-wrap:wrap;min-height:36px;margin:14px 0 0;color:#bfcbdb;font-size:14px}
+#bootRetry{padding:6px 12px;white-space:normal;color:#ffdb91;border:1px solid #a5875c}
 @media(max-height:510px){.harborFrame{width:min(62vw,400px);padding:9px 0}.harborTitle{font-size:30px}.harborTitle small,.bootFoot,.bootInfo{margin:8px 0}}

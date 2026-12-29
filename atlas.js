@@ -22,7 +22,8 @@ function drawRadar(t){
  radarDraw=t
  const p=$('radarMap').getContext('2d')
  p.setTransform(.25,0,0,.25,0,0)
- p.drawImage(streetArt[zoneId()],0,0,1536,1024)
+ if(streetArt[zoneId()].naturalWidth)p.drawImage(streetArt[zoneId()],0,0,1536,1024)
+ else simpleStreet(p,zoneId())
  p.fillStyle='#080f29a0';p.beginPath();p.rect(0,0,1536,1024);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
  p.strokeStyle='#faefd4';p.lineWidth=14;p.strokeRect(view.x,view.y,view.w,view.h)
  mapTrail(p,local(),route,reduce.matches?0:t)

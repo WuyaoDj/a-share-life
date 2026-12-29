@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>大A人生 · 股民生存模拟器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+<section id="arrival" aria-label="正在进入大A人生">
+ <div class="harborFrame">
+  <div class="harborTitle">大<span>A</span>人生<small>沪 上 股 民 生 存 记</small></div>
+  <canvas id="arrivalArt" width="384" height="139" aria-hidden="true"></canvas>
+  <div class="bootInfo"><span id="bootStatus" role="status">正在点亮外滩的灯…</span><span id="bootCount"></span></div>
+  <div id="bootMeter" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+  <div class="bootFoot"><span id="bootTip">一手股票，一碗面，一座城。</span><button type="button" id="bootRetry" hidden>重新加载</button></div>
+  <noscript>请开启 JavaScript 后刷新页面。</noscript>
+ </div>
+</section>
+<script src="harbor.js"></script>
+<script src="boot.js" onerror="document.getElementById('bootStatus').textContent='启动文件加载失败，请刷新页面。'"></script>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="shell">
+<header>
+<h1><i data-i="coin"></i><span>大<span>A</span>人生</span></h1>
+<div class="calendar"><i data-i="calendar"></i><strong id="date"></strong><span id="weekday"></span><b id="day"></b></div>
+<div class="utils">
+<button data-act="life" id="lifeOpen" title="沪上人生" aria-label="沪上人生"><i data-i="book"></i><span>沪上人生</span><b hidden></b></button>
+<button data-act="sound" id="sound" aria-label="音效" title="音效开关"></button>
+<button data-act="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
+<button data-act="settings" title="设置与存档" aria-label="设置与存档"><i data-i="gear"></i></button>
+</div>
+<button class="btn sleep" id="sleep" data-act="sleep" title="睡到明早 08:00，结算一天开支"><i data-i="moon"></i>提前睡觉</button>
+<div class="clock" title="现实 30 分钟为游戏一天"><time id="clock"></time><span id="rate">48×</span></div>
+</header>
+<div id="district" hidden>
+<canvas id="world" tabindex="0" aria-label="沪上街区，用方向键移动，E 互动，或直接点击人物和建筑"></canvas>
+<div class="hud">
+<button class="badge" data-act="profile"><i data-i="face"></i><span id="snapshot"></span></button>
+<button class="streetMail badge" data-act="mail" aria-label="收件箱"><i data-i="mail"></i><b id="pending"></b></button>
+<button class="badge mapBtn" data-act="guide"><i data-i="pin"></i><span id="mapName">石库门</span>地图</button>
+<button class="badge homeBtn" data-act="inside"><i data-i="house"></i>回家看盘</button>
+</div>
+<button data-act="paper" id="gazette" class="badge"><b id="climate"></b><span id="edition"></span></button>
+<button id="radar" data-act="guide" aria-label="展开小地图"><canvas width="384" height="256" id="radarMap"></canvas></button>
+<button class="task" id="objective" data-act="goal"></button>
+<div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="garage" aria-label="前往座驾" title="上车"><i data-i="sedan"></i></button><button data-act="zoom" aria-label="切换视角"><i data-i="expand"></i></button></div>
+<button id="interact" data-act="interact" hidden></button>
+<div id="walkHelp">点人或店铺自动寻路，触屏可拖动行走</div>
+</div>
+<main>
+<section class="life">
+<div class="panel home">
+<div class="scene">
+<img src="assets/room.png" alt="上海，阿强在窗边盯着两台炒股显示器，橘猫趴在床上打盹。">
+<canvas id="room" width="908" height="433"></canvas>
+<canvas id="flatPreview" width="384" height="216" data-act="flat" hidden></canvas>
+<button class="badge homeLink" data-act="flat"><i data-i="house"></i><span id="homeLink">我的家</span></button>
+<button class="location" data-act="estate"><i data-i="pin"></i><span id="place"></span></button>
+<button class="inbox" data-act="mail"><i data-i="mail"></i>消息<b id="unread"></b></button>
+<button class="talk" id="talk" data-act="talk"></button>
+<button class="monitor" data-act="stocks" aria-label="打开股票列表" title="切换股票"></button>
+<button class="cat" aria-label="摸摸橘猫" title="摸摸橘猫" data-act="cat"></button>
+<button class="outside" data-act="street"><i data-i="pin"></i>出门逛街 <i data-i="skip"></i></button>
+<button class="closet" data-act="closet" aria-label="橘子的衣柜" title="橘子的衣柜"><i data-i="kitty"></i><span id="collection"></span></button>
+</div>
+<div class="status">
+<button class="person" data-act="profile"><i data-i="face"></i><span><b>阿强</b><small id="age"></small></span></button>
+<div class="stats" id="stats"></div>
+</div>
+</div>
+<nav>
+<button data-act="work"><i data-i="bike"></i>去打工</button>
+<button data-act="shop"><i data-i="cart"></i>逛商店</button>
+<button data-act="estate"><i data-i="house"></i>买房买车</button>
+<button data-act="rest"><i data-i="bed"></i>休息</button>
+</nav>
+<div class="panel diary">
+<div class="heading"><h2><i data-i="book"></i>人生日志</h2><button class="link" data-act="album" id="albumBtn">人生相册 <i data-i="right"></i></button><button class="link" data-act="logs">全部记录 <i data-i="right"></i></button></div>
+<button class="pulseLine" data-act="mind" id="moodPulse"></button><div id="recent"></div>
+</div>
+</section>
+<section class="money">
+<div class="panel wallet">
+<div class="heading"><h2><i data-i="coins"></i>净资产<span class="dim">（元）</span></h2><button class="link" data-act="positions">我的持仓 <i data-i="right"></i></button></div>
+<div class="worth"><strong id="worth"></strong><div>今日盈亏<span id="pnl"></span></div></div>
+<div class="balances"><span>可用现金 <b id="cash"></b></span><span>持仓市值 <b id="marketValue"></b></span></div>
+</div>
+<div class="panel exchange">
+<div class="heading"><h2><i data-i="bars"></i>股票市场</h2>
+<div id="marketTabs" role="group" aria-label="行情分类">
+<button data-act="market:stock">个股</button><button data-act="market:overview">大盘</button>
+<button data-act="market:sectors">板块</button><button data-act="market:watch">自选</button>
+</div></div>
+<div id="sessionBar">
+ <span id="sessionStatus"></span><span class="simTag">模拟分时</span>
+ <button data-act="alerts" title="设置股价提醒"><i data-i="bell"></i>提醒<b id="alertCount"></b></button>
+ <button data-act="jump"><i data-i="skip"></i><span id="skipLabel">快进</span></button>
+</div>
+<div class="marketBody">
+<div id="stockView">
+<div id="ticker"></div>
+<div class="quote"><button data-act="stocks" id="stock"></button><div id="price"></div></div>
+<div class="tools"><div id="periods"></div><span id="ma"></span><button class="expand" data-act="expand" aria-label="放大图表" title="放大图表"><i data-i="expand"></i></button></div>
+<div class="graph" id="graph"><canvas id="chart" aria-label="模拟分时、K线及成交量"></canvas><div class="tooltip" hidden></div></div>
+<div id="holding"></div>
+<div class="trades"><button class="buy" data-act="buy"><i data-i="up"></i>买入</button><button class="sell" data-act="sell"><i data-i="up"></i>卖出</button></div>
+</div>
+<div id="boardView" hidden></div>
+</div>
+</div>
+</section>
+</main>
+<footer><span><em></em> <span id="autosave">自动存档已开启</span></span><button data-act="source">行情来源与规则 · 仅供娱乐</button></footer>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
+<div id="toast" role="status"></div>
+<!-- embedded scenes -->
+<script src="assets/stocks.js"></script>
+<script src="assets/market.js"></script>
+<script src="assets/indices.js"></script>
+<script src="icons.js"></script>
+<script src="engine.js"></script>
+<script src="intraday.js"></script>
+<script src="living.js"></script>
+<script src="journey.js"></script>
+<script src="visuals.js"></script>
+<script src="game.js"></script>
+<script src="extras.js"></script>
+<script src="arcade.js"></script>
+<script src="city.js"></script>
+<script src="district.js"></script>
+<script src="story.js"></script>
+<script src="clock.js"></script>
+<script src="market-board.js"></script>
+<script src="home-art.js"></script>
+<script src="lifestyle.js"></script>
+<script src="light.js"></script>
+<script src="atlas.js"></script>
+<script src="motors.js"></script>
+<script src="driving.js"></script>
+<script src="outings.js"></script>
+<script src="market-ui.js"></script>
+<script src="chronicle.js"></script>
+<script src="residents.js"></script>
+<script src="gazette.js"></script>
+<script src="life-art.js"></script>
+<script src="life-pages.js"></script>
+<script src="actions.js"></script>
+</body>
+</html>

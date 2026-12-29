@@ -5,7 +5,7 @@ import re, json
 root=Path(__file__).resolve().parents[1]
 def url(path,mime):
     return f'data:{mime};base64,' + b64encode((root/path).read_bytes()).decode('ascii')
-html=(root/'index.html').read_text()
+html=(root/'source.html').read_text()
 style=(root/'style.css').read_text()
 font=next((root/'assets').glob('*.woff2')).relative_to(root)
 style=style.replace(str(font),url(font,'font/woff2'))
