@@ -231,12 +231,15 @@ function editDecor(id){
 }
 function panelScreens(id){
  const count=id===4?2:6
+ show(icon('bars')+decor[id][0],'<small>最近 24 根日线 · 优先展示当前个股、持仓和自选股</small><div class="wallQuotes" id="liveWall" data-count="'+count+'">'+monitorQuotes(count)+'</div>'+btn('flat','回房间'),true)
+}
+function monitorQuotes(count){
  const ids=[...new Set([s.stock,...Object.keys(s.book).map(Number),...s.watchlist||[],...marketSnapshot().ranked.map(x=>x.id)])]
  const cards=ids.filter(i=>quote(i).end).slice(0,count).map(i=>{
   const a=stocks[i],q=quote(i)
   return btn('select:'+i,`<span>${a.name} <small>${a.code}</small></span>${spark({...a,...q})}<span>${fmt(q.price)}　${colorNum(q.change,'%')}</span>`,'monitorCard')
  }).join('')
- show(icon('bars')+decor[id][0],'<small>最近 24 根日线 · 优先展示当前个股、持仓和自选股</small><div class="wallQuotes">'+cards+'</div>'+btn('flat','回房间'),true)
+ return cards
 }
 function decorShop(){
  const flat=roomState()

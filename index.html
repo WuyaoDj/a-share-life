@@ -78,12 +78,17 @@
 <button data-act="market:stock">个股</button><button data-act="market:overview">大盘</button>
 <button data-act="market:sectors">板块</button><button data-act="market:watch">自选</button>
 </div></div>
+<div id="sessionBar">
+ <span id="sessionStatus"></span><span class="simTag">模拟分时</span>
+ <button data-act="alerts" title="设置股价提醒"><i data-i="bell"></i>提醒<b id="alertCount"></b></button>
+ <button data-act="jump"><i data-i="skip"></i><span id="skipLabel">快进</span></button>
+</div>
 <div class="marketBody">
 <div id="stockView">
 <div id="ticker"></div>
 <div class="quote"><button data-act="stocks" id="stock"></button><div id="price"></div></div>
 <div class="tools"><div id="periods"></div><span id="ma"></span><button class="expand" data-act="expand" aria-label="放大图表" title="放大图表"><i data-i="expand"></i></button></div>
-<div class="graph" id="graph"><canvas id="chart" aria-label="K线及成交量"></canvas><div class="tooltip" hidden></div></div>
+<div class="graph" id="graph"><canvas id="chart" aria-label="模拟分时、K线及成交量"></canvas><div class="tooltip" hidden></div></div>
 <div id="holding"></div>
 <div class="trades"><button class="buy" data-act="buy"><i data-i="up"></i>买入</button><button class="sell" data-act="sell"><i data-i="up"></i>卖出</button></div>
 </div>
@@ -96,6 +101,6 @@
 </div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="assets/stocks.js"></script><script src="assets/market.js"></script><script src="assets/indices.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="living.js"></script><script src="journey.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="extras.js"></script><script src="arcade.js"></script><script src="city.js"></script><script src="district.js"></script><script src="story.js"></script><script src="clock.js"></script><script src="market-board.js"></script><script src="home-art.js"></script><script src="lifestyle.js"></script><script src="light.js"></script><script src="atlas.js"></script><script src="driving.js"></script><script src="outings.js"></script><script src="actions.js"></script>
+<script src="assets/stocks.js"></script><script src="assets/market.js"></script><script src="assets/indices.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="intraday.js"></script><script src="living.js"></script><script src="journey.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="extras.js"></script><script src="arcade.js"></script><script src="city.js"></script><script src="district.js"></script><script src="story.js"></script><script src="clock.js"></script><script src="market-board.js"></script><script src="home-art.js"></script><script src="lifestyle.js"></script><script src="light.js"></script><script src="atlas.js"></script><script src="driving.js"></script><script src="outings.js"></script><script src="market-ui.js"></script><script src="actions.js"></script>
 </body>
 </html>

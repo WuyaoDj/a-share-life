@@ -21,7 +21,7 @@ function wageExtra(id){
 }
 function trackOrder(id,sell,qty,price){
  const history=journey().records
- history.push({id,date:date(),sell,qty,price})
+ history.push({id,date:date(),sell,qty,price,minute:s.intraday?minuteOfDay():null})
  if(history.length>500)history.shift()
 }
 const wardrobe=[
@@ -102,7 +102,7 @@ function pet(){
 const duelRounds=8, stride=5
 function dealDuel(seed){
  let rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- const pool=stocks.map((item,id)=>({id,end:quote(id).end})).filter(x=>x.id&&x.end>=80)
+ const pool=stocks.map((item,id)=>({id,end:quote(id,completedDay()).end})).filter(x=>x.id&&x.end>=80)
  if(!pool.length)return null
  for(let trial=0;trial<250;trial++){
   const {id,end}=pool[Math.floor(rand()*pool.length)]

@@ -99,15 +99,20 @@ function visit(id){
    btn('arcade','玩街机打工'),btn('work','找一份工作')])
  }
  if(id==='home')return travel(false)
- if(id==='hall')return show(icon('bars')+'上海证券营业部',line('上证指数 '+fmt(quote(0).price),colorNum(quote(0).change,'%'))+
-  (a.stage===5?row('tipstock',stocks[a.hint.id].name+' · '+fmt(quote(a.hint.id).price)+' 元','约定揭晓日 '+dateStr(calendar[a.hint.end]),'看盘'):'')+
+ if(id==='hall')return show(icon('bars')+'上海证券营业部','<div class="stack" id="liveHall">'+hallQuotes()+'</div>'+
   btn('inside','打开交易终端')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓'))
  if(id==='store')return shopView()
  if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
 }
+function hallQuotes(){
+ const a=local()
+ return line('上证指数 '+fmt(quote(0).price),colorNum(quote(0).change,'%'))+
+  (a.stage===5?row('tipstock',stocks[a.hint.id].name+' · '+fmt(quote(a.hint.id).price)+' 元','约定揭晓日 '+dateStr(calendar[a.hint.end]),'看盘'):'')
+}
 function startRumor(){
  const a=local()
- const pool=stocks.map((o,id)=>id).filter(id=>id&&quote(id,calendar[s.day]).open)
+ const pool=stocks.map((o,id)=>id).filter(id=>id&&quote(id,calendar[s.day]).open&&quote(id).price>0)
+ if(!pool.length)return toast('等开盘后再来找爷叔吧')
  const id=pool[(s.day+3+a.round*11)%pool.length]
  a.hint={id,at:s.day,end:Math.min(s.day+3,calendar.length-1),price:quote(id).price,verified:false}
  a.stage=3

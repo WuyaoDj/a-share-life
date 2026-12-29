@@ -115,7 +115,7 @@ function previousClose(r,p){
 function quoteRows(a,d){
  let lo=0,hi=a.length
  while(lo<hi){let m=(lo+hi)>>1;if(a[m][0]<=d)lo=m+1;else hi=m}
- const r=a[lo-1],p=a[lo-2],price=(r?.[2]||0)/100,last=previousClose(r,p)
+ const p=a[lo-2],r=s.intraday?visibleBar(a,a[lo-1],p):a[lo-1],price=(r?.[2]||0)/100,last=previousClose(r,p)
  return {price,change:last?(price-last)/last*100:0,open:r?.[0]===d,end:lo,r}
 }
 const position=(id=s.stock)=>s.book[id]||{qty:0,locked:0,cost:0}
@@ -129,13 +129,15 @@ function orderCost(qty,sell){
  return [round2(sell?amount-f:amount+f),f]
 }
 function maxBuy(){
+ if(!quote().price)return 0
  let n=Math.max(0,Math.floor(s.cash/(quote().price*100*1.0003)))*100
  while(n>0&&orderCost(n,false)[0]>s.cash)n-=100
  return n
 }
 function trade(qty,sell){
  const {price,open}=quote(),id=s.stock,pos=position()
- if(!open||!id)return '当前不可交易'
+ if(s.intraday&&!canTradeNow())return sessionMessage()
+ if(!open||!id||price<=0)return '当前不可交易'
  if(!Number.isSafeInteger(qty)||qty<1||(qty%100&&!(sell&&qty===available())))return '按 100 股下单，零股可一次卖清'
  if(sell&&qty>available())return '可卖股份不足，今天买入的股票下一交易日可卖'
  const [cost,f]=orderCost(qty,sell)
@@ -149,9 +151,10 @@ function trade(qty,sell){
    pos.cost+=cost;pos.qty+=qty;pos.locked+=qty;s.book[id]=pos
    say('已上车，坐等起飞！')
  }
+ if(s.intraday)s.exposure=Math.max(s.exposure||0,marketValue())
  trackOrder(id,sell,qty,price)
  s.pnl=round2(s.pnl-f);s.profit=round2(s.profit-f);s.trades++
- log('交易',(sell?'卖出':'买入')+stocks[id].name+' '+qty+' 股，成交价 '+fmt(price)+' 元。')
+ log('交易',(s.intraday?clockLabel()+' ':'')+(sell?'卖出':'买入')+stocks[id].name+' '+qty+' 股，成交价 '+fmt(price)+' 元。')
 }
 function adjust(energy=0,health=0,mood=0){
  s.energy=clamp(s.energy+energy);s.health=clamp(s.health+health);s.mood=clamp(s.mood+mood)
@@ -205,6 +208,11 @@ function resolveEvent(i){
  adjust(0,health,mood);log('际遇',label+'，心情 '+signed(mood,0)+'，健康 '+signed(health,0)+'。')
  s.event=null
 }
+function recordLimit(id,q){
+ const threshold=stocks[id].code.startsWith('30')&&date()>=20200824?19.9:9.9
+ if(q.open&&q.change>=threshold&&q.r[2]===q.r[3])
+  memory('第一次抓住涨停板',stocks[id].name+' 收盘 '+signed(q.change)+'%。','limit')
+}
 function encounter(auto,old){
  const years=age()-s.startAge
  const drop=old?s.pnl/old:0
@@ -246,6 +254,7 @@ function advance(count=1,auto=false,singleDay=false){
     gain+=work(id,true)
   }
   const old=marketValue(),lastAge=age()
+  if(s.intraday)s.clockMs=0
   const tomorrow=new Date(utcDate(date())+86400000)
   s.civilDate=Number(tomorrow.toISOString().slice(0,10).replaceAll('-',''))
   const session=s.civilDate===calendar[s.day+1]
@@ -257,8 +266,7 @@ function advance(count=1,auto=false,singleDay=false){
   let distribution=0
   if(session)for(const id in s.book){
     const pos=s.book[id],q=quote(id)
-    if(q.open&&q.change>=((stocks[id].code.startsWith('30')&&date()>=20200824)?19.9:9.9)&&q.r[2]===q.r[3])
-     memory('第一次抓住涨停板',stocks[id].name+' 收盘 '+signed(q.change)+'%。','limit')
+    if(!s.intraday)recordLimit(id,q)
     pos.locked=0
     if(q.open&&q.r[6]){
       const [div,split]=bonus(q.r),amount=round2(pos.qty*div)
@@ -271,21 +279,24 @@ function advance(count=1,auto=false,singleDay=false){
   const charge=(s.food?0:32)+(s.house?0:55)+upkeep[s.car]
   if(s.food)s.food--
   cost+=charge;spend(charge)
-  const shock=old?Math.max(-9,Math.min(7,Math.round(100*s.pnl/old))):0
+  if(s.intraday)s.exposure=old
+  const shock=old&&!s.intraday?Math.max(-9,Math.min(7,Math.round(100*s.pnl/old))):0
   adjust(36+homes[s.house][2]*3+(journey().mail.dad?.pick===0?10:0),(s.mood<20?-2:0)+(s.cash<0?-1:0)+(s.energy<8?-1:0),shock+(s.mood<65?2:0)+(s.cash<0?-3:0))
   s.rest=false;s.cat=false;s.shift=0
   if(age()>lastAge){log('生活','今天满 '+age()+' 岁了，橘子陪你过生日。');adjust(0,0,10)}
-  if(typeof refreshRumor==='function')refreshRumor()
-  settleSlips()
-  if(session)encounter(auto,old)
+  if(!s.intraday||!session){
+   if(typeof refreshRumor==='function')refreshRumor()
+   settleSlips()
+   if(session)encounter(auto,old)
+  }
   check()
   if(singleDay)break
  }
  if(i||cost||gain){
   log('生活',(i>1?i+' 个交易日':'本期')+'生活开支 '+fmt(cost,0)+' 元。'+(gain?'打工收入 '+fmt(gain,0)+' 元。':''))
   const q=quote(0)
-  if(i)log('市场','上证指数收于 '+fmt(q.price)+' 点，'+signed(q.change)+'%。')
-  if(pnl)log('账户',(i>1?'这段时间':'今日')+'交易盈亏 '+signed(round2(pnl))+' 元。')
+  if(i&&!s.intraday)log('市场','上证指数收于 '+fmt(q.price)+' 点，'+signed(q.change)+'%。')
+  if(pnl&&!s.intraday)log('账户',(i>1?'这段时间':'今日')+'交易盈亏 '+signed(round2(pnl))+' 元。')
   const comments=['要不，先去送两单？','大盘在动，我心也在动。','听说楼下老王又赚了。','橘子，你觉得明天涨吗？','不急，机会总会有。']
   say(placed(7)&&Object.keys(s.book).length&&Object.keys(s.book).every(id=>quote(id).change<=-9.9)&&!marketClosed()?'六块屏幕，全绿了。':s.cash<0?'余额告急，得去挣钱了！':pnl<0?['我不看，它就没跌。','钱包瘦了，信仰还在。','今天又得加个夜班了。'][days()%3]:pnl>0?'今晚泡面加两根肠！':comments[days()%comments.length])
  }

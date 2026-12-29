@@ -824,3 +824,45 @@ nav button i,.menuArt i{filter:drop-shadow(0 2px #091520) drop-shadow(0 0 7px #f
  .calendar{gap:6px;font-size:15px}.calendar strong{font-size:15px}
  .calendar b{padding-left:6px}.calendar i{display:none}
 }
+
+/* Live market controls in the brass and dark-glass palette of the terminal. */
+#sessionBar,#sessionBar button,#sessionStatus{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#sessionBar{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--dim)}
+#sessionStatus{font-variant-numeric:tabular-nums}
+#sessionStatus:before{content:"";width:6px;height:6px;background:#c6a96e;box-shadow:0 0 5px #ffc76873}
+#sessionStatus.live{color:#9ff4db}
+#sessionStatus.live:before{background:#6fffd4;box-shadow:0 0 8px #48ffdc99}
+.simTag{font-size:12px;color:#b0c3cf;padding:2px 4px;border:1px solid #53636d;border-radius:2px}
+#sessionBar button{padding:4px 6px;min-height:28px;color:var(--gold);background:#39434a;border:1px solid #81735c;border-radius:3px;font-size:14px}
+#sessionBar button:first-of-type{margin-left:auto}
+#sessionBar button:hover{background:#51432f;border-color:var(--gold)}
+#sessionBar i{width:14px;height:14px}
+#sessionBar [data-act=jump] i{filter:brightness(4)}
+#alertCount:empty{display:none}
+#alertCount{font:12px var(--num);color:var(--white)}
+#price{border-radius:3px}
+.tools{white-space:nowrap}
+#bigMa{color:var(--gold);font:13px var(--num)}
+#bigMa span+span{margin-left:10px;color:#c59bff}
+#liveDetail .indexDetail{margin:0}
+@container(max-width:390px){
+ .tools button{padding:3px 5px;font-size:14px}
+ #ma{font-size:11px}
+ #ma span+span{display:none}
+ #sessionBar,#sessionBar button{font-size:13px;gap:3px}
+ #sessionBar i{width:12px;height:12px}
+}
+@container(max-width:340px){
+ #sessionBar button{padding:3px 5px}
+ #sessionBar i{display:none}
+ .simTag{border:0;padding:0 3px}
+}
+@container(max-width:290px){
+ #ma span{display:none}
+ #sessionBar{flex-wrap:wrap}
+}
+@media(max-width:500px){
+ .wide .tools{flex-wrap:wrap}
+ #bigMa{font-size:11px}
+ .tooltip{font-size:12px;line-height:1.4}
+}

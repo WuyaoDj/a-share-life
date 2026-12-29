@@ -15,16 +15,16 @@ function rangeChange(q,rows,span){
  for(let i=q.end-1;i>0&&rows[i][0]>base;i--){
   const prev=previousClose(rows[i],rows[i-1])
   if(prev<=0)return null
-  factor*=rows[i][2]/100/prev
+  factor*=(i===q.end-1?q.price:rows[i][2]/100)/prev
  }
  return (factor-1)*100
 }
-function marketSnapshot(span=1,historyOnly=false){
+function marketSnapshot(span=1,historyOnly=false,asOf=calendar[s.day]){
  const listed=[]
  for(let id=1;id<stocks.length;id++){
   const item=stocks[id]
   if(historyOnly&&item.simulated)continue
-  const q=quote(id,calendar[s.day])
+  const q=quote(id,asOf)
   if(q.end)listed.push({...item,...q,id,move:rangeChange(q,item.rows,span)})
  }
  const ranked=listed.filter(x=>x.move!==null).sort((a,b)=>b.move-a.move)
@@ -71,7 +71,7 @@ function poolBar(data){
  const {historyOnly}=marketUI
  const info=s.historicalQuotes?`<span>已上市 ${data.listed.length} 只</span>`:
   `<button data-act="historyOnly" aria-pressed="${historyOnly}">${historyOnly?'✓':'□'} 仅历史</button>`
- return `<div class="poolBar"><span>${marketClosed()?'休市 · ':''}${dateStr(calendar[s.day])} 收盘</span>${info}</div>`
+ return `<div class="poolBar"><span>${dateStr(calendar[s.day])} · ${phase()}</span>${info}</div>`
 }
 function breadth({up,flat,down}){
  const segment=(n,c)=>n?`<i style="flex:${n};background:var(--${c})"></i>`:''
@@ -134,14 +134,16 @@ function watchRows(){
  (sorted.length?stockRows(sorted):term?'<div class="marketEmpty">没有匹配的已上市股票</div>':
  '<div class="marketEmpty">点 ☆ 添加自选，随本局进度保存</div><div class="boardLine">可选股票</div>'+stockRows(listed))
 }
-function renderMarket(){
+function renderMarket(keep=false){
+ drawSession()
  const {tab,span,historyOnly}=marketUI,board=$('boardView')
  for(const button of $('marketTabs').children)button.setAttribute('aria-pressed',button.dataset.act==='market:'+tab)
  $('stockView').inert=tab!=='stock'
  board.hidden=tab==='stock'
  if(tab==='stock'){ticker();chart();return}
- board.scrollTop=0
+ const scroll=keep?board.scrollTop:0
  if(tab==='watch'){
+  if(keep&&$('watchRows'))return watchRows()
   board.innerHTML='<input type="search" id="watchSearch" aria-label="搜索添加自选股" placeholder="搜名称、原名或代码，点 ☆ 加自选"><div id="watchRows"></div>'
   $('watchSearch').value=marketUI.search
   $('watchSearch').oninput=e=>{marketUI.search=e.target.value;watchRows()}
@@ -150,6 +152,7 @@ function renderMarket(){
   const data=marketSnapshot(tab==='overview'?1:span,historyOnly)
   board.innerHTML=poolBar(data)+(tab==='overview'?overview(data):sectorBoard(data))
  }
+ board.scrollTop=scroll
 }
 function marketAction(a,v){
  const ui=marketUI,id=Number(v)
@@ -192,6 +195,7 @@ function marketAction(a,v){
 function indexDetail({rows}){
  const q=quoteRows(rows,calendar[s.day])
  if(!q.end)return ''
+ if(!q.open||phase()==='盘前')return line(!q.open?'停牌 · 最近收盘':'盘前参考价',q.price?fmt(q.price):'--')
  const [,open,close,high,low]=q.r
  const fields=[['开盘',fmt(open/100)],['最高',fmt(high/100)],['最低',low>Math.min(open,close)?'缺失':fmt(low/100)]]
  for(const n of [1,5,20]){

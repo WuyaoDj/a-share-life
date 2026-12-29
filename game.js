@@ -35,13 +35,13 @@ function read(slot){
 }
 function restore(slot){
  const data=read(slot)
- if(data){s=data.s;migrateHome();sound=data.sound;resetMarket();period=0;return true}
+ if(data){s=data.s;migrateHome();beginSession();sound=data.sound;resetMarket();period=-1;return true}
 }
 function entry([dt,kind,text],short=false){
  return `<div class="entry"><time>${dateStr(dt).slice(short?5:0)}</time><span class="tag" style="color:${colors[kind]}">${kind}</span><span>${text}</span></div>`
 }
 function periods(){
- return ['日K','周K','月K'].map((v,i)=>btn('period:'+i,v,i===period?'active':'')).join('')
+ return ['分时','日K','周K','月K'].map((v,i)=>btn('period:'+(i-1),v,i-1===period?'active':'')).join('')
 }
 function render(){
  $('date').textContent=dateStr(date())
@@ -61,6 +61,14 @@ function render(){
  $('stats').innerHTML=[['heart','健康',s.health,'#ff6275'],['bolt','精力',s.energy,'#ffda5d'],['smile','心情',s.mood,'#54e2ab']].map(([ico,n,val,col])=>`<div class="stat"><div>${icon(ico)}${n}<b>${val}</b></div><span><em style="width:${val}%;--bar:${col}"></em></span></div>`).join('')
  $('talk').textContent=s.speech
  $('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
+ $('periods').innerHTML=periods()
+ drawWallet()
+ updateCover()
+ syncTown()
+ if(!outdoors())renderMarket()
+ save()
+}
+function drawWallet(){
  $('worth').textContent='¥'+fmt(worth())
  $('cash').textContent=fmt(s.cash)
  $('cash').className=s.cash<0?'red':''
@@ -69,14 +77,10 @@ function render(){
  $('pnl').className=tone(s.pnl)
  const q=quote(),item=stocks[s.stock],pos=position()
  $('stock').innerHTML=`${item.name} <small>${item.code}${item.simulated?' · 模拟':''}</small> ${icon('down')}`
+ $('price').dataset.price=q.price
  $('price').className=tone(q.change)
  $('price').innerHTML=`<b>${q.price.toFixed(2)}</b> ${q.open?signed(q.change)+'%':marketClosed()?'休市':'停牌'}`
- $('periods').innerHTML=periods()
  $('holding').innerHTML=`<span>持有 <b>${fmt(pos.qty,0)}</b> 股</span><span>可卖 <b>${fmt(available(),0)}</b> 股</span><span>成本 <b>${pos.qty?fmt(pos.cost/pos.qty):'--'}</b></span>`
- updateCover()
- syncTown()
- if(!outdoors())renderMarket()
- save()
 }
 function show(title,body,wide=false,lock=false){
  stopArcade()
@@ -105,7 +109,7 @@ function lifeEvent(){
 }
 function trading(sell){
  const q=quote(),pos=position(),name=stocks[s.stock].name+(stocks[s.stock].simulated?' · 模拟行情':'')
- if(marketClosed())return toast('今日休市，下个交易日可买卖')
+ if(!canTradeNow())return jumpMenu(sessionMessage())
  if(!q.open)return toast('今日停牌，点击股票名称切换')
  if(sell&&!available()){
   show('卖出 · '+name,`<p>${pos.qty?'今天买入的股份已锁定，下一个交易日才能卖出。':'还没有持有这只股票。可以先选股买入，或看看其他持仓。'}</p>${btn('positions','查看我的持仓')}${btn('close','知道了','primary')}`)
@@ -117,14 +121,18 @@ function trading(sell){
   return
  }
  const action=sell?'卖出':'买入'
- show(action+' · '+name,`${line('成交价',fmt(q.price)+' 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
+ show(action+' · '+name,`${line('模拟现价','<b id="orderPrice"></b> 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
  <label for="quantity">交易数量（股）</label><div class="num">${btn('minus','−','')}<input id="quantity" inputmode="numeric" type="number" min="1" max="${max}" value="${Math.min(max,100)}">${btn('plus','＋','')}</div>
  <div class="tabs">${['1/4','1/2','全部'].map((n,i)=>btn('ratio:'+[4,2,1][i],n,'')).join('')}</div>
  <div id="estimate" class="stack"></div>
- <small>每手 100 股，当日买入下个交易日可卖。卖出零股时需一次卖清。</small>
+ <small>按确认时的模拟现价成交。每手 100 股，当日买入下个交易日可卖。卖出零股时需一次卖清。</small>
  ${btn('confirm:'+Number(sell),'确认'+action,'primary '+(sell?'sell':'buy'))}`)
  const input=$('quantity')
  input.oninput=()=>{
+  const live=quote(),max=sell?available():maxBuy()
+  input.max=max
+  $('orderPrice').className=tone(live.change)
+  $('orderPrice').textContent=fmt(live.price)
   let n=Number(input.value),[total,f]=orderCost(n,sell)
   $('estimate').innerHTML=Number.isInteger(n)&&n>0&&n<=max?line('模拟交易费用',fmt(f)+' 元')+line(sell?'预计到账':'合计支付','<b class="gold">'+fmt(total)+' 元</b>'):'<span class="red">请输入 1 至 '+max+' 之间的股数</span>'
  }
@@ -141,11 +149,14 @@ function stockList(){
  $('search').oninput()
 }
 function positions(){
+ show('我的持仓','<div id="livePositions" class="stack">'+positionBody()+'</div>')
+}
+function positionBody(){
  let list=Object.keys(s.book).map(id=>{
   const p=s.book[id],change=round2(quote(id).price*p.qty-p.cost)
   return row('select:'+id,stocks[id].name+(stocks[id].simulated?' · 模拟':'')+'　'+p.qty+' 股','成本 '+fmt(p.cost/p.qty)+' · 可卖 '+(p.qty-p.locked)+' 股',colorNum(change))
  }).join('')
- show('我的持仓',line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案'))
+ return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
  show(icon('face')+'阿强 · '+age()+' 岁',netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次',fmt(s.income)+' 元')+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))

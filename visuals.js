@@ -120,13 +120,13 @@ function drawJob(t){
   box(x+5,50,10,14,ink);sprite('face',x,33+bob,1);box(x,31+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
  }
 }
-let period=0
+let period=-1
 const colorUp='#ff626f',colorDown='#41dbab'
 function barsFor(id,period){
  const {rows}=chartItem(id),q=quoteRows(rows,calendar[s.day])
- if(!period)return rows.slice(Math.max(0,q.end-70),q.end)
+ if(!period)return visibleSeries(rows,q,70)
  let last,items=[]
- for(const r of rows.slice(Math.max(0,q.end-(period===1?410:1580)),q.end)){
+ for(const r of visibleSeries(rows,q,period===1?410:1580)){
   let key=period===1?Math.floor((Date.parse(dateStr(r[0]).replaceAll('.','-'))/86400000+3)/7):Math.floor(r[0]/100)
   if(key!==last){last=key;items.push(r.slice(0,6));continue}
   const x=items[items.length-1];x[0]=r[0];x[2]=r[2];x[3]=Math.max(r[3],x[3]);x[4]=Math.min(r[4],x[4]);x[5]+=r[5]
@@ -140,6 +140,11 @@ function chart(id=s.stock,big=false){
  const w=root.clientWidth,h=root.clientHeight,scale=window.devicePixelRatio||1
  if(!w||!h)return
  c.width=w*scale;c.height=h*scale;p.scale(scale,scale);tip.hidden=true
+ c.onpointermove=c.onpointerdown=c.onpointerleave=c.onpointercancel=null
+ const legend=$(big?'bigMa':'ma')
+ legend.textContent=''
+ if(period===-1)return drawTape(id,c,p,tip,legend,w,h)
+ delete c.dataset.hover
  const all=barsFor(id,period),bars=all.slice(-Math.min(56,Math.floor((w-52)/5.8)))
  if(!bars.length)return
  const hi=Math.max(...bars.map(x=>x[3])),lo=Math.min(...bars.map(x=>Math.min(x[4],x[1],x[2]))),gap=hi-lo||1
@@ -206,9 +211,14 @@ function chart(id=s.stock,big=false){
   }else tip.hidden=true
   showMA(hover===null?all.length:all.length-bars.length+hover+1)
  }
- draw(null)
- c.onpointermove=e=>draw(Math.max(0,Math.min(bars.length-1,Math.floor(e.offsetX/step))))
- c.onpointerleave=()=>draw(null)
+ const stamp=[id,calendar[s.day],period].join('-')
+ if(c.dataset.series!==stamp){delete c.dataset.bar;c.dataset.series=stamp}
+ draw(c.dataset.bar==null?null:Math.min(+c.dataset.bar,bars.length-1))
+ c.onpointermove=c.onpointerdown=e=>{
+  c.dataset.bar=Math.max(0,Math.min(bars.length-1,Math.floor(e.offsetX/step)))
+  draw(+c.dataset.bar)
+ }
+ c.onpointerleave=c.onpointercancel=()=>{delete c.dataset.bar;draw(null)}
 }
 // Draw the player's net worth only from sessions already played.
 function netGraph(){
@@ -218,4 +228,106 @@ function netGraph(){
  const points=data.map((v,i)=>[(400*i/(data.length-1)).toFixed(1),y(v).toFixed(1)].join(',')).join(' ')
  const col=data.at(-1)>=s.fund?colorUp:colorDown
  return '<div class="net"><small>净资产走势 · '+dateStr(calendar[s.start])+' — '+dateStr(date())+'</small><svg viewBox="0 0 400 84" aria-label="净资产走势"><path d="M0 '+y(s.fund)+'h400" stroke="#77829c" stroke-dasharray="5 4"/><polygon fill="'+col+'24" points="0,84 '+points+' 400,84"/><polyline points="'+points+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/></svg></div>'
+}
+
+function drawTape(id,c,p,tip,legend,w,h){
+ const {rows}=chartItem(id),q=quoteRows(rows,calendar[s.day])
+ const end=unfinished()?minuteIndex(minuteOfDay()):240
+ const stamp=id+'-'+calendar[s.day]
+ if(c.dataset.series!==stamp){delete c.dataset.hover;c.dataset.series=stamp}
+ const gold='#ffd575',blue='#7de6ff',dim='#a6bfce'
+ const label=(str,x,y,color=dim,align='center')=>{
+  p.fillStyle=color;p.textAlign=align;p.fillText(str,x,y)
+ }
+ if(!q.open||end<0){
+  p.font='16px sans-serif'
+  label(!q.end?'暂无行情':!q.open?'今日停牌':'等待 09:30 开盘',w/2,h/2-6,gold)
+  p.font='13px monospace'
+  if(q.price)label((q.open?'盘前参考价 ':'最近收盘 ')+fmt(q.price),w/2,h/2+20)
+  return
+ }
+ const t=minuteTape(rows,rows[q.end-1]),{prices,average,volumes}=t
+ const base=q.end>1?Math.round(previousClose(q.r,rows[q.end-2])*100):prices[0]
+ const radius=Math.ceil(Math.max(t.highs[end]-base,base-t.lows[end],base*.005,1)*1.08)
+ const vol=i=>volumes[i]-(volumes[i-1]||0)
+ let maxVol=1
+ for(let i=0;i<=end;i++)maxVol=Math.max(maxVol,vol(i))
+ const compact=w<390,font=compact?10:12
+ const left=Math.ceil((String(base+radius).length+1)*font*.61)+6
+ const right=w-(radius/base>=.1?7:6)*font*.61-5,top=10,bottom=Math.round(h*.70),floor=h-19
+ const x=i=>left+i*(right-left)/240
+ const y=n=>top+(base+radius-n)*(bottom-top)/(radius*2)
+ const line=(a,b,u,v,col)=>{
+  p.strokeStyle=col;p.beginPath();p.moveTo(a,b);p.lineTo(u,v);p.stroke()
+ }
+ const path=values=>{
+  p.beginPath()
+  for(let i=0;i<=end;i++)p.lineTo(x(i),y(values[i]))
+ }
+ const orders=id>0?journey().records.filter(o=>o.id===id&&o.date===q.r[0]&&o.minute!=null):[]
+ function draw(hover){
+  p.clearRect(0,0,w,h)
+  p.font=font+'px Menlo,Consolas,monospace'
+  p.lineWidth=1
+  for(let i=0;i<=4;i++){
+   const d=1-i/2,price=base+radius*d,yy=y(price)
+   const col=d>0?colorUp:d<0?colorDown:dim
+   if(!d)p.setLineDash([4,3])
+   line(left,yy,right,yy,d?'#35495a':'#8ba1ad')
+   p.setLineDash([])
+   label((price/100).toFixed(2),left-5,yy+4,col,'right')
+   label(signed(100*d*radius/base)+'%',right+4,yy+4,col,'left')
+  }
+  for(let i=0;i<=240;i+=60){
+   line(x(i),top,x(i),floor,i===120?'#4e6170':'#324455')
+   if(i%120===0||w>440)label(i===120?'11:30 / 13:00':tapeTime(i),x(i),h-4)
+  }
+  const bw=Math.max(1,(right-left)/240*.77)
+  for(let i=0;i<=end;i++){
+   const v=vol(i)
+   if(!v)continue
+   p.fillStyle=(prices[i]>=(prices[i-1]??base)?colorUp:colorDown)+'bc'
+   p.fillRect(x(i)-bw/2,floor,bw,-Math.max(1,v/maxVol*(floor-bottom-7)))
+  }
+  const glow=p.createLinearGradient(0,top,0,bottom)
+  glow.addColorStop(0,'#5edbfc55');glow.addColorStop(1,'#52cde504')
+  path(prices);p.lineTo(x(end),bottom);p.lineTo(left,bottom);p.closePath();p.fillStyle=glow;p.fill()
+  path(average);p.lineWidth=1.5;p.strokeStyle=gold;p.stroke()
+  path(prices);p.lineWidth=1.8;p.strokeStyle=blue;p.stroke()
+  const dot=(i,r,col)=>{
+   p.fillStyle=col;p.beginPath();p.arc(x(i),y(prices[i]),r,0,Math.PI*2);p.fill()
+  }
+  dot(end,7,'#78eaff4d');dot(end,3,blue)
+  p.lineWidth=1
+  p.font='bold 11px Menlo,monospace'
+  for(const order of orders){
+   const i=minuteIndex(order.minute)
+   if(i<0||i>end)continue
+   const yy=y(prices[i]),xx=x(i),mark=yy+(yy>bottom-23||order.sell&&yy>top+22?-16:16)
+   const col=order.sell?colorDown:colorUp
+   line(xx,yy,xx,mark,col)
+   p.fillStyle=col;p.fillRect(xx-7,mark-7,14,14)
+   label(order.sell?'S':'B',xx,mark+4,'#101b27')
+  }
+  const k=hover??end
+  legend.innerHTML='<span>均价 '+(average[k]/100).toFixed(2)+'</span>'
+  tip.hidden=hover===null
+  if(hover===null)return
+  const px=x(k),py=y(prices[k])
+  p.setLineDash([3,3]);line(px,top,px,floor,dim);line(left,py,right,py,dim);p.setLineDash([])
+  dot(k,3,'white')
+  tip.style.left=px>w/2?'0':'auto';tip.style.right=px>w/2?'auto':'0'
+  tip.innerHTML=(k===120?'11:30 / 13:00':tapeTime(k))+'<br>现价 '+fmt(prices[k]/100)+'<br>涨跌 '+signed((prices[k]/base-1)*100)+'%<br>均价 '+fmt(average[k]/100)+'<br>分钟量 '+fmt(vol(k),0)+' 手'+
+   orders.filter(o=>minuteIndex(o.minute)===k).map(o=>'<br>'+minuteText(o.minute)+(o.sell?' 卖出 ':' 买入 ')+o.qty+' 股').join('')
+ }
+ const inspect=e=>{
+  const i=Math.round((e.offsetX-left)*240/(right-left))
+  if(i>end+2||i< -2)return clear()
+  c.dataset.hover=Math.min(end,Math.max(0,i))
+  draw(+c.dataset.hover)
+ }
+ const clear=()=>{delete c.dataset.hover;draw(null)}
+ c.onpointermove=c.onpointerdown=inspect
+ c.onpointerleave=c.onpointercancel=clear
+ draw(c.dataset.hover==null?null:Math.min(end,+c.dataset.hover))
 }

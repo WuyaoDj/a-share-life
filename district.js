@@ -297,7 +297,7 @@ function exchangeBoard(p,t){
    p.fillStyle=item.change>=0?'#ff626c':'#6ae8a3'
    p.fillText(label+'  '+item.price.toFixed(2)+'  '+(item.open?signed(item.change)+'%':marketClosed()?'休市':'停牌'),621,130+i*24,199)
  })
- p.fillStyle='#ffe7a9';p.fillText(dateStr(date())+(marketClosed()?'   休市':'   交易日 '+days()),621,178)
+ p.fillStyle='#ffe7a9';p.fillText(dateStr(date())+('   '+phase()),621,178)
  for(let i=0;i<26;i++){
   const u=(t/900+i*.381)%1
   p.fillStyle='#ccffffaa';p.fillRect(778+Math.sin(i*9)*u*48,480-47*Math.sin(Math.PI*u)+30*u,3,5)

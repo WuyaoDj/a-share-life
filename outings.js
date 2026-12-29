@@ -13,7 +13,7 @@ function visitOuting(o){
  if(o.role){
   const captain=id==='captain'
   const text=captain?'我年轻时也盯盘。后来发现，鱼漂一沉就提竿，股价一沉……我只能先歇会儿。去船边试一竿？':
-   '今天路演的小测验有奖。先给你透个底，'+(marketSnapshot().sectors[0]?.name||'暂无数据')+'排在最近交易日的板块榜首。记住了？'
+   '今天路演的小测验有奖。先给你透个底，'+(marketSnapshot(1,false,completedDay()).sectors[0]?.name||'暂无数据')+'排在最近已收盘的板块榜首。记住了？'
   if(!usedTrip(id)){stampTrip(id);bond(id);save()}
   return chat(id,text,[btn('locate:'+(captain?'fishing':'conference'),captain?'去亲水平台钓鱼':'去路演中心答题'),btn('close','回头见')])
  }
@@ -39,16 +39,16 @@ function visitOuting(o){
    line('占一次打工 · 精力 −'+energyCost(1),'另奖 ¥380')+btn('outing:hotel',reason||'接单 · 去取车','primary',!!reason))
  }
  if(id==='conference'){
-  const sectors=marketSnapshot().sectors
+  const sectors=marketSnapshot(1,false,completedDay()).sectors
   const options=[sectors[0],sectors[3],sectors.at(-1)].filter(Boolean)
   options.push(...options.splice(0,date()%3))
-  return show(title,'<p>'+dateStr(calendar[s.day])+' 的收盘榜上，游戏里哪个板块的平均涨幅排第一？</p>'+
-   (used||!options.length?line('本场已结束',sectors[0]?.name||'暂无行情'):line('每日一次','答对得 ¥88')+options.map(g=>btn('outing:conference:'+g.id,g.name)).join(''))+
+  return show(title,'<p>'+(completedDay()?dateStr(completedDay()):'上一交易日')+' 的收盘榜上，游戏里哪个板块的平均涨幅排第一？</p>'+
+   (used||!options.length?line('本场已结束',sectors[0]?.name||'暂无行情'):line('每日一次','答对得 ¥88')+options.map(g=>btn('outing:conference:'+g.id+':'+completedDay(),g.name)).join(''))+
    btn('locate:analyst','去找许经理聊聊'))
  }
  if(id==='fishing')return fishing()
 }
-function outing(id,choice){
+function outing(id,choice,asOf){
  if(here(id)?.zone!==zoneId()||!outdoors())return
  if(id==='hotel'){
   if(jobProblem(1))return toast(jobProblem(1))
@@ -56,7 +56,7 @@ function outing(id,choice){
  }
  if(usedTrip(id))return toast('今天体验过了，明天再来')
  if(id==='conference'){
-  const best=marketSnapshot().sectors[0]
+  const best=marketSnapshot(1,false,Number(asOf)||completedDay()).sectors[0]
   if(!best)return
   stampTrip(id)
   const right=best.id===Number(choice)

@@ -3,8 +3,7 @@ const clockRate=48
 const dayMs=86400000
 
 function clockLabel(){
- const minutes=Math.floor((s.clockMs??0)/60000)
- return [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+ return minuteText(minuteOfDay())
 }
 
 function drawClock(){
@@ -14,26 +13,35 @@ function drawClock(){
  if($('rate').textContent!==rate)$('rate').textContent=rate
 }
 
-function tickClock(elapsed){
- if(s.ended||s.event!==null)return
- s.clockMs=(s.clockMs??0)+elapsed*clockRate
- if(s.clockMs<dayMs)return false
-
- while(s.clockMs>=dayMs){
-  s.clockMs-=dayMs
-  advance(1,false,true)
-  if(s.ended||s.event!==null){
-   s.clockMs=0
-   break
+// One path for natural time, fast-forward and early bed. Stop for decisions.
+function elapseGame(amount){
+ const start=date()
+ while(amount>0&&!s.ended&&s.event===null){
+  const now=s.clockMs||0
+  let stop=dayMs
+  if(unfinished()){
+   const m=minuteOfDay()
+   stop=closeAt*minuteMs
+   // Holdings can hit a new peak or a game ending even during a skip.
+   if(Object.keys(s.book).length)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
+  }
+  const step=Math.min(amount,stop-now)
+  markTo(now+step)
+  amount-=step
+  if(s.clockMs>=dayMs){
+   advance(1,false,true)
+   // No next date exists on the final historical session. Keep its closing valuation.
+   if(s.clockMs>=dayMs)s.clockMs=s.ended?dayMs-1:0
   }
  }
- return true
+ return start!==date()
 }
-
+function tickClock(elapsed){
+ return elapseGame(elapsed*clockRate)
+}
 function sleepUntilMorning(){
  if(s.ended||s.event!==null)return false
- advance(1,false,true)
- s.clockMs=s.ended?0:8*3600000
+ elapseGame(dayMs-(s.clockMs||0)+8*3600000)
  return true
 }
 
@@ -57,15 +65,23 @@ function sleepNow(){
 }
 
 function updateClock(elapsed){
- const wasReady=s.reviewReady
- if(!tickClock(elapsed))return drawClock()
- showNewDay(wasReady)
+ if(s.ended||s.event!==null)return drawClock()
+ const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
+ const newDay=tickClock(elapsed)
+ drawClock()
+ const current=phase(),changed=before!==current
+ if(newDay||s.ended||s.event!==null||(changed&&current==='已收盘')){
+  showNewDay(wasReady)
+ }else if(changed||(unfinished()&&index!==minuteIndex(minuteOfDay()))){
+  refreshQuotes()
+ }else drawSession()
 }
 
 function showNewDay(wasReady){
- // Expire yesterday's order form before accepting a different closing price.
+ // Expire the order before accepting a price from another session.
  if($('quantity'))dismiss()
  render()
+ if(modal.open)refreshMarketDialog()
  if(s.ended)ending()
  else if(s.event!==null)lifeEvent()
  else if(!wasReady&&s.reviewReady&&!modal.open)toast('90 天消费回顾已送达，打开人生相册查看。')

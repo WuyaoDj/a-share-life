@@ -1,5 +1,20 @@
 // Original low-resolution sprites. Each cell is one pixel.
 const sprites={
+bell:`
+.....kk.....
+....kyyk....
+...kyyyyk...
+..kywyyyok..
+..kywyyyok..
+..kyyyyyok..
+..kyyyyyok..
+.kyyyyyyyok.
+.kyyyyyyyok.
+kyyyyyyyyyok
+kooooooooook
+.kkkkkkkkkk.
+....kyyk....
+.....kk.....`,
 moon:`
 .....kkkk.......
 ...kkyyok...w...

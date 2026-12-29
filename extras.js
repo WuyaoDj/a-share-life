@@ -24,7 +24,8 @@ function celebrate(){
  setTimeout(()=>layer.remove(),2300)
 }
 function spark(o){
- const a=o.rows.slice(Math.max(0,o.end-24),o.end).map(r=>r[2])
+ const a=visibleSeries(o.rows,o,24).map(r=>r[2])
+ if(!a.length)return ''
  const min=Math.min(...a),span=Math.max(...a)-min||1
  return `<svg class="spark" viewBox="0 0 64 26"><polyline points="${a.map((v,i)=>i*2.7+','+(24-22*(v-min)/span)).join(' ')}" stroke="${a.at(-1)>=a[0]?colorUp:colorDown}" stroke-width="1.6" fill="none"/></svg>`
 }
