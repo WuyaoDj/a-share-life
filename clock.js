@@ -30,9 +30,39 @@ function tickClock(elapsed){
  return true
 }
 
+function sleepUntilMorning(){
+ if(s.ended||s.event!==null)return false
+ advance(1,false,true)
+ s.clockMs=s.ended?0:8*3600000
+ return true
+}
+
+function sleepNow(){
+ const button=$('sleep')
+ if(button.disabled||modal.open)return
+ const wasReady=s.reviewReady,energy=s.energy,expenses=s.expenses
+ if(!sleepUntilMorning())return
+ resetMove()
+ button.disabled=true
+ setTimeout(()=>{button.disabled=false},1500)
+ showNewDay(wasReady)
+ if(modal.open)return
+ const notice=document.createElement('div')
+ notice.className='daybreak'
+ notice.setAttribute('role','status')
+ notice.innerHTML=`${icon('moon')}<b>${dateStr(date())}　08:00</b>
+  <span>${marketClosed()?'今日休市':'交易日'}　${s.energy===energy?'精力已满':'精力 +'+(s.energy-energy)}　开支 ¥${fmt(s.expenses-expenses,0)}</span>`
+ document.body.append(notice)
+ setTimeout(()=>notice.remove(),1750)
+}
+
 function updateClock(elapsed){
  const wasReady=s.reviewReady
  if(!tickClock(elapsed))return drawClock()
+ showNewDay(wasReady)
+}
+
+function showNewDay(wasReady){
  // Expire yesterday's order form before accepting a different closing price.
  if($('quantity'))dismiss()
  render()

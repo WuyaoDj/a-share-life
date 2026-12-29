@@ -287,7 +287,7 @@ function advance(count=1,auto=false,singleDay=false){
   if(i)log('市场','上证指数收于 '+fmt(q.price)+' 点，'+signed(q.change)+'%。')
   if(pnl)log('账户',(i>1?'这段时间':'今日')+'交易盈亏 '+signed(round2(pnl))+' 元。')
   const comments=['要不，先去送两单？','大盘在动，我心也在动。','听说楼下老王又赚了。','橘子，你觉得明天涨吗？','不急，机会总会有。']
-  say(placed(7)&&Object.keys(s.book).length&&Object.keys(s.book).every(id=>quote(id).change<=-9.9)&&session?'六块屏幕，全绿了。':s.cash<0?'余额告急，得去挣钱了！':pnl<0?['我不看，它就没跌。','钱包瘦了，信仰还在。','今天又得加个夜班了。'][days()%3]:pnl>0?'今晚泡面加两根肠！':comments[days()%comments.length])
+  say(placed(7)&&Object.keys(s.book).length&&Object.keys(s.book).every(id=>quote(id).change<=-9.9)&&!marketClosed()?'六块屏幕，全绿了。':s.cash<0?'余额告急，得去挣钱了！':pnl<0?['我不看，它就没跌。','钱包瘦了，信仰还在。','今天又得加个夜班了。'][days()%3]:pnl>0?'今晚泡面加两根肠！':comments[days()%comments.length])
  }
  return i
 }
