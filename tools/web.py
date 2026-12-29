@@ -60,14 +60,14 @@ def pack_data():
     extra = [[code, name, encode(rows)] for code, name, rows in json.loads(idx)]
     groups = []
     size = 0
-    for ticker, _, payload in data[1:]:
+    for ticker, _, payload in data[4:]:
         if not groups or size + len(payload) > 940000:
             groups.append([])
             size = 0
         groups[-1].append([ticker, payload])
         size += len(payload)
     manifest = []
-    start = 1
+    start = 4
     for number, group in enumerate(groups):
         path = 'release/prices-%02d.js' % number
         (ROOT / path).write_text('gameBoot.packet(%d,%s);\n' % (number, dump(group)))
@@ -76,7 +76,8 @@ def pack_data():
     return ('const WEB_PACKS=' + dump(manifest) + ';\n'
             'const [benchmark,...INDEX_HISTORY]=' + dump([data[0], *extra]) +
             '.map(([code,name,payload])=>[code,name,unpackBars(payload)]);\n'
-            'const HISTORY=[benchmark,...STOCK_CATALOG.map(([code,name])=>[code,name,[]])];\n')
+            'const HISTORY=[benchmark,...STOCK_CATALOG.map(([code,name])=>[code,name,[]])];\n'
+            + dump([a[2] for a in data[1:4]]) + '.forEach((bars,i)=>HISTORY[i+1][2]=unpackBars(bars));\n')
 
 
 def compile_web():

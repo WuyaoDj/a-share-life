@@ -91,7 +91,13 @@ function actions(act){
    if(slot)show('读取手动存档','<p>将替换当前进度，回到 '+dateStr(slot.s.civilDate??calendar[slot.s.day])+'。</p>'+btn('restore','确认读档','primary')+(s.ended?btn('end','取消'):''),false,!!s.ended)
    break
   }
-  case 'restore':restore('manual');finish('已读取存档');break
+  case 'getMorePrices':gameBoot.completeMarket();break
+  case 'restore':
+   if(gameBoot.notice()&&gameBoot.required(read('manual')?.s).length){
+    gameBoot.completeMarket()
+    toast('正在载入存档所需的行情，完成后再读取。');break
+   }
+   restore('manual');finish('已读取存档');break
   case 'reset':reset();break
   case 'start':{
    const adventure=$('mode').value==='adventure'

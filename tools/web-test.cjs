@@ -15,7 +15,7 @@ const nodes={}
 const node=id=>nodes[id]??={id,style:{},firstElementChild:{style:{}},dataset:{},classList:{add(){},remove(){}},
  setAttribute(k,v){this[k]=v},remove(){},getContext(){return {}}}
 const window={addEventListener(){},removeEventListener(){}}
-const document={body:node('body'),getElementById:node,createElement:()=>({...node('script'),dataset:{}}),head:{
+const document={querySelectorAll:()=>[],body:node('body'),getElementById:id=>id==='search'?null:node(id),createElement:()=>({...node('script'),dataset:{}}),head:{
  append(el){
   const url=el.src.split('?')[0]
   requests[url]=(requests[url]||0)+1
@@ -24,16 +24,19 @@ const document={body:node('body'),getElementById:node,createElement:()=>({...nod
  }
 }}
 const boot=Function('window','document','matchMedia','HISTORY','WEB_PACKS','STOCK_CATALOG','unpackBars','console',
- "const firstLaunch=true,districts=[0],loadStreet=()=>{};\n"+read('boot.js')+'\nreturn gameBoot')(
+ "const location={protocol:'file:'},read=()=>({s:{book:{[WEB_PACKS[2][1]]:{qty:100}}}}),firstLaunch=true,districts=[0],loadStreet=()=>{};\n"+read('boot.js')+'\nreturn gameBoot')(
  window,document,()=>({matches:true}),HISTORY,WEB_PACKS,HISTORY.slice(1),unpackBars,{...console,warn:e=>assert.equal(e.message,'行情 3')})
 async function run(){
  const prepare=()=>{prepared=true;return ()=>{started=true}}
+ assert.deepEqual(boot.required(),[])
+ assert.deepEqual(boot.required({stock:1,book:{2:{qty:100}}}),[])
+ assert.deepEqual(boot.required({stock:WEB_PACKS[3][1],life:{friends:{test:{stock:WEB_PACKS[5][1]}}}}),[3,5])
  await boot.start(prepare)
  assert.equal(prepared,false);assert.equal(started,false)
  assert.equal(node('bootRetry').hidden,false)
  assert.match(node('bootStatus').textContent,/第 3 包/)
  node('bootRetry').onclick()
- for(let i=0;i<100&&!started;i++)await new Promise(resolve=>setTimeout(resolve,10))
+ for(let i=0;i<500&&(!started||boot.notice());i++)await new Promise(resolve=>setTimeout(resolve,10))
  assert.equal(started,true)
  assert.equal(node('bootMeter')['aria-valuenow'],100)
  assert.equal(Object.values(requests).filter(n=>n===1).length,WEB_PACKS.length-1)

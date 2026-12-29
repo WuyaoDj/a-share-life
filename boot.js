@@ -1,6 +1,6 @@
 'use strict'
 // Prepare the series in short tasks. The trading engine and tape cache keep
-// references to the same arrays, but no save is read until every row is ready.
+// references to the same arrays. Load dependencies of a save before valuing it.
 const gameBoot=(()=>{
  const byId=id=>document.getElementById(id)
  const screen=byId('arrival'),p=byId('arrivalArt').getContext('2d')
@@ -83,7 +83,7 @@ const gameBoot=(()=>{
   const slow=setTimeout(()=>{
    if(!started&&!failed)tip.textContent='网络有点慢，正在等待游戏程序。'
   },6000)
-  script(url,'程序').then(()=>{
+  script(url,'程序',60000).then(()=>{
    if(!started)fail('游戏程序没有启动')
   }).catch(()=>{
    if(!started)fail('游戏程序下载超时或失败')
@@ -92,13 +92,76 @@ const gameBoot=(()=>{
  function packet(index,batch){
   if(!completed.has(index))received.set(index,batch)
  }
+ // Only the files needed to value an existing game delay entry. Background
+ // packs extend the available universe without touching balances or the clock.
+ function required(state){
+  if(!state)return []
+  const j=state.journey,l=state.life
+  const ids=new Set([state.stock,j?.duel?.id,j?.town?.hint?.id,l?.first?.id,
+   ...Object.keys(state.book||{}).map(Number),...(state.priceAlerts||[]).map(a=>a.id),
+   ...Object.values(l?.friends||{}).map(a=>a.stock),
+   ...(j?.records||[]).filter(a=>a.sell&&a.net!=null).map(a=>a.id),
+   ...(state.slips||[]).filter(a=>a.value==null).flatMap(a=>a.lots.map(v=>v.id))])
+  return WEB_PACKS.map((_,i)=>i).filter(i=>{
+   const [,from,n]=WEB_PACKS[i]
+   return !completed.has(i)&&[...ids].some(id=>id>=from&&id<from+n)
+  })
+ }
+ let background=false,problem=false
+ const notice=()=>typeof WEB_PACKS==='undefined'||jobsDone===STOCK_CATALOG.length?'':(problem?'下载中断 · 点此重试': '后台载入行情')+'　'+jobsDone+' / '+STOCK_CATALOG.length+' 只'
+ function refresh(){
+  if(!done)return
+  for(const el of document.querySelectorAll('[data-download]')){
+   el.textContent=notice()
+   el.hidden=!el.textContent
+  }
+  if(!firstLaunch&&!outdoors()&&marketUI.tab!=='stock')renderMarket(true)
+  if(byId('search'))byId('search').oninput()
+ }
+ async function completeMarket(){
+  if(typeof WEB_PACKS==='undefined'||background||!notice())return
+  background=true;problem=false
+  refresh()
+  const missing=await getPacks(WEB_PACKS.map((_,i)=>i).filter(i=>!completed.has(i)))
+  background=false;problem=!!missing.length
+  refresh()
+ }
+ // An idle timeout resets whenever bytes arrive. Never interrupt a slow transfer.
+ async function transfer(url,index){
+  if(location.protocol==='file:'||typeof fetch==='undefined')return script(url,'行情 '+(index+1),60000)
+  const controller=new AbortController()
+  let timeout
+  const active=()=>{
+   clearTimeout(timeout)
+   timeout=setTimeout(()=>controller.abort(),45000)
+  }
+  active()
+  try{
+   const response=await fetch(url,{signal:controller.signal})
+   if(!response.ok)throw Error('HTTP '+response.status)
+   let text=''
+   if(response.body?.getReader){
+    const reader=response.body.getReader(),decoder=new TextDecoder()
+    while(true){
+     const chunk=await reader.read()
+     if(chunk.done)break
+     active();text+=decoder.decode(chunk.value,{stream:true})
+     if(!done)tip.textContent='读取存档所需行情 · 第 '+(index+1)+' 包已收 '+Math.ceil(text.length/1024)+' KB'
+    }
+    text+=decoder.decode()
+   }else text=await response.text()
+   const prefix='gameBoot.packet('+index+','
+   if(!text.startsWith(prefix)||!text.endsWith(');\n'))throw Error('行情文件格式不符')
+   packet(index,JSON.parse(text.slice(prefix.length,-3)))
+  }finally{clearTimeout(timeout)}
+ }
  async function installPack(index){
   const [url,from,n]=WEB_PACKS[index]
   for(let k=0;k<2;k++){
    try{
     if(!received.has(index)){
      const suffix=k||attempt?'&retry='+attempt+'-'+k:''
-     await script(url+suffix,'行情 '+(index+1),12000)
+     await transfer(url+suffix,index)
     }
     const batch=received.get(index)
     if(!batch||batch.length!==n)throw Error('行情缺失')
@@ -112,6 +175,7 @@ const gameBoot=(()=>{
     }
     for(let i=0;i<n;i++)HISTORY[from+i][2].push(...rows[i])
     completed.add(index);received.delete(index);jobsDone+=n
+    if(done)return
     progress('整理历史行情',10+Math.round(80*jobsDone/STOCK_CATALOG.length),jobsDone+' / '+STOCK_CATALOG.length+' 只')
     tip.textContent='已完成 '+completed.size+' / '+WEB_PACKS.length+' 个行情包'
     return
@@ -122,18 +186,18 @@ const gameBoot=(()=>{
    }
   }
  }
- async function getPacks(){
-  const tasks=WEB_PACKS.map((_,i)=>i).filter(i=>!completed.has(i))
+ async function getPacks(tasks){
   const missed=[]
-  progress('下载历史行情',10+Math.round(80*jobsDone/STOCK_CATALOG.length),jobsDone+' / '+STOCK_CATALOG.length+' 只')
+  if(!done)progress('载入存档所需行情',10+Math.round(80*jobsDone/STOCK_CATALOG.length),jobsDone+' / '+STOCK_CATALOG.length+' 只')
   tip.textContent='分包载入 · 已完成 '+completed.size+' / '+WEB_PACKS.length+' 包'
   async function worker(){
    while(tasks.length&&!failed){
     const i=tasks.shift()
     try{await installPack(i)}catch(error){missed.push(i);console.warn(error)}
+    if(done)refresh()
    }
   }
-  await Promise.all(Array.from({length:4},worker))
+  await Promise.all(Array.from({length:3},worker))
   return missed
  }
  async function start(prepare){
@@ -142,11 +206,12 @@ const gameBoot=(()=>{
    if(failed)return
    if(HISTORY.length!==STOCK_CATALOG.length+1)throw Error('行情目录不完整')
    if(typeof WEB_PACKS!=='undefined'){
-    const missing=await getPacks()
+    jobsDone=HISTORY.filter(a=>a[2].length).length-1
+    const needed=required(read('auto')?.s)
+    const missing=needed.length?await getPacks(needed):[]
     if(missing.length){
      return fail('第 '+missing.map(i=>i+1).join('、')+' 包未能载入',()=>start(prepare),'已保留 '+jobsDone+' 只股票的数据。')
     }
-    if(jobsDone!==STOCK_CATALOG.length)throw Error('行情包数量异常')
    }
    const total=queue.length
    for(let i=0;i<total;){
@@ -177,11 +242,12 @@ const gameBoot=(()=>{
    screen.classList.add('ready')
    setTimeout(()=>screen.remove(),reduced.matches?0:260)
    for(const i of districts.keys())if(i!==zone)loadStreet(i)
+   await completeMarket()
   }catch(e){
    console.error(e);fail('未能完成加载',null,'行情或存档读取异常，已停止启动。')
   }
  }
- return {queue,start,loadClient,packet}
+ return {queue,start,loadClient,packet,notice,completeMarket,required}
 })()
 function stageSeries(source,i){
  const [code,name]=STOCK_CATALOG[i-1],dest=[]

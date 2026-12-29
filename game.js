@@ -143,7 +143,7 @@ function trading(sell){
  input.oninput()
 }
 function stockList(){
- show('选择股票',`<input id="search" type="search" aria-label="搜索股票" placeholder="输入名称或股票代码"><div class="tabs">${['全部股票','我的持仓','涨幅排序'].map((n,i)=>btn('tab:'+i,n,i===stockTab?'active':'')).join('')}</div><div id="list" class="stack"></div>`)
+ show('选择股票',`<button data-act="getMorePrices" class="packProgress" data-download ${gameBoot.notice()?'':'hidden'}>${gameBoot.notice()}</button><input id="search" type="search" aria-label="搜索股票" placeholder="输入名称或股票代码"><div class="tabs">${['全部股票','我的持仓','涨幅排序'].map((n,i)=>btn('tab:'+i,n,i===stockTab?'active':'')).join('')}</div><div id="list" class="stack"></div>`)
  $('search').oninput=()=>{
   let term=$('search').value.trim()
   let a=stocks.map((v,i)=>({...v,i,...quote(i)})).filter(o=>o.i&&o.end&&(stockTab!==1||s.book[o.i])&&[o.name,o.realName,o.code].some(value=>value.includes(term)))

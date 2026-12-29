@@ -974,3 +974,5 @@ body.loading{overflow:hidden}
 .bootFoot{flex-wrap:wrap;min-height:36px;margin:14px 0 0;color:#bfcbdb;font-size:14px}
 #bootRetry{padding:6px 12px;white-space:normal;color:#ffdb91;border:1px solid #a5875c}
 @media(max-height:510px){.harborFrame{width:min(62vw,400px);padding:9px 0}.harborTitle{font-size:30px}.harborTitle small,.bootFoot,.bootInfo{margin:8px 0}}
+
+.packProgress{font-size:14px;width:100%;white-space:normal;color:#ffda91;background:#3a3a3f;padding:5px 8px;border-left:3px solid #d2a052}
