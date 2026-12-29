@@ -9,28 +9,13 @@ const coachwork={
  6:{paint:['#161326','#26233d','#3a3851','#64667f','#ffe2aa'],rear:16,front:72,roof:[22,53],glass:[14,64],belt:12}
 }
 const motorTiles=new Map()
-function motorTile(id,driver=false,turn=0){
- const key=[id,driver,turn].join('-')
+function motorTile(id,driver=false,turn=0,footDown=false){
+ const key=[id,driver,turn,footDown].join('-')
  if(motorTiles.has(key))return motorTiles.get(key)
- const [w,h]=vehicleSizes[id],tile=surface(w,h),p=tile.getContext('2d')
- const [b,edge]=brushes(p),ink='#171327',steel='#998ba2',chrome='#fff1cf'
- if(!id)stamp(p,'cycle',1,0)
- else if(id===4){
-  if(driver)stamp(p,'bike',3,0)
-  else{
-   for(const x of [2,20]){
-    b(x+1,12,4,6,ink);b(x,13,6,4,ink);b(x+1,13,4,4,steel)
-    b(x+2,14,2,2,chrome)
-   }
-   edge(0,2,10,8,'#ef9237');b(1,3,8,3,'#ffce49');b(1,3,8,1,chrome)
-   b(4,5,2,3,chrome);b(3,6,4,1,chrome)
-   edge(7,8,10,3,'#69506a');b(1,10,15,2,ink);b(10,11,10,4,ink)
-   b(3,11,11,2,'#e85c32');b(5,11,7,1,'#ffb549');b(12,13,8,1,'#fab44d')
-   b(2,10,2,1,'#ff3651');b(19,4,3,10,ink);b(20,5,1,7,'#ffce49')
-   b(18,11,8,2,ink);b(20,11,5,1,'#ffcd4d');b(22,6,1,4,ink)
-   b(15,3,10,2,ink);b(18,1,1,3,ink);b(16,0,3,2,ink);b(22,4,2,2,chrome)
-  }
- }else{
+ const [w,base,,rider=base]=vehicleSizes[id],h=driver?rider:base,tile=surface(w,h),p=tile.getContext('2d')
+ const [b]=brushes(p),ink='#171327',steel='#998ba2',chrome='#fff1cf'
+ if(!coachwork[id])twoWheels(p,id,driver,turn,footDown)
+ else{
   const {paint:[deep,dark,metal,shine,rim],rear,front,roof,glass,belt}=coachwork[id]
   const wagon=id===2,sport=id===5,limo=id===6,trim=limo?'#efd49a':chrome
   // Sloping pillars, a visible front windscreen and two layers of sunset on the glass.
@@ -127,8 +112,8 @@ function motorTile(id,driver=false,turn=0){
  motorTiles.set(key,tile)
  return tile
 }
-function drawMotor(p,id,x,y,z=1,dir=1,t=0,driver=false,rolling=false){
- const model=coachwork[id],tile=motorTile(id,driver,rolling?Math.floor(t/95)%2:0)
+function drawMotor(p,id,x,y,z=1,dir=1,t=0,driver=false,rolling=false,braking=false){
+ const model=coachwork[id],tile=motorTile(id,driver,rolling?Math.floor(t/95)%2:0,!model&&driver&&braking&&!rolling)
  const half=Math.round(tile.width*z/2),h=Math.round(tile.height*z)
  p.save();p.translate(Math.round(x),Math.round(y));p.scale(dir,1)
  p.imageSmoothingEnabled=false
@@ -146,10 +131,43 @@ function drawMotor(p,id,x,y,z=1,dir=1,t=0,driver=false,rolling=false){
   p.globalCompositeOperation='screen'
   halo(p,half-2*z,lampY,z*8,id===2?'#95fcff99':'#ffcf6dad')
   halo(p,-half+z,lampY,z*5,'#ff24395e')
- }else p.drawImage(tile,-half,-h,2*half,h)
+  if(braking){
+   halo(p,-half+3*z,lampY,z*13,'#ff1438ee')
+   p.fillStyle='#ffb695';p.fillRect(-half+z,lampY-z,z*4,2*z)
+   p.fillStyle='#ff3957';p.fillRect(-half+(model.glass[0]+1)*z,lampY-z*6,z*4,z)
+  }
+ }else{
+  // The same axle centres as twoWheels. Put a small contact patch under each tyre.
+  for(const u of id===0?[9,38]:[10,41]){
+   const cx=Math.round((u+.5)*2*half/tile.width-half)
+   p.fillStyle='#120e25a6';p.fillRect(cx-4*z,-z,8*z,1.5*z)
+  }
+  p.drawImage(tile,-half,-h,2*half,h)
+  if(braking&&id===4){
+   p.globalCompositeOperation='screen'
+   halo(p,-half+4*z,-13*z,10*z,'#ff2133f0')
+  }
+ }
  p.restore()
 }
 
+// Use the owned vehicle's full silhouette, not the generic menu glyph.
+const rideEmblem='<canvas class="rideEmblem" width="132" height="72" aria-hidden="true"></canvas>'
+function syncRideBadge(c=$('rideBadge')){
+ if(c.dataset.car===String(s.car))return
+ const p=c.getContext('2d'),[w,h]=vehicleSizes[s.car]
+ const z=Math.min(116/w,60/h),y=Math.round(35+h*z/2)
+ p.clearRect(0,0,c.width,c.height)
+ halo(p,66,43,64,'#8ad4ff57',.55)
+ p.fillStyle='#ffedb380';p.fillRect(15,y,102,2)
+ drawMotor(p,s.car,66,y,z)
+ if(c.id==='rideBadge'){
+  const key=$('rideKey')
+  key.title='前往座驾 · '+cars[s.car][0]
+  key.setAttribute('aria-label',key.title)
+ }
+ c.dataset.car=s.car
+}
 function parkingTag(box){
  const {x,y,half,top}=box,people=[local(),...district().people]
  const shift=Math.max(0,half-58)
@@ -192,12 +210,14 @@ function parkedCar(p,t){
 function parkingLabel(p){
  const {x,y,w,h}=parkingTag(vehicleBounds(vehicleStop))
  p.save();p.translate(Math.round(x),Math.round(y))
- const [b]=brushes(p),active=hoverTarget===vehicleStop||nearest===vehicleStop
- b(0,0,w,h,'#10162bea');b(1,1,w-2,1,active?'#ffe499':'#ae8d60')
- b(3,3,16,16,active?'#ffe390':'#97d5ef')
- p.font='bold 14px monospace';p.textAlign='center'
- p.fillStyle='#192139';p.fillText('P',11,16)
- p.fillStyle='#ffe2a3';p.font='15px pixel,sans-serif';p.fillText(cars[s.car][0],65,16,w-24)
+ const active=hoverTarget===vehicleStop||nearest===vehicleStop
+ const tint=active?'#ffe390':'#97d5ef'
+ p.beginPath();p.roundRect(0,0,w,h,7)
+ p.fillStyle='#13263ce8';p.fill();p.strokeStyle=active?tint:'#b8cbd6a8';p.lineWidth=1.25;p.stroke()
+ p.beginPath();p.arc(12,11,8,0,Math.PI*2);p.fillStyle=tint;p.fill()
+ p.font='bold 13px monospace';p.textAlign='center'
+ p.fillStyle='#192139';p.fillText('P',12,16)
+ p.fillStyle=active?'#ffe2a3':'#f6f5dd';p.font='15px pixel,sans-serif';p.fillText(cars[s.car][0],65,16,w-26)
  p.restore()
 }
 

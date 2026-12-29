@@ -14,6 +14,7 @@ function drawSession(){
  if($('alertCount').textContent!==text)$('alertCount').textContent=text
 }
 function refreshQuotes(){
+ if(!outdoors()&&s.flat?.cover)updateCover()
  updateLifeHUD()
  const last=Number($('price').dataset.price)
  drawWallet()

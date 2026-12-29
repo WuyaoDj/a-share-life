@@ -28,7 +28,7 @@ function showroom(p,id,t,k,years=age(),reveal=false,look=wearing()){
   const a=Math.round(146*Math.sqrt(1-(j/28)**2))
   b(192-a,154+j,2*a,1,j>23?'#ffce56':j>18?'#61274f':'#a23650')
  }
- const scale=coachwork[id]?Math.min(2.85,224/vehicleSizes[id][0]):id===4?4:5
+ const scale=Math.min(224/vehicleSizes[id][0],vehicleSizes[id][2]*.94)
  drawMotor(p,id,192,153,scale,1,t,reveal&&t>=3100&&!!coachwork[id])
  if(k<1){
   p.save();p.beginPath();p.rect(48,40,286*(1-k),125);p.clip()
@@ -52,12 +52,12 @@ function drive(trip={}){
  const jobName=s.car===4?'送餐':s.car===6?'贵宾接送':s.car>=3?'商务专车':'网约车'
  const reward=s.car===4?60:s.car===6?360:s.car===5?220:95
  const ready=s.car&&!jobProblem(job)
- show(icon(carIcons[s.car])+cars[s.car][0]+' · 沪上兜风',mapPanel(true)+
-  ribbon('<b id="driveSpeed"></b>','<b id="driveHint"></b>')+
-  '<div class="flatNav drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
-  '<div class="inline">'+btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
-  '<small>点地名或 P 导航，方向键可接管。下车才保存行程并结算订单，途中关闭回到原处。</small>',true)
- modal.classList.add('suite','atlas')
+ show(rideEmblem+cars[s.car][0]+' · 沪上兜风',mapPanel(true)+
+  '<div class="tripLine"><b id="driveSpeed"></b><span id="driveHint"></span><small id="remaining"></small></div>'+
+  '<div class="drivingKeys"><div class="drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
+  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
+  '<small>点建筑或车位导航，方向键接管。下车保存行程并结算订单，途中关闭会回到原处。</small>',true)
+ modal.classList.add('suite','atlas','driveMap')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
  function navigate(o,walk=false){
   if(v.job&&o.id!==v.job.to)return toast('先把乘客或货物送到'+here(v.job.to).name)
@@ -110,7 +110,12 @@ function drive(trip={}){
   park.disabled=!canPark
   const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已送达 · 下车领工资':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
   if(hint.textContent!==msg)hint.textContent=msg
-  $('driveSpeed').textContent=Math.round(v.speed*.105)+' km/h'
+  const speed=Math.round(v.speed*.105)+' km/h'
+  if($('driveSpeed').textContent!==speed)$('driveSpeed').textContent=speed
+  let x=v.x,y=v.y,left=0
+  for(const [u,w] of v.path){left+=Math.hypot(x-u,y-w);x=u;y=w}
+  const tag=preview?'':v.crossing?'跨区中':v.path.length?'约 '+Math.ceil(left*2)+' m':stop?'已停靠':'自由驾驶'
+  if($('remaining').textContent!==tag)$('remaining').textContent=tag
   map.draw(p,reduce.matches?0:t)
  })
 }
@@ -120,7 +125,9 @@ function parkVehicle(){
  const stop=districts[v.zone].places[v.at]
  if(v.job&&v.job.to!==stop.id)return
  const a=local()
+ const changed=zoneId()!==v.zone||parkedAt()!==stop
  a.zone=v.zone;a.parking=v.at
+ if(changed)planRounds(district(),vehicleBounds(vehicleStop),true)
  Object.assign(a,besideVehicle(vehicleStop))
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
  let message='已停靠 · '+district().name+' · '+stop.name

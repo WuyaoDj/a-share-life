@@ -93,7 +93,7 @@ function seePal(id){
  stageLoop($('pal'),(p,t)=>{
   const g=p.createLinearGradient(0,0,0,86);g.addColorStop(0,'#503046');g.addColorStop(1,here(id).color)
   p.fillStyle=g;p.fillRect(0,0,86,86)
-  personalSprite(p,id,43,100,t,1.17);return reduce.matches
+  personalSprite(p,id,43,101,t,1.08);return reduce.matches
  })
 }
 function residentPage(id){

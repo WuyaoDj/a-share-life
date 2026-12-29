@@ -45,11 +45,11 @@ function dressUp(id){
 
 // 32 × 46 native pixel rig. The feet are the origin in every pose.
 // Draw integer pixels before scaling so collars and glasses stay sharp on small screens.
-function drawQiang(p,x,y,z,look,t,dir=0,walk=false,older=false){
+function drawFigure(p,x,y,z,look,t,dir=0,walk=false,older=false,rain=null){
  const {coat,cap,eyes}=look
- const [,,,,hi,base,lo,trim,pants]=threads[coat]
+ const [hi,base,lo,trim,pants]=look.fabric||threads[coat].slice(4)
  const side=Math.abs(dir)===1,back=dir===2,ink='#181833',skin='#ffcf99',shade='#db795e',milk='#fff4d9'
- const dark=older?'#504969':'#262442',hair=older?'#8f8c9f':'#383852',shine=older?'#d4ccd0':'#626484'
+ const [dark,hair,shine]=look.locks||(older?['#504969','#8f8c9f','#d4ccd0']:['#262442','#383852','#626484'])
  const stride=walk?Math.sin(t*.016):0,bob=walk?Math.round(Math.abs(stride)*1.6):Number(t>0&&Math.cos(t*.003)>.55)
  const long=coat===3||coat===6,zip=side?3:0
  const r=(u,v,w,h,c)=>{p.fillStyle=c;p.fillRect(u,v,w,h)}
@@ -149,7 +149,7 @@ function drawQiang(p,x,y,z,look,t,dir=0,walk=false,older=false){
   r(-5,-14,10,1,'#ffc067')
  }
  if(!side)arm(1)
- arm(-1)
+ if(!rain)arm(-1)
  // Jaw, sideburns and separate front, profile and rear hair silhouettes.
  r(-7,-40,14,17,ink);r(-10,-37,20,10,ink);r(-9,-38,18,13,ink)
  r(-6,-41,11,2,ink);r(-5,-24,11,1,ink)
@@ -215,6 +215,8 @@ function drawQiang(p,x,y,z,look,t,dir=0,walk=false,older=false){
    }
   }
  }
+ if(look.role)citizenDetails(p,look,t,side,back,walk,bob)
+ if(rain)drawBrolly(p,rain,[hi,base,lo])
  p.restore()
 }
 
@@ -269,7 +271,7 @@ function fittingScene(p,t,outfit,dir,walk,years=age()){
  const oval=(w,h,c)=>{p.fillStyle=c;p.beginPath();p.ellipse(192,141,w,h,0,0,Math.PI*2);p.fill()}
  oval(96,15,'#522333');oval(93,14,'#f7b465');oval(89,12,'#ad3644');oval(80,10,'#d2514a')
  glow(192,86,95,'#ffca6161');oval(34,6,'#471b38a1')
- drawQiang(p,192,142,3,outfit,t,dir,walk,years>=42)
+ drawFigure(p,192,142,3,outfit,t,dir,walk,years>=42)
  for(let i=0;i<7;i++){
   const x=145+(i*37)%93,y=28+(i*29)%94
   if(Math.sin(t*.003+i*7)<.6||Math.abs(x-192)<30)continue
@@ -278,7 +280,7 @@ function fittingScene(p,t,outfit,dir,walk,years=age()){
 }
 function sleepingHead(p,x,y,look,years){
  p.save();p.beginPath();p.rect(x-12,y-23,24,23);p.clip()
- drawQiang(p,x,y+22,1,look,3800,0,false,years>=42)
+ drawFigure(p,x,y+22,1,look,3800,0,false,years>=42)
  p.restore()
 }
 function updatePortraits(){
@@ -288,7 +290,7 @@ function updatePortraits(){
   el.dataset.look=key
   const c=document.createElement('canvas')
   c.width=c.height=30
-  drawQiang(c.getContext('2d'),15,46,1,look,0,0,false,age()>=42)
+  drawFigure(c.getContext('2d'),15,46,1,look,0,0,false,age()>=42)
   el.replaceChildren(c)
  }
 }
@@ -362,7 +364,7 @@ function fittingRoom(ownedOnly=false){
   for(const el of $('rack').children){
    const i=Number(el.dataset.act.split(':')[1])
    el.onclick=()=>{id=i;refresh()}
-   drawQiang(el.firstChild.getContext('2d'),20,47,1,{...wearing(),[slot]:i},0,0,false,age()>=42)
+   drawFigure(el.firstChild.getContext('2d'),20,47,1,{...wearing(),[slot]:i},0,0,false,age()>=42)
   }
   redraw()
   if(modal.scrollTop>0)modal.scrollTop=Math.min(modal.scrollTop,c.offsetTop)

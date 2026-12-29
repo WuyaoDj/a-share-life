@@ -44,7 +44,7 @@
 <button data-act="paper" id="gazette" class="badge"><b id="climate"></b><span id="edition"></span></button>
 <button id="radar" data-act="guide" aria-label="展开小地图"><canvas width="384" height="256" id="radarMap"></canvas></button>
 <button class="task" id="objective" data-act="goal"></button>
-<div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="garage" aria-label="前往座驾" title="上车"><i data-i="sedan"></i></button><button data-act="zoom" aria-label="切换视角"><i data-i="expand"></i></button></div>
+<div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="garage" id="rideKey" aria-label="前往座驾" title="前往座驾"><canvas id="rideBadge" width="132" height="72" aria-hidden="true"></canvas></button><button data-act="zoom" id="lensKey" title="切换视角" aria-label="切换视角" aria-pressed="false"><i aria-hidden="true"></i></button></div>
 <button id="interact" data-act="interact" hidden></button>
 <div id="walkHelp">点人或店铺自动寻路，触屏可拖动行走</div>
 </div>
@@ -134,10 +134,12 @@
 <script src="story.js"></script>
 <script src="clock.js"></script>
 <script src="market-board.js"></script>
+<script src="workbench.js"></script>
 <script src="home-art.js"></script>
 <script src="lifestyle.js"></script>
 <script src="light.js"></script>
 <script src="atlas.js"></script>
+<script src="two-wheels.js"></script>
 <script src="motors.js"></script>
 <script src="driving.js"></script>
 <script src="outings.js"></script>
@@ -147,6 +149,7 @@
 <script src="gazette.js"></script>
 <script src="life-art.js"></script>
 <script src="tailor.js"></script>
+<script src="citizens.js"></script>
 <script src="boutique.js"></script>
 <script src="neighborhood.js"></script>
 <script src="hearth.js"></script>

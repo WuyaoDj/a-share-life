@@ -1,8 +1,48 @@
 // Run with node tools/city-test.cjs. This checks the same route solver used by the game.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const source=['living.js','lifestyle.js','city.js'].map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
+const source=['living.js','lifestyle.js','city.js','harbor.js','tailor.js','life-art.js','citizens.js','two-wheels.js'].map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert','s',source+'\n('+verify.toString()+')()')(assert,{car:0})
 function verify(){
+ // Measure what the renderer actually paints. A correct hitbox alone can
+ // still hide a tiny rider or wheels suspended above the ground.
+ function bounds(height,paint){
+  let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity
+  let x=0,y=0,sx=1,sy=1
+  const stack=[]
+  paint({
+   canvas:{height},save(){stack.push([x,y,sx,sy])},
+   restore(){[x,y,sx,sy]=stack.pop()},
+   scale(u,v){sx*=u;sy*=v},
+   translate(u,v){x+=u*sx;y+=v*sy},
+   fillRect(u,v,w,h){
+    if(!w||!h)return
+    l=Math.min(l,x+sx*u,x+sx*(u+w));r=Math.max(r,x+sx*u,x+sx*(u+w))
+    top=Math.min(top,y+sy*v);bottom=Math.max(bottom,y+sy*(v+h))
+   }
+  })
+  assert.equal(stack.length,0)
+  return {l,r,top,bottom}
+ }
+ for(const dir of [-1,1])for(const tick of [0,90,200]){
+  for(const look of [defaultLook,...people.map(o=>citizens[o.id]),...pedestrianStyles]){
+   const b=bounds(148,p=>drawFigure(p,60,128,figureScale,look,tick,dir,!!tick))
+   assert.equal(b.bottom,128)
+   assert.ok(b.top>=32&&b.top<=44)
+  }
+  const rain=bounds(148,p=>drawFigure(p,60,128,figureScale,pedestrianStyles[0],tick,dir,true,false,'#276880'))
+  assert.equal(rain.bottom,128)
+  assert.ok(rain.l>=0&&rain.r<=120&&rain.top>=0&&rain.top<14)
+ }
+ for(const id of [0,4])for(const ridden of [false,true])for(const turn of [0,1]){
+  const [width,parked,,moving]=vehicleSizes[id],height=ridden?moving:parked
+  for(const braked of [false,true]){
+   const tile=bounds(height,p=>twoWheels(p,id,ridden,turn,braked))
+   assert.equal(tile.bottom,height)
+   assert.ok(tile.l>=0&&tile.r<=width&&tile.r-tile.l>=width-2)
+   assert.ok(tile.top>=0&&tile.top<=3)
+  }
+ }
+ console.log('Walking, umbrella clearance and bicycle/scooter pixel bounds passed.')
  function checkAccess(car,allowed){
   s.car=car
   assert.deepEqual(districts.map((d,i)=>zoneOpen(i)),allowed)
@@ -50,10 +90,16 @@ function verify(){
    assert.ok(box.left>=0&&box.right<=1536,name)
    assert.ok(exit&&pass(exit.x,exit.y,stop.zone),name)
    assert.ok(carDistance(exit,stop)>=32&&carDistance(exit,stop)<65,name)
+   const moving=vehicleBounds(stop,car,true),actor=adultHeight*streetDepth(stop.y)
+   assert.equal(moving.half,box.half)
    if(canRide()){
-    const actor=81*(streetDepth(stop.y)+.07)
+    assert.equal(moving.height,box.height)
     assert.ok(2.3*actor<box.half*2&&box.half*2<3.1*actor,name)
     assert.ok(.74*actor<box.height&&box.height<actor,name)
+   }else{
+    assert.ok(1.08*actor<box.half*2&&box.half*2<1.2*actor,name)
+    assert.ok(1.1*actor<moving.height&&moving.height<1.16*actor,name)
+    assert.ok(.6*actor<box.height&&box.height<.75*actor,name)
    }
    // Portrait phones must show the player and the entire parked car together.
    for(const width of [306,372,414]){
@@ -69,6 +115,35 @@ function verify(){
   }
  }
  console.log(exits+' vehicle size, exit and re-entry checks passed.')
+ // Stop at the bumper even at a low frame rate. A paused dialog advances no time.
+ for(const motor of carOrder)for(const dir of [-1,1])for(const dt of [1/60,.05]){
+  const v={motor,dir,x:768-dir*540,y:578,speed:201,cruise:201,wait:0,travelled:0}
+  const person={x:768,y:592},half=vehicleBounds(v,motor,true).half
+  let slowed=false
+  for(let i=0;i<8/dt;i++){
+   advanceTraffic(v,person,dt)
+   assert.ok((person.x-v.x)*dir>=half+43)
+   if(v.speed>0&&v.speed<v.cruise)slowed=true
+  }
+  assert.ok(slowed&&v.braking)
+  assert.equal(v.speed,0)
+  assert.ok(Math.abs((person.x-v.x)*dir-half-44)<1)
+  const stopped={...v}
+  for(let i=0;i<40/dt;i++)advanceTraffic(v,person,dt)
+  assert.deepEqual(v,stopped)
+  person.y-=100
+  advanceTraffic(v,person,0);assert.deepEqual(v,stopped)
+  for(let i=0;i<.2/dt;i++)advanceTraffic(v,person,dt)
+  assert.equal(v.speed,0)
+  for(let i=0;i<.5/dt;i++)advanceTraffic(v,person,dt)
+  assert.ok(v.speed>0&&v.speed<v.cruise&&!v.braking)
+  for(let i=0;i<4/dt;i++)advanceTraffic(v,person,dt)
+  assert.equal(v.speed,v.cruise)
+  assert.ok((v.x-person.x)*dir>half)
+  // A pedestrian behind the car is not an obstacle.
+  person.y=v.y;advanceTraffic(v,person,dt);assert.equal(v.speed,v.cruise)
+ }
+ console.log('28 traffic checks passed: deceleration, stop, pause, restart and clearance.')
  const old={parking:3}
  returnToStreet(old)
  assert.ok(pass(old.x,old.y,old.zone))

@@ -31,7 +31,7 @@ function footprint(item){
 function roomBases(owned){
  const furniture=[
   {id:-1,x:44,y:110,w:56,h:24,label:'午睡'},
-  {id:-2,x:336,y:110,w:60,h:22,label:'回到看盘桌'},
+  {id:-2,x:336,y:110,w:60,h:22,label:'打开看盘电脑'},
   {id:-3,x:20,y:176,w:28,h:14,label:'出门逛街'}
  ]
  return furniture.concat(Object.values(owned).filter(o=>o.x!=null).map(o=>{
@@ -100,7 +100,7 @@ function homeFrame(){
  const flat=roomState()
  return {house:s.house,car:s.car,date:date(),age:age(),cash:s.cash,worth:worth(),days:civilDays(),jobs:s.worked,
   minute:s.intraday?minuteOfDay():null,withId:s.life?.family.partner,married:s.life?.family.married,child:s.life?.family.child,
-  look:s.life?wearing():undefined,hat:journey().hat,weather:interior(),green:quote(0).change<0,owned:Object.values(flat.owned).map(o=>({...o})),
+  desk:s.life?deskSnapshot():undefined,look:s.life?wearing():undefined,hat:journey().hat,weather:interior(),green:quote(0).change<0,owned:Object.values(flat.owned).map(o=>({...o})),
   x:flat.x,y:flat.y,dir:flat.dir}
 }
 function memory(title,note,tag='',kind='home'){

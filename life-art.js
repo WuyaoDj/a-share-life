@@ -13,20 +13,52 @@ function dayLight(){
  const m=minuteOfDay()
  return Math.min(1,Math.max(0,(m-300)/135),Math.max(0,(1155-m)/145))
 }
-function drawBrolly(p,x,y,color){
- const [b]=brushes(p)
- p.save();p.translate(x,y)
- b(9,-33,1,23,'#d0bfa4');b(-1,-36,2,5,inkHome)
- for(let i=0;i<7;i++){
-  const w=Math.round(Math.sqrt(1-(1-i/7)**2)*16)
-  b(-w,-35+i,w*2+2,1,inkHome);b(1-w,-35+i,2*w,1,color)
-  b(2-Math.floor(w/2),-35+i,Math.max(1,w/3),1,'#ffecd457')
+// The umbrella is drawn in the same local coordinates as the facing profile.
+// The wrist, shaft and canopy share the shoulder's bob through the entire stride.
+function drawBrolly(p,color,[hi,base,lo]){
+ const [b,edge]=brushes(p),ink='#19192e'
+ const [shade,mid,sun,glint]=color==='#276880'?
+  ['#194965','#228997','#53bcc2','#a3ede0']:['#8c3447','#ce5343','#f2844f','#ffbf7d']
+ // Sloping ferrule and shaft pass just in front of the nose and into the palm.
+ for(let y=-48;y<=-15;y++){
+  const x=Math.min(12,7+Math.floor((y+48)*.38))
+  b(x-1,y,3,1,ink);b(x,y,1,1,'#ffda96')
  }
- b(-15,-28,32,1,inkHome)
- p.restore()
+ edge(9,-17,5,5,ink);b(10,-14,3,1,'#d79153')
+ // Raised near arm. Shoulder to elbow, then forearm and a closed hand.
+ for(let i=0;i<10;i++){
+  const y=-22+Math.min(5,Math.round(i*.8))
+  b(i-5,y,6,6,ink);b(i-4,y+1,4,4,lo);b(i-4,y+1,4,2,base)
+ }
+ b(-3,-21,3,1,hi);b(-2,-20,3,1,hi)
+ for(let i=0;i<7;i++){
+  const y=-17-Math.round(i*.55)
+  b(1+i,y,5,6,ink);b(2+i,y+1,3,4,base);b(2+i,y+1,3,1,hi)
+ }
+ edge(8,-21,4,6,lo);b(9,-20,2,1,hi)
+ edge(10,-22,6,6,'#dc7650');b(11,-21,4,3,'#ffd5a2');b(10,-20,2,2,'#fff0c4')
+ b(14,-20,1,1,'#f5996a')
+ // Ribbed canopy, shaded underside, rain glints and scalloped hem.
+ edge(4,-59,4,5,ink);b(5,-58,1,2,'#ffdf99')
+ for(let i=0;i<12;i++){
+  const r=[4,9,12,15,17,19,20,21,22,23,23,24][i],x=5-Math.floor(i*.24),y=-56+i
+  b(x-r,y,2*r+1,1,ink)
+  if(i===0)continue
+  b(x-r+1,y,2*r-1,1,shade)
+  b(x-r+2,y,Math.floor(r*1.65),1,mid)
+  b(x-Math.floor(.59*r),y,Math.floor(.87*r),1,sun)
+  b(x-Math.floor(.58*r),y,2,1,glint)
+  if(i>2)b(x+Math.floor(.67*r),y,1,1,sun)
+ }
+ for(let i=0;i<4;i++){
+  const x=-21+i*12
+  b(x,-45,12,1,ink);b(x+1,-46,10,1,shade);b(x+1,-47,10,1,glint)
+  b(x,-45,2,2,ink);b(x,-45,1,1,glint)
+ }
+ b(-9,-52,3,1,'#fff6ca');b(-6,-53,4,1,'#fff6ca');b(-15,-49,2,1,glint)
 }
 function dayStreet(p,zone,t){
- const hour=minuteOfDay()/60,weather=cityWeather(),sun=dayLight(),year=Math.max(0,eraId(date()))
+ const weather=cityWeather(),sun=dayLight()
  p.save()
  const g=p.createLinearGradient(0,0,0,900)
  const night=1-sun
@@ -66,34 +98,6 @@ function dayStreet(p,zone,t){
    p.beginPath();p.ellipse(x,y,r,r*.2,0,0,Math.PI*2);p.stroke()
   }
  }
- // Small silhouettes on the far pavement and occasional traffic on the opposite lane.
- const count=hour<6||hour>=22?2:hour<9||hour>=17&&hour<20?8:5
- for(let i=0;i<count;i++){
-  const dir=i%2?1:-1,speed=30+(i*17)%51
-  const progress=(i*293+t*speed/1000)%1756
-  const x=dir===1?progress-110:1646-progress,y=(zone===0?407:zone===1?464:476)+(i%3)*7
-  if(p===ctx&&zone===zoneId()&&Math.abs(local().x-x)<62&&Math.abs(local().y-y)<125)continue
-  if(!pass(x,y,zone)||districts[zone].people.some(o=>Math.abs(o.x-x)<55&&Math.abs(o.y-y)<80))continue
-  p.save();p.translate(Math.round(x),y);p.scale(.68,.68)
-  const coat=['#936785','#596783','#3d766f','#a46a44','#a49779'][i%5]
-  if(i%2){
-   const styles=[[6,3,7],[2,0,3],[1,5,0],[4,2,1]][year]
-   drawQiang(p,0,0,1.85,{coat:styles[i%3],cap:year>1&&i===3?10:8,eyes:13},t,dir,true,i===5)
-  }else drawPerson(p,{x:0,y:0,i,dir,walk:true,color:coat,hair:i%3?'#40283d':'#554751'},t)
-  if(weather==='雨'){p.scale(2.65,2.65);drawBrolly(p,0,0,i%2?'#405885':'#c5634a')}
-  p.restore()
- }
- if(zone){
-  const dir=(dayNumber()+zone)%2?1:-1,period=year<2?14500:9500
-  const progress=(t+zone*3137)%period/period
-  const id=year<2?1:(year===3?[5,6,3,5]:[2,3,2,1])[(Math.floor((t+zone*3137)/period)+dayNumber())%4]
-  const x=dir>0?progress*2440-210:1740-progress*2440
-  const y=vehicleStop.y>=600?districts[zone].road[0]:districts[zone].road[1]
-  if(x>-130&&x<1666)drawMotor(p,id,x,y,2.36,dir,t,true,t>0)
- }else{
-  const x=(t*.135+dayNumber()*61)%2450-100
-  if(x<1560&&Math.abs(vehicleStop.y-590)>60)drawMotor(p,year===0?0:4,x,590,3.1,1,t,true,t>0)
- }
  if(zone===1&&t){
   const x=(t/33+500)%1750-100
   p.save();p.translate(x,956+2*Math.sin(t/410));p.scale(2,2)
@@ -131,17 +135,16 @@ function streetMood(p,o,t){
  p.restore()
 }
 function personalSprite(p,id,x,y,t,scale=.64){
- const person=id==='kid'?{id:'kid',hair:'#523344',color:'#f6a637'}:
-  id==='mom'?{id:'mom',hair:'#71595a',color:'#ab526a'}:here(id)
+ const person=citizens[id]
  if(!person)return
  p.save();p.translate(x,y);p.scale(scale,scale)
- drawPerson(p,{...person,x:0,y:0,dir:0,walk:false},t)
+ drawFigure(p,0,0,figureScale,person,t)
  p.restore()
 }
 // A waterfront panorama for the chapter hub and the exportable postcard.
 function lifeSky(p,t,f=homeFrame()){
  drawHarbor(p,t,f.minute??minuteOfDay(),f.date)
- if(f.car)drawMotor(p,f.car,f.child?313:290,121,coachwork[f.car]?1.75:2,1,t)
+ if(f.car)drawMotor(p,f.car,f.child?313:290,121,Math.min(vehicleSizes[f.car][2]*.625,(f.child?140:172)/vehicleSizes[f.car][0]),1,t)
  heroAt(p,{x:164,y:121,dir:1},t,f.age,.54,f.look||defaultLook)
  roomCat(p,130,122,t,f.hat)
  if(f.withId)personalSprite(p,f.withId,199,121,t)

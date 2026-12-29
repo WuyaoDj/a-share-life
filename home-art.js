@@ -128,7 +128,20 @@ function drawSuite(p,f,t){
  b(lx,4,2,18,inkHome)
  for(let i=0;i<11;i++)b(lx-4-i,20+i,10+i*2,1,i===10?inkHome:'#fcad57')
  b(lx-9,29,20,2,creamHome);light(lx,34,51,'#fff18fa1')
- if(n<2){edge(289,23,31,26,creamHome);skylineView(p,292,26,25,20,5,0)}
+ if(n<2){
+  // A brass kitchen clock. Photo albums retain their original time of day.
+  const minute=f.minute??570,x=304,y=36
+  dot(x+1,y+2,13,'#542a4044');dot(x,y,13,inkHome);dot(x,y,12,'#d68a4c')
+  dot(x,y,11,'#815041');dot(x,y,10,'#ffefbd')
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6
+   b(x+Math.sin(a)*9,y-Math.cos(a)*9,1,1,j%3?wood:inkHome)
+  }
+  for(const [a,r,c] of [[minute*Math.PI/360,5,inkHome],[minute*Math.PI/30,8,'#b44b32']]){
+   for(let j=0;j<=r;j++)b(x+j*Math.sin(a),y-j*Math.cos(a),1,1,c)
+  }
+  dot(x,y,1,inkHome)
+ }
  if(n===2){edge(298,26,26,32,creamHome);stamp(p,'book',302,36)}
  if(n===0){
   b(318,81,54,1,'#573743')
@@ -164,7 +177,7 @@ function drawSuite(p,f,t){
  for(let j=0;j<9;j++)b(10,152+j*4,20,1,wood)
  stamp(p,'right',24,180,1,{w:'#ffdd59'})
 }
-function drawItem(p,o,t,green=false){
+function drawItem(p,o,t,desk){
  const [b,edge,light,dot]=brushes(p),dark=inkHome
  const {x,y,id,rot=0}=o,w=o.w??footprint(o)[0],h=o.h??footprint(o)[1]
  p.save();p.translate(x,Math.round(y+h/2))
@@ -199,7 +212,16 @@ function drawItem(p,o,t,green=false){
   if(!side&&!back){
    edge(-w/2+2,-hh+2,16,h-6,'#ffedcd','#b79a8e')
    edge(-w/2+16,-hh,w-17,hh-4,c);b(-w/2+17,-hh+2,4,h,c=== '#d34870'?'#ffa2a7':'#91bbde')
-   for(let j=0;j<6;j++)b(0+j*4,-h+4,2,2,'#ffffff55')
+   // Tucked quilt, a stripe of folded linen and small stitched diamonds.
+   b(-w/2+17,-hh+1,w-18,2,'#fff9ff4a')
+   b(-w/2+21,-hh+1,1,hh-6,'#3e234355')
+   b(-w/2+5,-hh+4,10,2,'#fff9df');b(-w/2+4,-hh+5,1,h-12,'#fff9df')
+   b(-w/2+3,-11,12,1,'#d4a387')
+   for(let j=0;j<3;j++)for(let k=0;k<2;k++){
+    const px=j*9,py=-hh+7+k*9
+    b(px,py,3,1,'#fff8cdac');b(px+1,py-1,1,3,'#fff8cdac')
+   }
+   b(-w/2+17,-10,w-18,3,'#161f4b38')
   }else{
    edge(-w/2+2,-hh+2,w-4,10,'#f8eccf','#c5a28b')
    edge(-w/2+1,-hh+12,w-2,hh-16,c);b(-w/2+2,-hh+13,w-4,3,'#fbd3c6')
@@ -222,28 +244,14 @@ function drawItem(p,o,t,green=false){
   light(8,-18,27,'#ffb60045')
   if(t%1800<850)stamp(p,'up',-11,-36,1,{b:'#fff694'})
  }else{
-  const rows=id===7?2:1,cols=side?1:id===7?3:id===4?2:1
-  edge(-w/2,-20,w,18,'#653a47')
-  b(-w/2+4,-11,w-8,11,'#291f36');edge(-w/2-1,-24,w+2,10,'#c77b53')
-  b(-w/2+1,-22,w-2,2,'#ffbf83')
-  const sw=Math.floor((w-4)/cols),sh=id===6?29:16
-  for(let i=0;i<cols*rows;i++){
-   const xx=-w/2+2+(i%cols)*sw,yy=-23-(1+Math.floor(i/cols))*sh
-   edge(xx,yy,sw-1,sh,'#0a142b')
-   if(back){b(xx+2,yy+2,sw-5,sh-5,'#414263');continue}
-   if(id===6)skylineView(p,xx+2,yy+2,sw-5,sh-5,4,t)
-   else{
-    const color=(green||i%3===1)?'#54faae':'#ff5966'
-    for(let j=0;j<sw-6;j+=2){
-     const h=3+Math.round(2*Math.sin(j/2+i)+3*(j/(sw-6)))
-     b(xx+3+j,yy+sh-4-h,1,h,'#29526c')
-     b(xx+3+j,yy+sh-4-h,2,2,color)
-    }
-    b(xx+2,yy+2,sw/3,1,'#8aa6ee')
-   }
-  }
-  b(-w/4,-20,w/2,3,'#cbc0be');if(!back)b(-w/4,-19,w/2-2,1,'#56547b')
-  light(0,-23,30,'#4bc8ff33')
+  if(id===6){
+   edge(-w/2,-20,w,18,'#653a47')
+   b(-w/2+4,-11,w-8,11,'#291f36');edge(-w/2-1,-24,w+2,10,'#c77b53')
+   b(-w/2+1,-22,w-2,2,'#ffbf83')
+   edge(2-w/2,-52,w-4,29,'#0a142b')
+   if(!back)skylineView(p,4-w/2,-50,w-8,25,4,t)
+   light(0,-23,30,'#4bc8ff33')
+  }else drawDesk(p,id,w,h,t,side,back,desk)
  }
  p.restore()
 }
@@ -261,7 +269,7 @@ heroTile.width=32;heroTile.height=48
 function heroAt(p,o,t,years,scale=.54,look=wearing()){
  const q=heroTile.getContext('2d')
  q.clearRect(0,0,32,48)
- drawQiang(q,16,48,1,look,t,o.dir,o.walk,years>=42)
+ drawFigure(q,16,48,1,look,t,o.dir,o.walk,years>=42)
  const w=scale>.7?60:40
  p.save();p.imageSmoothingEnabled=false
  p.drawImage(heroTile,Math.round(o.x)-w/2,Math.round(o.y)-w*1.5,w,w*1.5);p.restore()
@@ -291,7 +299,7 @@ function paintHome(p,f,t,hero=f,edit=null,enter=1){
   if(o.hero)heroAt(p,hero,t,f.age,.54,f.look||defaultLook)
   else if(o.person)personalSprite(p,o.person,o.x,o.y,t,o.scale)
   else if(o.cat)roomCat(p,kitty.x,kitty.y,t,f.hat)
-  else drawItem(p,o,t,f.green)
+  else drawItem(p,o,t,f.desk)
  }
  if(!edit)roomLight(p,t,f.weather==='rain'||f.house===4)
  if(edit){
@@ -326,7 +334,7 @@ function drawAnnex(p,f,t,hero=f,action=false){
   edge(265,70,97,70,'#7c5c6e')
   edge(269,78,89,58,'#302543')
   for(let i=0;i<4;i++)edge(269,78+i*5,89,6,'#9f94bc')
-  drawMotor(p,f.car,313,132,coachwork[f.car]?1:2,1,t)
+  drawMotor(p,f.car,313,132,coachwork[f.car]?1:.7,1,t)
   if(action){
    sleepingHead(p,76+Math.sin(t*.004)*14,124,f.look||defaultLook,f.age)
    for(let i=0;i<12;i++)b(57+i*6,124+Math.sin(t*.004+i)*3,6,2,'#a3f8ff')
@@ -345,7 +353,7 @@ function drawAnnex(p,f,t,hero=f,action=false){
    }
    b(53,70+j*18,67,3,'#d59363')
   }
-  drawItem(p,{id:2,x:85,y:136,rot:0},t);drawItem(p,{id:4,x:313,y:126,rot:0},t)
+  drawItem(p,{id:2,x:85,y:136,rot:0},t);drawItem(p,{id:4,x:313,y:126,rot:0},t,f.desk)
  }else if(n===3){
   drawItem(p,{id:5,x:85,y:129,rot:0},t)
   edge(274,93,75,42,'#823449');edge(270,88,83,12,'#db8f69')
@@ -357,7 +365,7 @@ function drawAnnex(p,f,t,hero=f,action=false){
   edge(46,56,88,78,'#1b1931')
   skylineView(p,49,60,82,59,4,t)
   b(73,124,29,2,'#e96d93')
-  drawItem(p,{id:7,x:313,y:129,rot:0},t)
+  drawItem(p,{id:7,x:313,y:129,rot:0},t,f.desk)
  }
  drawItem(p,{id:-3,x:20,y:176,w:28,h:14},t)
  if(!action||n!==5)heroAt(p,hero,t,f.age,.54,f.look||defaultLook)

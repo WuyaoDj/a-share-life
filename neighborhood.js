@@ -80,11 +80,12 @@ function planRounds(d,box,instant=false){
  const busy=[],slot=cycleSlot(),day=date()
  for(const o of d.people){
   const goal=itinerary(o,slot)
-  // Find a nearby unoccupied tile, including when the player parks on the usual spot.
-  const free=(x,y)=>pass(x,y,o.zone)&&(!box||Math.abs(y-box.y)>110||Math.abs(x-box.x)>box.half+45)&&
+  // Reserve the step out of the car as well as the car itself: passengers
+  // stand 35–39 units from the bumper and need space for their nameplates.
+  const free=(x,y)=>pass(x,y,o.zone)&&(!box||Math.abs(y-box.y)>110||Math.abs(x-box.x)>box.half+116)&&
    (o.zone!==0||Math.abs(y-tailorDoor.y)>100||Math.abs(x-tailorDoor.x)>92)&&
    busy.every(n=>Math.abs(n.x-x)>80||Math.abs(n.y-y)>100)
-  outer:for(let radius=0;radius<=400;radius+=10)for(const side of [1,-1]){
+  outer:for(let radius=0;radius<=1536;radius+=10)for(const side of [1,-1]){
    const x=goal.x+side*radius
    if(free(x,goal.y)){goal.x=x;break outer}
   }

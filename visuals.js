@@ -101,17 +101,15 @@ function drawJob(t){
  for(let k=0;k<8;k++)box(k*38-(t/14%38),74,20,2,'#ffe9ac')
  const sprite=(name,x,y,scale)=>sprites[name].trim().split('\n').forEach((row,i)=>[...row].forEach((q,k)=>{if(palette[q])box(x+k*scale,y+i*scale,scale,scale,palette[q])}))
  const bob=Math.floor(t/190)%2
- if(j===0){sprite('bike',81,33+bob,2);box(45,60,22,1,sun);box(62,65,13,1,sun)}
+ if(j===0){drawMotor(p,4,104,72,1,1,t,true,true);box(45,60,22,1,sun);box(62,65,13,1,sun)}
  if(j===1){
-  box(64,48,86,17,ink);box(79,35,49,19,ink);box(82,37,43,13,'#8cdef7')
-  box(100,37,3,14,ink);box(67,50,81,10,sun);box(140,52,9,4,'#fffbe4')
-  box(92,30,15,5,sun)
-  for(let x of [75,124]){box(x,59,13,12,ink);box(x+3,62,7,6,'#9fa8bb');box(x+5,63+bob*2,3,2,ink)}
+  const car=canRide()?s.car:1
+  drawMotor(p,car,105,72,92/vehicleSizes[car][0],1,t,true,true)
  }
  if(j===2||j===4){
   box(0,0,216,84,base);box(4,4,208,60,j===2?'#ffc595':'#675587')
   for(let k=0;k<4;k++)for(let i=0;i<19;i++){box(8+i*11,12+13*k,8,10,[teal,base,sun,coral][(i+k)%4]);box(5,20+13*k,206,3,ink)}
-  drawQiang(p,93,88,1.6,wearing(),t,0,false,age()>=42)
+  drawFigure(p,93,88,1.6,wearing(),t,0,false,age()>=42)
   box(0,61,216,23,ink);box(0,63,216,7,'#b57255')
   box(107,39,48,24,base);box(110,42,42,18,ink)
   for(let i=0;i<4;i++)box(113,45+i*4,Math.abs(Math.sin(i+t/600))*32+2,2,teal)
@@ -120,7 +118,7 @@ function drawJob(t){
   box(0,60,216,24,'#996955')
   for(let k=0;k<4;k++)for(let i=0;i<4;i++)box(5+15*k,41+i*9,14,8,coral)
   const x=66+Math.abs(120-t/19%240)
-  drawQiang(p,x+10,65,.9,{...wearing(),cap:8},t,1,true,age()>=42);box(x,28+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
+  drawFigure(p,x+10,65,.9,{...wearing(),cap:8},t,1,true,age()>=42);box(x,28+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
  }
 }
 let period=-1

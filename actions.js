@@ -61,7 +61,7 @@ function actions(act){
   case 'journal':journal();break
   case 'goal':locate(mission()[2]);break
   case 'locate':locate(v);break
-  case 'zoom':view.zoom=!view.zoom;resizeWorld();break
+  case 'zoom':view.zoom=!view.zoom;$('lensKey').setAttribute('aria-pressed',String(view.zoom));resizeWorld();break
   case 'interact':if(nearest)visit(nearest.id);break
   case 'visit':visit(v);break
   case 'story':story(v);break

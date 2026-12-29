@@ -1,6 +1,6 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','neighborhood.js','hearth.js','life-pages.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
@@ -19,6 +19,21 @@ function regression(assert){
   sleepUntilMorning();settle()
   if(dayNumber()===d){sleepUntilMorning();settle()}
   assert.equal(dayNumber(),d+1)
+ }
+ init()
+ const shot=deskSnapshot(),first=shot.single[0]
+ assert.equal(first.id,s.stock)
+ assert.deepEqual(first.line,[Math.round(quote().price*100)])
+ markTo(595*minuteMs)
+ const current=deskFeed()[0]
+ assert.equal(current.line.length,26)
+ assert.equal(current.line.at(-1),Math.round(quote().price*100))
+ assert.equal(first.line.length,1)
+ for(const [house,count] of [[0,0],[2,2],[4,6]]){
+  s.house=house
+  const screens=deskSnapshot().multi
+  assert.equal(new Set(screens.map(d=>d.id)).size,count)
+  for(const data of screens)assert.equal(data.line.at(-1),Math.round(quote(data.id).price*100))
  }
  init()
  assert.equal(Object.keys(s.life.friends).length,11)
@@ -47,8 +62,14 @@ function regression(assert){
  for(const hour of bells){
   s.clockMs=hour*60*minuteMs
   for(const d of districts)for(const door of d.places){
-   planRounds(d,vehicleBounds(bay(door),6),true)
+   const stop={...bay(door),zone:door.zone}
+   const model=s.car
+   s.car=6
+   planRounds(d,vehicleBounds(stop),true)
+   const exit=besideVehicle(stop)
+   s.car=model
    for(const o of d.people){
+    assert.ok(distance(o,exit)>72,o.id+' blocks exit at '+door.id+' at '+hour)
     assert.ok(pass(o.x,o.y,o.zone))
     assert.ok(d.people.every(other=>other===o||distance(o,other)>72),o.id+' overlaps at '+hour)
    }

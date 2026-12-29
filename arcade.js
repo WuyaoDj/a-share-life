@@ -157,12 +157,8 @@ function paintArcade(g){
   }
   const y=120+g.track*37+Math.round(Math.sin(t*18))
   rect(4,y,21,2,cream);rect(17,y+5,15,2,cyan)
-  if(!id)stamp(p,'bike',37,y-27,2)
-  else{
-   rect(25,y-11,65,20,dark);rect(37,y-22,39,13,dark);rect(40,y-19,33,10,cyan);rect(55,y-19,3,10,dark)
-   rect(28,y-8,59,14,yellow);rect(77,y-6,10,6,cream)
-   for(let x of [33,70]){rect(x,y+3,12,12,dark);rect(x+4,y+7,4,4,cream)}
-  }
+  if(!id)drawMotor(p,4,58,y+13,.86,1,t*1000,true,true)
+  else drawMotor(p,s.car,58,y+13,66/vehicleSizes[s.car][0],1,t*1000,true,true)
  }
  p.font='bold 15px pixel';p.textAlign='center'
  for(const e of g.effects)if(t-e.time<.7){p.fillStyle=dark;p.fillText(e.msg,e.x+1,e.y+1-55*(t-e.time));p.fillStyle=cream;p.fillText(e.msg,e.x,e.y-55*(t-e.time))}

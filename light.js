@@ -87,33 +87,37 @@ function focusStreet(p,zone,hero,t){
  halo(p,hero.x,hero.y+4,133,'#ffcf7c70',.43)
  p.restore()
 }
-const castTile=surface(96,132)
-function actorScale(o){return streetDepth(o.y)+(o===local()?.07:0)}
+const castTile=surface(120,148)
+function actorScale(o){return streetDepth(o.y)}
 function streetActor(p,o,t){
  // Render one silhouette, project it away from the light, then place the upright sprite on its feet.
  const b=castTile.getContext('2d'),z=actorScale(o),x=Math.round(o.x),y=Math.round(o.y)
- b.clearRect(0,0,96,132);b.save();b.translate(48-x,112-y);drawPerson(b,o,t);b.restore()
+ b.clearRect(0,0,120,148);b.save();b.translate(60-x,128-y);drawPerson(b,o,t)
+ b.restore()
  p.save();p.translate(x,y);p.scale(z,z)
+ if(o.fade!=null)p.globalAlpha=o.fade
+ p.fillStyle='#301b3955';p.beginPath();p.ellipse(0,-2,21,5,0,0,2*Math.PI);p.fill()
  if(cityWeather()==='雨'){
+  p.save()
   // Ripple a mirrored silhouette across wet paving, fading away from the feet.
   for(let i=0;i<11;i++){
-   p.globalAlpha=.25-i*.021
+   p.globalAlpha=(o.fade??1)*(.25-i*.021)
    const drift=Math.round(Math.sin(t/260+i*1.7+x)*i*.35)
-   p.drawImage(castTile,0,102-i*9,96,9,-48+drift,1+i*4,96,4)
+   p.drawImage(castTile,0,118-i*9,120,9,-60+drift,1+i*4,120,4)
   }
-  p.globalAlpha=1
+  p.restore()
  }
  p.save();p.transform(1,0,(x-780)*-.00065,-.35,0,0)
- p.globalAlpha=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-48,-112);p.restore()
+ p.globalAlpha*=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-60,-128);p.restore()
  if(o===local()){
   p.strokeStyle='#ffe298c9';p.lineWidth=2;p.beginPath();p.ellipse(0,0,33,10,0,0,Math.PI*2);p.stroke()
  }
- p.drawImage(castTile,-48,-112)
+ p.drawImage(castTile,-60,-128)
  b.save();b.globalCompositeOperation='source-in'
- const rim=b.createLinearGradient(15,18,57,111)
+ const rim=b.createLinearGradient(27,34,69,127)
  rim.addColorStop(0,'#ffdd87a1');rim.addColorStop(.42,'#ffa74212');rim.addColorStop(1,'#171c5800')
- b.fillStyle=rim;b.fillRect(0,0,96,132);b.restore()
- p.globalCompositeOperation='screen';p.drawImage(castTile,-48,-112)
+ b.fillStyle=rim;b.fillRect(0,0,120,148);b.restore()
+ p.globalCompositeOperation='screen';p.drawImage(castTile,-60,-128)
  p.restore()
 }
 const foliage=[]

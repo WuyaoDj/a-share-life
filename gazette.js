@@ -103,7 +103,7 @@ function eraAlmanac(i=eraId(date())){
   b(0,140,384,25,'#977875');b(0,146,384,2,'#d9ae89')
   p.save();p.translate(192-tailorDoor.x,146-tailorDoor.y+18)
   storefront(p,t,i,600);p.restore()
-  drawQiang(p,89,156,1.6,{...defaultLook,coat:[6,2,1,4][i]},t,1)
+  drawFigure(p,89,156,1.6,{...defaultLook,coat:[6,2,1,4][i]},t,1)
   roomCat(p,294,151,t,0)
   return reduce.matches
  })

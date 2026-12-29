@@ -111,7 +111,9 @@ function openFlat(message='',mode='walk',item=null){
   '<div id="flatHint" class="flatHint" role="status"></div>'+tools,true)
  modal.classList.add('suite')
  const c=$('flatStage'),hint=$('flatHint'),use=content.querySelector('[data-act="useNear"]')
- const scene=homeFrame(),hero={x:feet.x,y:feet.y,dir:feet.dir},idle=edit?'点击家具或从下方选择，收纳后可重新摆放。':'点地面走动，点物品自动走去使用。方向键移动，E 互动。'
+ const scene=homeFrame()
+ if(edit)scene.desk.multi=deskFeed(6)
+ const hero={x:feet.x,y:feet.y,dir:feet.dir},idle=edit?'点击家具或从下方选择，收纳后可重新摆放。':'点地面走动，点物品自动走去使用。方向键移动，E 互动。'
  let route=[],target=null,active=null,specialUntil=0,near
  hint.textContent=message||idle
  function position(){
@@ -170,14 +172,14 @@ function openFlat(message='',mode='walk',item=null){
   if(!annex&&!edit&&!placed(1)&&distance(point,{x:36,y:96})<12){
    target={id:-4,x:36,y:110,w:56,h:24};route=roomPath(objects,hero,target);hint.textContent='去摸摸橘子';return
   }
-  const o=objects.slice().sort((a,b)=>b.y-a.y).find(o=>Math.abs(o.x-point.x)<=o.w/2+3&&point.y<=o.y+o.h/2+3&&point.y>=o.y-o.h/2-(o.id===7?34:24))
+  const o=objects.slice().sort((a,b)=>b.y-a.y).find(o=>Math.abs(o.x-point.x)<=o.w/2+3&&point.y<=o.y+o.h/2+3&&point.y>=o.y-o.h/2-(o.id===7?43:[-2,4,6].includes(o.id)?34:24))
   if(edit){
    if(o?.id>=0)return editDecor(o.id)
    hint.textContent='床、看盘桌和出入口是固定的。点下方物品开始布置。';return
   }
   target=o;active=null
   route=roomPath(objects,hero,o||point)
-  hint.textContent=o?'去往 '+o.label:idle
+  hint.textContent=o?.id===-2?'去看盘 · '+stocks[s.stock].name:o?o.label:idle
  }
  c.focus({preventScroll:true})
  stageLoop(c,(p,t,dt)=>{
@@ -201,8 +203,20 @@ function openFlat(message='',mode='walk',item=null){
     else hint.textContent='这条路被挡住了。可以先挪一下家具。'
    }
    near=objects.filter(o=>roomGap(hero,o)<17).sort((a,b)=>roomGap(hero,a)-roomGap(hero,b))[0]
+   if(!target&&!active&&(near?.id===-2||hint.dataset.quote)){
+    const q=quote()
+    if(near?.id===-2){
+     hint.dataset.quote='on'
+     const info=stocks[s.stock].name+'　'+(q.price?fmt(q.price)+'　'+signed(q.change)+'%':'暂无报价')+'　·　'+phase()
+     if(hint.textContent!==info)hint.textContent=info
+    }else{delete hint.dataset.quote;hint.textContent=idle}
+   }
    const label=near?'E · '+near.label:'靠近互动'
    if(use.textContent!==label){use.textContent=label;use.disabled=!near}
+  }
+  if(scene.date!==date()||scene.minute!==minuteOfDay()){
+   scene.date=date();scene.minute=minuteOfDay();scene.desk=deskSnapshot()
+   if(edit)scene.desk.multi=deskFeed(6)
   }
   const now=reduce.matches?1800:t
   if(performance.now()>specialUntil)active=null
@@ -239,12 +253,14 @@ function panelScreens(id){
  show(icon('bars')+decor[id][0],'<small>最近 24 根日线 · 优先展示当前个股、持仓和自选股</small><div class="wallQuotes" id="liveWall" data-count="'+count+'">'+monitorQuotes(count)+'</div>'+btn('flat','回房间'),true)
 }
 function monitorQuotes(count){
- const ids=[...new Set([s.stock,...Object.keys(s.book).map(Number),...s.watchlist||[],...marketSnapshot().ranked.map(x=>x.id)])]
- const cards=ids.filter(i=>quote(i).end).slice(0,count).map(i=>{
+ const cards=deskSymbols(count).map(i=>{
   const a=stocks[i],q=quote(i)
   return btn('select:'+i,`<span>${a.name} <small>${a.code}</small></span>${spark({...a,...q})}<span>${fmt(q.price)}　${colorNum(q.change,'%')}</span>`,'monitorCard')
  }).join('')
  return cards
+}
+function deskSample(id){
+ return [4,7].includes(id)?{multi:deskFeed(id===4?2:6)}:undefined
 }
 function decorShop(){
  const flat=roomState()
@@ -253,7 +269,7 @@ function decorShop(){
   return btn((own?'moveDecor:':'viewDecor:')+i,`<canvas width="82" height="64" aria-hidden="true"></canvas><span>${name}<small>${desc}</small></span><b>${own?own.x==null?'已收纳':'移动 ›':'¥'+fmt(price,0)}</b>`,'displayItem')
  }).join('')
  show(icon('cart')+'梧桐家具店',ribbon('每种限购一件 · 二手六折回收','¥'+fmt(s.cash,0))+'<div class="displayGrid">'+cards+'</div>'+navHome(),true)
- content.querySelectorAll('.displayItem canvas').forEach((c,id)=>drawItem(c.getContext('2d'),{id,x:41,y:45},0))
+ content.querySelectorAll('.displayItem canvas').forEach((c,id)=>drawItem(c.getContext('2d'),{id,x:41,y:49},0,deskSample(id)))
 }
 function decorConfirm(id,sell){
  const [name,price,,,desc]=decor[id],amount=sell?-Math.floor(price*.6):price
@@ -261,7 +277,7 @@ function decorConfirm(id,sell){
  line(sell?'回收款':'购入价','¥'+fmt(Math.abs(amount),0))+line('交易后现金','¥'+fmt(s.cash-amount))+
  '<small>家具作为生活开支，搬家时自动带走。收纳后暂停效果。</small>'+
  btn((sell?'sellDecor:':'getDecor:')+id,sell?'确认转卖':amount>s.cash?'现金不足':'买下并布置','primary',amount>0&&amount>s.cash)+btn('decor','返回家具店'))
- drawItem($('sample').getContext('2d'),{id,x:44,y:48},0)
+ drawItem($('sample').getContext('2d'),{id,x:44,y:50},0,deskSample(id))
 }
 
 function photoView(p,f,t){

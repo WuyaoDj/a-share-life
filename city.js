@@ -70,15 +70,17 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const bay=o=>({x:o.px,y:o.py})
 const parkedAt=()=>district().places[local().parking]||district().places[0]
 const vehicleStop={id:'vehicle',get zone(){return zoneId()},get name(){return cars[s.car][0]},get x(){return parkedAt().px},get y(){return parkedAt().py}}
-// Street sprites stand on a shared ground plane. Cars are measured in the
-// same pixel units as the 27-pixel tall character. x/y is the tyre contact line.
-const streetDepth=y=>.98+Math.max(0,(y-390)/2500)
+// One ground plane. The 43 px adult is 86 world units tall without a hat.
+// The same focal plane scales shoes and tyres. No per-character zoom.
+const figureScale=2,adultHeight=43*figureScale
+const streetDepth=y=>1+Math.max(0,Math.min(600,y-390))/5500
+// Width, parked height, world scale, optional height including a seated rider.
 const vehicleSizes=[
- [19,13,4.45], [74,26,2.9], [74,29,2.9], [78,27,2.9],
- [28,18,3.5], [72,23,2.9], [88,29,2.9]
+ [48,29,figureScale,49], [74,26,2.95], [74,29,2.95], [78,27,2.95],
+ [50,30,figureScale,49], [72,23,2.95], [88,29,2.95]
 ]
-function vehicleBounds({x,y},id=s.car){
- const [w,h,scale]=vehicleSizes[id],z=scale*streetDepth(y)
+function vehicleBounds({x,y},id=s.car,moving=false){
+ const [w,parked,scale,ridden=parked]=vehicleSizes[id],h=moving?ridden:parked,z=scale*streetDepth(y)
  const half=Math.round(w*z/2),height=Math.round(h*z)
  return {x,y,z,half,height,left:x-half,right:x+half,top:y-height}
 }
@@ -200,4 +202,24 @@ function moveCar(v,keys,dt){
   }
  }else v.vertical=0
  v.at=(v.path.length||v.crossing)?-1:districts[v.zone].places.findIndex(o=>distance(v,bay(o))<55)
+}
+
+// Traffic advances in street time, independent of the camera and the market clock.
+// Use the front tyre/bumper, not the vehicle centre, as the stopping reference.
+function advanceTraffic(v,person,dt){
+ const {half}=vehicleBounds(v,v.motor,true)
+ const forward=(person.x-v.x)*v.dir,dy=person.y-v.y
+ const inLane=dy>=-48&&dy<=34&&forward>=-half-19
+ const gap=inLane?Math.max(0,forward-half-44):Infinity
+ const brake=260
+ const speedLimit=Math.min(v.cruise,Math.sqrt(2*brake*gap))
+ if(gap<.5)v.wait=.38
+ else v.wait=Math.max(0,v.wait-dt)
+ // Cap each step at the available gap even if somebody steps out at the last instant.
+ v.speed=v.wait>0?0:Math.min(speedLimit,v.speed+125*dt)
+ const step=Math.min(gap,v.speed*dt)
+ v.x+=v.dir*step
+ v.travelled+=step
+ v.braking=v.wait>0||speedLimit<v.cruise
+ if(step===gap)v.speed=0
 }
