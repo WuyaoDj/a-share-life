@@ -64,6 +64,63 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const bay=o=>({x:o.px,y:o.py})
 const parkedAt=()=>district().places[local().parking]||district().places[0]
 const vehicleStop={id:'vehicle',get zone(){return zoneId()},get name(){return cars[s.car][0]},get x(){return parkedAt().px},get y(){return parkedAt().py}}
+// Street sprites stand on a shared ground plane. Cars are measured in the
+// same pixel units as the 27-pixel tall character. x/y is the tyre contact line.
+const streetDepth=y=>.98+Math.max(0,(y-390)/2500)
+const vehicleSizes=[
+ [19,13,4.45], [74,26,2.9], [74,29,2.9], [78,27,2.9],
+ [28,18,3.5], [72,23,2.9], [88,29,2.9]
+]
+function vehicleBounds({x,y},id=s.car){
+ const [w,h,scale]=vehicleSizes[id],z=scale*streetDepth(y)
+ const half=Math.round(w*z/2),height=Math.round(h*z)
+ return {x,y,z,half,height,left:x-half,right:x+half,top:y-height}
+}
+function carDistance(point,stop=vehicleStop){
+ const {x,y,half}=vehicleBounds(stop)
+ return Math.hypot(Math.max(0,Math.abs(point.x-x)-half),point.y-y)
+}
+function sidewalkX(person,x,box){
+ // Keep pedestrians and their nameplates clear of the parked car.
+ if(person.y<box.top-8||person.y>box.y+132)return x
+ const side=person.base<box.x?-1:1
+ const gap=person.id==='wang'?62:48
+ const edge=box.x+side*(box.half+gap)
+ const safe=side>0?Math.max(x,edge):Math.min(x,edge)
+ if(pass(safe,person.y,person.zone))return safe
+ // A long car near a narrow alley may leave less room than a full nameplate.
+ for(let offset=1;offset<gap;offset++){
+  if(pass(safe-side*offset,person.y,person.zone))return safe-side*offset
+ }
+ return x
+}
+function besideVehicle(stop,from){
+ const {x,y,half}=vehicleBounds(stop)
+ const zone=stop.zone,margin=Math.ceil(35*streetDepth(y))
+ // Leave room for the character on either end, including at the edges of town.
+ const positions=[1,-1].flatMap(sign=>[0,-38,38].map(dy=>({x:x+sign*(half+margin),y:y+dy,dir:-sign})))
+ const score=o=>{
+  const gap=Math.min(...districts[zone].people.map(n=>distance(o,n)))
+  return Math.max(0,73-gap)*12+Math.abs(o.y-y)*3+(from?distance(from,o):Math.abs(o.x-768))
+ }
+ return positions.filter(o=>pass(o.x,o.y,zone)).sort((u,v)=>score(u)-score(v))[0]
+}
+// At a narrow aspect ratio the usual lead room would put a car behind
+// the player off-screen. Ease toward a two-subject framing near the doors.
+function streetFraming(a,stop,w,h,zoom){
+ const floor=Math.max(w/1536,h/1024)
+ const normal=Math.max(floor,(zoom?1.44:1)*Math.max(.9,w/1150,Math.min(1.1,h/720)))
+ const box=vehicleBounds(stop)
+ const near=Math.min(1,Math.max(0,(168-carDistance(a,stop))/100))
+ const bias=near*Math.min(1,Math.max(0,(630-w/normal)/180))
+ const fit=w/(2*box.half+94*streetDepth(stop.y))
+ const z=zoom?normal:normal+(Math.max(floor,Math.min(normal,fit))-normal)*bias
+ const width=w/z
+ const follow=a.x-width*(w/normal<650?.31:.47)
+ const center=(Math.min(box.left-12,a.x-48)+Math.max(box.right+12,a.x+48)-width)/2
+ const pair=Math.max(a.x-width+48,Math.min(a.x-48,center))
+ return {z,left:follow+(pair-follow)*bias}
+}
 function pass(x,y,zone=zoneId(),motor=false){
  const d=districts[zone]
  if(motor&&d.road&&(y<d.road[0]||y>d.road[1]))return false
@@ -75,6 +132,7 @@ function nearestBay(o){
 }
 function returnToStreet(town){
  Object.assign(town,{zone:0,parking:0,x:332,y:480,dir:1})
+ if(canRide())Object.assign(town,besideVehicle({...bay(districts[0].places[0]),zone:0}))
 }
 function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
  // Eight-way breadth-first search, then compress straight segments.

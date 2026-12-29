@@ -21,7 +21,14 @@ function local(){
 function outdoors(){return local().outside}
 function syncTown(){
  const outdoorsNow=outdoors()
- if(s!==oldLife){resetMove();oldLife=s;hoverTarget=null}
+ if(s!==oldLife){
+  resetMove();oldLife=s;hoverTarget=null
+  // Pre-upgrade saves placed the player 86 or 87 units from the car centre.
+  const a=local()
+  if(canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
+   Object.assign(a,besideVehicle(vehicleStop,a))
+  }
+ }
  const changed=$('district').hidden===outdoorsNow
  $('district').hidden=!outdoorsNow
  document.body.classList.toggle('visiting',outdoorsNow)
@@ -46,14 +53,17 @@ function resizeWorld(){
  const w=world.clientWidth,h=world.clientHeight,dpr=Math.min(devicePixelRatio,2)
  if(!w||!h)return
  world.width=Math.round(w*dpr);world.height=Math.round(h*dpr)
- view.z=Math.max(w/1536,h/1024,(view.zoom?1.44:1)*Math.max(.9,w/1150,Math.min(1.1,h/720)))
- view.w=w/view.z;view.h=h/view.z;view.dpr=dpr
+ view.width=w;view.height=h;view.dpr=dpr
  camera(true)
 }
 new ResizeObserver(resizeWorld).observe(world)
 function camera(snap=false){
  const a=local(),v=view
- const cx=Math.max(0,Math.min(1536-v.w,a.x-v.w*(v.w<650?.31:.47)))
+ if(!v.width||!v.height)return
+ const shot=streetFraming(a,vehicleStop,v.width,v.height,v.zoom)
+ v.z=snap?shot.z:v.z+(shot.z-v.z)*.15
+ v.w=v.width/v.z;v.h=v.height/v.z
+ const cx=Math.max(0,Math.min(1536-v.w,shot.left))
  const cy=Math.max(0,Math.min(1024-v.h,a.y-v.h*(v.h>640&&!v.zoom?.53+.155*Math.max(0,Math.min(1,(620-a.y)/110)):.53)))
  v.x=snap?cx:v.x+(cx-v.x)*.15
  v.y=snap?cy:v.y+(cy-v.y)*.15
@@ -71,7 +81,7 @@ function locate(id,trip=null){
  if(!zoneOpen(target.zone))return guide(target.zone)
  if(target.zone!==zoneId())return locate('vehicle',{to:target.id,walk:true})
  let x=target.x,y=target.y
- if(target.id==='vehicle')x+=x<300?80:-80
+ if(target.id==='vehicle')({x,y}=besideVehicle(target,local()))
  if(target.role)x+=local().x<x?-70:70
  if(!pass(x,y)){x=target.x;y=target.y}
  moveTo(x,y,trip?{...target,trip}:target)
@@ -99,9 +109,10 @@ function move(dt){
  if(!route.length&&destination){
   const target=destination
   destination=null;walking=false
-  if(distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
+  if(target.id==='vehicle'?carDistance(a,target)<65:distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
  }
- nearest=[vehicleStop,...district().stops].filter(o=>distance(o,a)<(o.id==='vehicle'?103:o.role?94:78)).sort((u,v)=>distance(a,u)-distance(a,v))[0]
+ const range=o=>o===vehicleStop?carDistance(a):distance(o,a)
+ nearest=[vehicleStop,...district().stops].filter(o=>range(o)<(o===vehicleStop?65:o.role?94:78)).sort((u,v)=>range(u)-range(v))[0]
  const e=$('interact')
  e.hidden=!nearest||!!route.length
  if(nearest&&e.dataset.near!==nearest.id+nearest.name){
@@ -109,8 +120,10 @@ function move(dt){
  }
 }
 function hitObject(x,y){
- if(Math.abs(x-vehicleStop.x)<64&&y>vehicleStop.y-90&&y<vehicleStop.y+8)return vehicleStop
- return district().people.find(o=>Math.abs(o.x-x)<44&&y>o.y-128&&y<o.y+10)||district().places.find(o=>inBuilding(o,x,y)||Math.hypot(x-o.x,y-o.y)<40)
+ const person=district().people.find(o=>Math.abs(o.x-x)<44&&y>o.y-128&&y<o.y+10)
+ if(person)return person
+ if(hitParkedCar(x,y))return vehicleStop
+ return district().places.find(o=>inBuilding(o,x,y)||Math.hypot(x-o.x,y-o.y)<40)
 }
 function pointer(e){
  const rect=world.getBoundingClientRect()
@@ -313,11 +326,13 @@ function townLoop(t){
  const dt=Math.min(.05,Math.max(0,(t-lastFrame)/1000));lastFrame=t
  if(modal.open){held.clear();stick=null;walking=false;requestAnimationFrame(townLoop);return}
  else{
+  const box=vehicleBounds(vehicleStop)
   for(const o of district().people){
    const x=o.x
    if(!reduce.matches&&o!==destination&&distance(o,local())>120){
     o.x+=Math.max(-dt*27,Math.min(dt*27,o.base+Math.sin(t/3600+o.i*5)*36-o.x))
    }
+   o.x=sidewalkX(o,o.x,box)
    o.walk=Math.abs(o.x-x)>.06
    o.dir=o.walk?Math.sign(o.x-x):0
   }
@@ -345,6 +360,7 @@ function townLoop(t){
   const tick=reduce.matches?0:t
   group.forEach(o=>o===vehicleStop?parkedCar(p,tick):streetActor(p,o,tick))
   lens(p,tick)
+  parkingLabel(p)
   group.forEach(o=>{if(o!==vehicleStop)nameplate(o,tick,goal)})
   drawStick(p)
   drawRadar(t)

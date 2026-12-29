@@ -35,6 +35,40 @@ function verify(){
    driveCount++
   }
  }
+ let exits=0
+ for(const place of places){
+  const stop={...bay(place),zone:place.zone}
+  for(const car of carOrder){
+   s.car=car
+   const box=vehicleBounds(stop),exit=besideVehicle(stop),name=place.id+' / car '+car
+   for(const person of districts[place.zone].people){
+    for(const delta of [-36,0,36]){
+     const x=sidewalkX(person,person.base+delta,box)
+     assert.ok(pass(x,person.y,person.zone),name+' sidewalk '+person.id)
+    }
+   }
+   assert.ok(box.left>=0&&box.right<=1536,name)
+   assert.ok(exit&&pass(exit.x,exit.y,stop.zone),name)
+   assert.ok(carDistance(exit,stop)>=32&&carDistance(exit,stop)<65,name)
+   if(canRide()){
+    const actor=81*(streetDepth(stop.y)+.07)
+    assert.ok(2.3*actor<box.half*2&&box.half*2<3.1*actor,name)
+    assert.ok(.74*actor<box.height&&box.height<actor,name)
+   }
+   // Portrait phones must show the player and the entire parked car together.
+   for(const width of [306,372,414]){
+    const frame=streetFraming(exit,stop,width,700,false)
+    const span=width/frame.z,left=Math.max(0,Math.min(1536-span,frame.left))
+    assert.ok(box.left>=left&&box.right<=left+span,name+' cropped car')
+    assert.ok(exit.x-32>=left&&exit.x+32<=left+span,name+' cropped player')
+   }
+   const toward=pathTo(exit.x,exit.y,place,place.zone)
+   const [x,y]=toward.at(-1)||[place.x,place.y]
+   assert.ok(carDistance({x,y},stop)<65,name)
+   exits++
+  }
+ }
+ console.log(exits+' vehicle size, exit and re-entry checks passed.')
  const old={parking:3}
  returnToStreet(old)
  assert.ok(pass(old.x,old.y,old.zone))

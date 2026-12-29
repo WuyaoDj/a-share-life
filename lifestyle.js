@@ -292,7 +292,7 @@ function reveal(f){
    showroom(p,f.car,t,k,f.age,true)
    if(f.car&&f.car!==4&&k===1&&t<3100){
     const j=Math.min(1,(t-2150)/820)
-    heroAt(p,{x:61+115*j,y:163,dir:1,walk:true},t,f.age,.87)
+    heroAt(p,{x:48+164*j,y:163,dir:1,walk:true},t,f.age,.87)
    }
    if(!done)text=k<.2?'展厅的聚光灯亮了…':k<1?'揭开红绸':'出发，去兜个风！'
    if(k===1&&!celebrated&&!skip)motorSound(f.car)

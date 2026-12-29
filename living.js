@@ -134,7 +134,10 @@ function purchaseNote(type,id,paid,old=0){
   if(car&&s.journey?.town){
    const town=s.journey.town
    if(town.zone)returnToStreet(town)
-   else delete town.parking
+   else{
+    delete town.parking
+    if(canRide()&&carDistance(town)<34)Object.assign(town,besideVehicle(vehicleStop))
+   }
   }
  }
  if(paid>0&&(type!=='decor'||paid>=1000))linkSale(frame)

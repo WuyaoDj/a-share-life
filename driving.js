@@ -1,7 +1,6 @@
 'use strict'
 sprites.sports=sprites.sedan.replaceAll('r','i')
 sprites.limousine=sprites.sedan.replaceAll('r','d').replaceAll('h','b')
-const bodyPaint=['#44e0be','#dd4f54','#38dcc6','#6389dd','#ffcb45','#ff5837','#35304c']
 function motorSound(id){
  if(!sound||!id||!audioCtx)return
  const ac=audioCtx,o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime
@@ -12,52 +11,6 @@ function motorSound(id){
  g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.048,t+.08)
  g.gain.exponentialRampToValueAtTime(.001,t+.78)
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.8)
-}
-function drawMotor(p,id,x,y,z=1,dir=1,t=0){
- p.save();p.translate(Math.round(x),Math.round(y));p.scale(dir*z,z)
- const [b,edge,light,dot]=brushes(p),metal=bodyPaint[id],night=inkHome
- b(-22,-1,44,3,'#281c3866')
- if(!id||id===4){
-  stamp(p,id?'bike':'cycle',id?-11:-10,id?-18:-13)
- }else{
-  const stretch=id===6?5:0,sport=id===5,top=sport?-15:-19
-  for(let i=0;i<8;i++){
-   const w=10+stretch+i*.9
-   b(-w-2,top+i,Math.ceil(2*w),1,night)
-   if(i>0)b(-w,top+i,2*w-3,1,i<3?metal:'#73abda')
-   if(i>=3){
-    b(-3,top+i,2,1,night)
-    b(-9-i*.35,top+i,2,1,'#afedff');b(4-i*.5,top+i,2,1,'#d3f4ff')
-    b(Math.floor(w)-5,top+i,2,1,'#356293')
-   }
-  }
-  const r=22+stretch
-  edge(-r,-12,r*2,11,metal)
-  b(-r+1,-11,r*2-2,1,'#ffffff9e');b(-r+1,-6,r*2-2,4,'#15173664')
-  b(-r+2,-5,r*2-4,1,'#ffffff47')
-  b(-7,-9,3,1,creamHome);b(11,-13,3,2,night);b(11,-13,2,1,metal)
-  if(id===2){b(2,-6,4,1,'#a5fff5');b(4,-7,3,1,'#dafbff')}
-  b(-2,-9,1,7,'#22214666');b(0,-8,3,1,creamHome)
-  b(-r,-10,3,3,'#ff3451');b(r-4,-10,4,3,'#fffaac')
-  b(-r,-4,r*2,2,night)
-  if(id===6){b(r-3,-10,2,7,'#ffe5a4');b(r-4,-14,1,3,'#ffe5a4')}
-  if(sport){b(-r,-15,9,2,night);b(-r+2,-14,2,3,night)}
-  for(const a of [11+stretch,-13-stretch]){
-   dot(a,-4,5,night);dot(a,-4,3,'#c1c4db');dot(a,-4,1,night)
-   b(a+(t%180<90?1:-1),-6,1,2,'#575476')
-  }
-  light(r,-9,8,'#fff89f99')
- }
- p.restore()
-}
-function parkedCar(p,t){
- const {x,y}=vehicleStop
- drawMotor(p,s.car,x,y,s.car===0||s.car===4?4:2.65,1)
- p.save();p.font='15px pixel';p.textAlign='center'
- const w=51
- const labelY=Math.abs(local().x-x)<78&&local().y<y&&local().y>y-124?y+11:y-89
- p.fillStyle='#191e3ad9';p.fillRect(x-w,labelY,w*2,20)
- p.fillStyle='#ffda62';p.fillText('P · '+cars[s.car][0],x,labelY+15,w*2-6);p.restore()
 }
 function showroom(p,id,t,k,years=age(),reveal=false){
  const [b,edge,light,dot]=brushes(p)
@@ -75,7 +28,8 @@ function showroom(p,id,t,k,years=age(),reveal=false){
   const a=Math.round(146*Math.sqrt(1-(j/28)**2))
   b(192-a,154+j,2*a,1,j>23?'#ffce56':j>18?'#61274f':'#a23650')
  }
- drawMotor(p,id,192,153,id===4||!id?4.7:4.1,1,t)
+ const scale=coachwork[id]?Math.min(2.85,224/vehicleSizes[id][0]):id===4?4:5
+ drawMotor(p,id,192,153,scale,1,t,reveal&&t>=3100&&!!coachwork[id])
  if(k<1){
   p.save();p.beginPath();p.rect(48,40,286*(1-k),125);p.clip()
   for(let i=-122;i<122;i++){
@@ -85,9 +39,8 @@ function showroom(p,id,t,k,years=age(),reveal=false){
   }
   p.restore()
  }
- if(reveal&&id&&id!==4&&t>=3100)stamp(p,'face',165,84,1.5)
- else if(k>.7&&(!reveal||k<1||!id||id===4))heroAt(p,{x:61,y:162,dir:1},t,years,.87)
- roomCat(p,321,164,t,0)
+ if(k>.7&&(!reveal||k<1||!coachwork[id]))heroAt(p,{x:48,y:162,dir:1},t,years,.87)
+ roomCat(p,333,164,t,0)
  roomLight(p,t,false,true)
 }
 let ride=null
@@ -165,8 +118,8 @@ function parkVehicle(){
  const stop=districts[v.zone].places[v.at]
  if(v.job&&v.job.to!==stop.id)return
  const a=local()
- a.zone=v.zone;a.parking=v.at;a.x=stop.px<300?stop.px+87:stop.px-86;a.y=stop.py
- if(!pass(a.x,a.y))a.x=stop.px
+ a.zone=v.zone;a.parking=v.at
+ Object.assign(a,besideVehicle(vehicleStop))
  let message='已停靠 · '+district().name+' · '+stop.name
  if(v.job){
   const {job,bonus}=v.job,wage=work(job)

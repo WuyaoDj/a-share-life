@@ -334,7 +334,7 @@ function drawAnnex(p,f,t,hero=f,action=false){
   edge(265,70,97,70,'#7c5c6e')
   edge(269,78,89,58,'#302543')
   for(let i=0;i<4;i++)edge(269,78+i*5,89,6,'#9f94bc')
-  drawMotor(p,f.car,312,132,1.45,1,t)
+  drawMotor(p,f.car,313,132,coachwork[f.car]?1:2,1,t)
   if(action){
    stamp(p,'face',66+Math.sin(t*.004)*14,110)
    for(let i=0;i<12;i++)b(57+i*6,124+Math.sin(t*.004+i)*3,6,2,'#a3f8ff')

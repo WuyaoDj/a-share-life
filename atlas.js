@@ -103,8 +103,14 @@ function bindMap(c,zone,choose,v=null){
    }
   }else if(near){
    p.save();p.translate(v.x,v.y)
-   if(v.vertical)p.rotate(v.vertical*v.dir*Math.PI/2)
-   drawMotor(p,s.car,0,24,s.car===4||!s.car?4:2.55,v.dir,v.speed?t:0)
+   if(v.vertical&&coachwork[s.car])drawCarEnd(p,s.car,v.vertical>0)
+   else{
+    if(v.vertical)p.rotate(v.vertical*v.dir*Math.PI/2)
+    const [width,height,scale]=vehicleSizes[s.car]
+    // Keep the marker centred over its parking point and clear of map edges.
+    const z=Math.min(scale,178/width)
+    drawMotor(p,s.car,0,height*z/2,z,v.dir,t,true,v.speed>0)
+   }
    p.restore()
   }
  }}

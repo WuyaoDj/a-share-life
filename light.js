@@ -88,7 +88,7 @@ function focusStreet(p,zone,hero,t){
  p.restore()
 }
 const castTile=surface(96,132)
-function actorScale(o){return .98+Math.max(0,(o.y-390)/2500)+(o===local()?.07:0)}
+function actorScale(o){return streetDepth(o.y)+(o===local()?.07:0)}
 function streetActor(p,o,t){
  // Render one silhouette, project it away from the light, then place the upright sprite on its feet.
  const b=castTile.getContext('2d'),z=actorScale(o),x=Math.round(o.x),y=Math.round(o.y)
