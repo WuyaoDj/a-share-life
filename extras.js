@@ -89,6 +89,7 @@ function arena(){
 function startFight(){
  const j=journey()
  if(!j.duel||j.duel.done)j.duel=dealDuel(Math.floor(Math.random()*4294967296))
+ if(!j.duel)return toast('历史行情不足 80 根可用日 K，过些天再来挑战吧。')
  save();arenaBoard()
 }
 function duelScore(d){

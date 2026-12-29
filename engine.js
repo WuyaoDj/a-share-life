@@ -71,6 +71,10 @@ const choices=[
  ['迟到的房租','银行卡余额变成负数。房东发来一条语音，你把它听了三遍。',['接下通宵搬家单',550,-8,-7],['把闲置的旧手机卖掉',360,0,0]],
  ['第一次大亏','一天亏去超过 5% 的持仓市值。你在计算器上按了好久，算出得送多少单外卖。',['给餐馆送夜宵',235,-5,-4],['关掉软件，早点睡',0,8,5]]
 ]
+const adventureDates=calendar.filter(day=>day<20200101)
+function randomStart(){
+ return adventureDates[Math.floor(Math.random()*adventureDates.length)]
+}
 function newLife(start=20150612,fund=100000,age=26){
  const day=calendar.findIndex(d=>d>=start)
  return {version:1,start:day,day,fund,startAge:age,cash:fund,health:100,energy:85,mood:80,stock:1,book:{},pnl:0,profit:0,high:fund,house:0,car:0,food:0,worked:0,income:0,expenses:0,trades:0,rest:false,cat:false,shift:0,course:false,ended:'',event:null,medals:[],seed:17371,seen:[],curve:[],

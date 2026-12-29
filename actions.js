@@ -14,15 +14,27 @@ function settings(){
  <div class="inline">${btn('manual','手动存档')+btn('load','读档','btn',!slot)}</div>
  ${btn('profile','我的人生档案')+btn('ambiance','设置房间天气')+btn('journal','街区见闻录')+btn('source','行情来源与规则')+btn('reset','重新开局')+btn('retire','提前退休，结算人生')}`)
 }
-function reset(){
- show('新的股民人生',`<label>入市时间</label><select id="start"><option value="20070101">2007 年 · 全民炒股</option><option value="20140603">2014 年 · 牛市前夜</option><option value="20150612" selected>2015 年 · 站上五千点</option><option value="20180102">2018 年 · 风云再起</option><option value="20200102">2020 年 · 新十年</option><option value="20240102">2024 年 · 绝地反击</option></select>
+function reset(firstGame=false){
+ show('新的股民人生',`<label for="mode">开局模式</label>
+ <select id="mode">
+  <option value="adventure">股海冒险 · 随机时间</option>
+  <option value="rewind">时光回溯 · 指定时间</option>
+ </select>
+ <small id="randomHint">从 ${dateStr(adventureDates[0])} 至 ${dateStr(adventureDates.at(-1))} 的交易日中随机抽取一天。</small>
+ <label id="dateLabel" for="start" hidden>入市时间</label><select id="start" hidden><option value="20070101">2007 年 · 全民炒股</option><option value="20140603">2014 年 · 牛市前夜</option><option value="20150612" selected>2015 年 · 站上五千点</option><option value="20180102">2018 年 · 风云再起</option><option value="20200102">2020 年 · 新十年</option><option value="20240102">2024 年 · 绝地反击</option></select>
  <label>启动资金</label><select id="fund"><option value="5000">5,000 元 · 白手起家</option><option value="100000" selected>100,000 元 · 普通散户</option><option value="500000">500,000 元 · 家有积蓄</option></select>
  <label>入市年龄</label><select id="years"><option>22</option><option selected>26</option><option>35</option><option>45</option><option>55</option></select>
- <small>开始后将替换当前自动存档，手动存档不变。</small>
- ${btn('start','开始新人生','primary')}${s.ended?btn('end','返回结局'):''}`,false,!!s.ended)
+ ${firstGame?'':'<small>开始后将替换当前自动存档，手动存档不变。</small>'}
+ ${btn('start','开始新人生','primary')}${s.ended?btn('end','返回结局'):''}`,false,firstGame||!!s.ended)
+ $('mode').onchange=()=>{
+  const random=$('mode').value==='adventure'
+  $('randomHint').hidden=!random
+  $('dateLabel').hidden=random
+  $('start').hidden=random
+ }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。点左下角任务可以自动寻路。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。午夜更新日线，休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、休息一次。买车解锁跑滴滴，上编程课可以接单。摸摸猫也能改善心情。点头像查看身家和成就。</p><p>房租每天 55 元，生活费每天 32 元，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重选入市年份、本金和年龄。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。点左下角任务可以自动寻路。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。午夜更新日线，休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、休息一次。买车解锁跑滴滴，上编程课可以接单。摸摸猫也能改善心情。点头像查看身家和成就。</p><p>房租每天 55 元，生活费每天 32 元，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -74,7 +86,19 @@ function actions(act){
   }
   case 'restore':restore('manual');finish('已读取存档');break
   case 'reset':reset();break
-  case 'start':s=newLife(+$('start').value,+$('fund').value,+$('years').value);period=0;finish();break
+  case 'start':{
+   const adventure=$('mode').value==='adventure'
+   const start=adventure?randomStart():Number($('start').value)
+   s=newLife(start,Number($('fund').value),Number($('years').value))
+   s.mode=$('mode').value
+   period=0
+   finish()
+   if(firstLaunch){
+    firstLaunch=false
+    startClock()
+   }
+   break
+  }
   case 'retire':show('确定要退休吗？','<p>退休后本局将结算，可先手动存档。</p>'+btn('retired','确认退休','primary')+btn('settings','再想想'));break
   case 'retired':s.ended='你主动选择告别股市。以后的日子，涨跌都和你无关了。';finish();break
   case 'end':ending();break
@@ -128,11 +152,15 @@ document.addEventListener('click',e=>{
 modal.addEventListener('cancel',e=>{if(modal.dataset.lock==='yes')e.preventDefault()})
 modal.addEventListener('click',e=>{if(e.target===modal&&modal.dataset.lock!=='yes')dismiss()})
 modal.addEventListener('close',()=>{if(!modal.open){jobScene=null;if(content.contains($('toast')))document.body.append($('toast'));content.replaceChildren()}})
-restore('auto')
-render()
-if(s.ended)ending()
-else if(s.event!==null)lifeEvent()
-startClock()
+let firstLaunch=!restore('auto')
+if(firstLaunch){
+ reset(true)
+}else{
+ render()
+ if(s.ended)ending()
+ else if(s.event!==null)lifeEvent()
+ startClock()
+}
 new ResizeObserver(()=>chart()).observe($('graph'))
 window.addEventListener('resize',()=>{if(modal.open&&$('large'))chart(Number($('large').dataset.stock),true)})
 

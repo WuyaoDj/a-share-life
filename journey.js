@@ -102,15 +102,15 @@ function pet(){
 const duelRounds=8, stride=5
 function dealDuel(seed){
  let rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- const pool=stocks.map((item,id)=>({id,end:quote(id).end})).filter(x=>x.id&&x.end>=81)
+ const pool=stocks.map((item,id)=>({id,end:quote(id).end})).filter(x=>x.id&&x.end>=80)
+ if(!pool.length)return null
  for(let trial=0;trial<250;trial++){
   const {id,end}=pool[Math.floor(rand()*pool.length)]
   const start=Math.floor(rand()*(end-79)),data=stocks[id].rows.slice(start,start+80)
-  if(data.some(r=>r[6])||data[0][0]<20060101)continue
+  if(data.some(r=>r[6]))continue
   return {id,start,turn:0,my:100000,rival:100000,log:[]}
  }
- // A known non-dividend window before the earliest campaign.
- return {id:1,start:stocks[1].rows.findIndex(r=>r[0]>=20060718),turn:0,my:100000,rival:100000,log:[]}
+ return null
 }
 function duelBars(d){
  return stocks[d.id].rows.slice(d.start,d.start+40+d.turn*stride)
