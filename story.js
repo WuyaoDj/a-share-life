@@ -25,6 +25,7 @@ function journal(){
 }
 function chat(id,text,options){
  const o=here(id),a=local()
+ options.push(btn('friend:'+id,icon('book')+'近况与委托'))
  show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  const p=$('portrait').getContext('2d')
  p.fillStyle='#425275';p.fillRect(0,0,92,92);p.translate(-16,-14);p.scale(1.36,1.36)
@@ -48,10 +49,12 @@ function visit(id){
  if(id==='vehicle')return drive()
  const a=local(),o=here(id)
  if(o.role)a.dir=a.x<o.x?1:-1
+ if(romances[id]){meetPartner(id);save();return lovePage(id)}
+ if(['chen','landlord'].includes(id))return residentPage(id)
  if(o.zone)return visitOuting(o)
  if(a.parcel?.to===id){
   const {fee}=a.parcel
-  earn(fee);bond(id);bond('zhou');a.deliveries++;a.parcel=null
+  earn(fee);creditWork(0,fee,true);bond(id);bond('zhou');a.deliveries++;a.parcel=null
   if(a.stage===9)a.stage=10
   log('打工','给'+o.name+'送到包裹，跑腿费 '+fee+' 元。')
   updateTown()

@@ -45,6 +45,6 @@ def encode(value):
 if indices_only:
     payload='const INDEX_HISTORY='+encode(records)
 else:
-    payload='const HISTORY=[\n'+',\n'.join(encode(encode(r)) for r in records)+'\n].map(row=>JSON.parse(row))'
+    payload='const HISTORY=[\n'+',\n'.join(encode(encode(r)) for r in records)+'\n].map((row,i)=>i&&typeof stageSeries===\'function\'?stageSeries(row,i):JSON.parse(row))'
 temporary.write_text(payload+';\n')
 temporary.replace(target)

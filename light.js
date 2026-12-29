@@ -30,9 +30,9 @@ function optics(zone){
 }
 function focusStreet(p,zone,hero,t){
  const {blur,light}=optics(zone)
- const rain=raining(),hour=(s.clockMs||0)/3600000
+ const rain=s.life?cityWeather()==='雨':raining(),hour=(s.clockMs||0)/3600000
  const dusk=.5+.5*Math.cos(Math.PI*(hour-1)/12)
- const night=zone===2?.87:zone===1?.52:dusk*.65
+ const night=Math.min(1,(zone===2?.58:zone===1?.32:.12)+dusk*.2+(1-dayLight())*.52)
  const focus=hero.y-72
  p.save()
  p.imageSmoothingEnabled=true

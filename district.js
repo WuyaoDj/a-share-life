@@ -168,7 +168,7 @@ function drawStick(p){
 }
 const walkingKeys=['a','s','w','d','shift','arrowleft','arrowright','arrowup','arrowdown']
 document.addEventListener('keydown',e=>{
- if(!outdoors()||modal.open||e.altKey||e.metaKey||e.ctrlKey)return
+ if(document.body.classList.contains('loading')||!outdoors()||modal.open||e.altKey||e.metaKey||e.ctrlKey)return
  const k=e.key.toLowerCase()
  if(walkingKeys.includes(k)){
   e.preventDefault();route=[];destination=null;held.add(k);$('walkHelp').hidden=true
@@ -191,7 +191,7 @@ function drawPerson(p,o,t){
  const step=walk?Math.round(Math.sin((o===a?stepTime:t*.001)*18)*3):0
  const x=Math.round(o.x),y=Math.round(o.y),back=o.dir===2
  const dir=o.dir===-1?-1:1,coat=o.color||'#1584bb',hair=o.hair||'#27213d'
- const skin=o.id==='uncle'?'#f4bc87':'#ffd099',girl=o.id==='k'||o.id==='analyst',dark='#221930'
+ const skin=o.id==='uncle'?'#f4bc87':'#ffd099',girl=['k','analyst','rain','lan','landlord'].includes(o.id),dark='#221930'
  p.save();p.translate(x,y)
  p.fillStyle='#45253955';p.beginPath();p.ellipse(0,-3,25,7,0,0,Math.PI*2);p.fill()
  p.scale(dir*3,3)
@@ -213,9 +213,9 @@ function drawPerson(p,o,t){
   rect(k+1,-9+bob/3,2,2,skin)
  }
  if(hero&&back){rect(-5,-15,10,8,dark);rect(-4,-14,8,6,'#c58846');rect(-2,-12,4,1,'#ffde88')}
- if(girl){rect(-8,-21,16,10,dark);rect(-7,-20,14,9,hair)}
+ if(girl&&o.id!=='lan'){rect(-8,-21,16,10,dark);rect(-7,-20,14,9,hair)}
  if(hero&&!back){
-  stamp(p,'face',-10,-27,1,o.older?{b:'#777489',d:'#c5c4ce'}:{})
+  stamp(p,'face',-10,-27,1,(o.older??(age()>=42))?{b:'#777489',d:'#c5c4ce'}:{})
  }else{
   rect(-7,-26,14,2,dark);rect(-9,-24,18,10,dark)
   rect(-8,-15,16,2,dark);rect(-5,-14,10,2,dark)
@@ -254,7 +254,24 @@ function drawPerson(p,o,t){
     rect(7,-10,1,9,'#6d331e');rect(6,-10,3,1,'#ffda50')
    }
    if(o.id==='zhou')stamp(p,'helmet',-9,-29,1.3)
-   if(girl){rect(-7,-23,1,9,hair);rect(-4,-21,7,1,hair);rect(-2,-20,3,1,hair);rect(-6,-11,12,3,'#9252bf');rect(-6,-8,12,1,'#5d346b');rect(-7,-25,3,4,'#ff8dae');rect(-8,-24,5,2,'#ffedd9');rect(4,-16,2,1,'#ff9c7a')}
+   if(o.id==='lan'){
+    rect(-9,-26,18,4,'#f4f2d1');rect(-6,-28,13,3,'#ffeec4')
+    rect(-9,-23,18,1,'#e89d56');rect(-6,-25,4,1,'#fff')
+    rect(-4,-11,8,4,'#ffeecc');rect(-2,-10,4,2,'#d9a25a')
+   }else if(o.id==='rain'){
+    rect(-7,-22,2,9,hair);rect(5,-21,2,8,hair)
+    rect(-8,-24,3,3,'#ff717f');rect(-6,-24,2,2,'#ffd576')
+    rect(-4,-11,8,4,dark);rect(-3,-12,3,1,'#eee6d4')
+    rect(-1,-11,3,3,'#a5d5e8');rect(0,-10,1,1,'#533c60')
+   }else if(o.id==='landlord'){
+    rect(2,-29,5,5,hair);rect(1,-26,7,1,'#d8bb89')
+    rect(-6,-19,5,2,dark);rect(1,-19,5,2,dark);rect(-1,-19,2,1,dark)
+    rect(-5,-19,2,1,'#f5ca95');rect(2,-19,2,1,'#f5ca95')
+   }else if(girl){rect(-7,-23,1,9,hair);rect(-4,-21,7,1,hair);rect(-2,-20,3,1,hair);rect(-6,-11,12,3,'#9252bf');rect(-6,-8,12,1,'#5d346b');rect(-7,-25,3,4,'#ff8dae');rect(-8,-24,5,2,'#ffedd9');rect(4,-16,2,1,'#ff9c7a')}
+   if(o.id==='chen'){
+    rect(-4,-11,8,4,'#f9e1c0');rect(-1,-11,2,4,'#bc394c')
+    rect(-7,-20,14,3,'#201930');rect(-5,-19,3,1,'#6a87a2');rect(2,-19,3,1,'#6a87a2')
+   }
    if(o.id==='lin'){rect(-9,-20,2,5,'#82e7ff');rect(7,-20,2,5,'#82e7ff')}
   }
  }
@@ -286,8 +303,7 @@ function streetScene(p,zone,t){
  if(!img.naturalWidth)return
  p.drawImage(img,0,0,1536,1024)
  if(p===ctx)focusStreet(p,zone,local(),t)
- if(zone===0)exchangeBoard(p,t)
- else{
+ if(zone!==0){
   // Sun glints on the Huangpu, or the lights in the financial district.
   for(let i=0;i<38;i++){
    p.fillStyle=i%2?'#fffbc1b3':'#ffd0f0c2'
@@ -296,15 +312,22 @@ function streetScene(p,zone,t){
    else if(x<460||x>1040)p.fillRect(x,(i*53+t/37)%730,5,3)
   }
  }
- if(raining()){
+ if(p===ctx&&s.life)dayStreet(p,zone,t)
+ if(s.life?cityWeather()==='雨':raining()){
   p.fillStyle='#16275d44';p.fillRect(0,0,1536,1024)
   p.fillStyle='#d3efffaa'
   for(let k=0;k<280;k++)p.fillRect((k*227+1536-t*.09%1536)%1536,(k*11+t*.5)%1024,1.5,11)
  }
+ if(zone===0)exchangeBoard(p,t)
 }
 function exchangeBoard(p,t){
  const index=quote(0),q=quote()
- p.fillStyle='#151221';p.fillRect(611,110,218,76)
+ const classic=eraId(date())<2
+ if(classic){
+  p.fillStyle='#937765';p.fillRect(605,105,230,87)
+  p.fillStyle='#64514a';p.fillRect(608,108,224,81)
+ }
+ p.fillStyle=classic?'#201c18':'#151221';p.fillRect(611,110,218,76)
  p.font='17px pixel,sans-serif'
  ;[[index,'上证指数'],[q,stocks[s.stock].name]].forEach(([item,label],i)=>{
    p.fillStyle=item.change>=0?'#ff626c':'#6ae8a3'
@@ -315,7 +338,7 @@ function exchangeBoard(p,t){
   const u=(t/900+i*.381)%1
   p.fillStyle='#ccffffaa';p.fillRect(778+Math.sin(i*9)*u*48,480-47*Math.sin(Math.PI*u)+30*u,3,5)
  }
- for(let i=0;i<64;i++){
+ if(seasonIndex(date())===3)for(let i=0;i<64;i++){
   const x=(i*127+t/39)%1536,y=(i*71+t/51+Math.sin(t/400+i)*9)%1024
   p.fillStyle=['#fed6dd','#ffb7d5','#ecff8d'][i%3];p.fillRect(x,y,5,3)
  }
@@ -330,7 +353,7 @@ function townLoop(t){
   for(const o of district().people){
    const x=o.x
    if(!reduce.matches&&o!==destination&&distance(o,local())>120){
-    o.x+=Math.max(-dt*27,Math.min(dt*27,o.base+Math.sin(t/3600+o.i*5)*36-o.x))
+    o.x+=Math.max(-dt*27,Math.min(dt*27,dailyPlace(o,t)-o.x))
    }
    o.x=sidewalkX(o,o.x,box)
    o.walk=Math.abs(o.x-x)>.06
@@ -360,6 +383,7 @@ function townLoop(t){
   const tick=reduce.matches?0:t
   group.forEach(o=>o===vehicleStop?parkedCar(p,tick):streetActor(p,o,tick))
   lens(p,tick)
+  if(s.life){streetMood(p,a,tick);foregroundWeather(p,tick)}
   parkingLabel(p)
   group.forEach(o=>{if(o!==vehicleStop)nameplate(o,tick,goal)})
   drawStick(p)

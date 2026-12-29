@@ -1,19 +1,6 @@
 'use strict'
 // Shared 384 × 216 pixel stage for the apartment, reveal scenes and album.
 const inkHome='#21182f',creamHome='#fff2c5'
-function brushes(p){
- const box=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
- const pane=(x,y,w,h,c,edge=inkHome)=>{box(x,y,w,h,edge);box(x+1,y+1,w-2,h-2,c)}
- const glow=(x,y,r,c)=>{
-  const g=p.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,c);g.addColorStop(1,'#ff994400');box(x-r,y-r,r*2,r*2,g)
- }
- const dot=(x,y,r,c)=>{for(let j=-r;j<=r;j++){
-  const a=Math.round(Math.sqrt(r*r-j*j))
-  box(x-a,y+j,a*2+1,1,c)
- }}
- return [box,pane,glow,dot]
-}
 function skylineView(p,x,y,w,h,mode,t,rain=false){
  const [b,frame,glow,dot]=brushes(p)
  p.save();p.beginPath();p.rect(x,y,w,h);p.clip();p.translate(x,y)
@@ -293,11 +280,17 @@ function paintHome(p,f,t,hero=f,edit=null,enter=1){
   kitty.x=18+(kitty.x-18)*enter
   kitty.y=175+(kitty.y-175)*enter-8*Math.abs(Math.sin(enter*11))
  }
+ if(!edit&&f.married&&f.withId){
+  const x=hero.x>195?135:243
+  objects.push({x,y:160,person:f.withId,scale:.63})
+  if(f.child)objects.push({x:x+35,y:163,person:'kid',scale:Math.min(.56,.3+Math.floor((f.date-f.child)/10000)*.016)})
+ }
  objects.push({y:hero.y,hero:true})
  if(enter>=0)objects.push({y:enter<1?kitty.y+2:(tree?.y||110)+1,cat:true})
  objects.sort((a,b)=>a.y-b.y)
  for(const o of objects){
   if(o.hero)heroAt(p,hero,t,f.age)
+  else if(o.person)personalSprite(p,o.person,o.x,o.y,t,o.scale)
   else if(o.cat)roomCat(p,kitty.x,kitty.y,t,f.hat)
   else drawItem(p,o,t,f.green)
  }

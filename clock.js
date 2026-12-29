@@ -9,7 +9,7 @@ function clockLabel(){
 function drawClock(){
  const label=clockLabel()
  const rate=s.ended?'结束':s.event!==null?'暂停':clockRate+'×'
- if($('clock').textContent!==label)$('clock').textContent=label
+ if($('clock').textContent!==label){$('clock').textContent=label;updateLifeHUD()}
  if($('rate').textContent!==rate)$('rate').textContent=rate
 }
 

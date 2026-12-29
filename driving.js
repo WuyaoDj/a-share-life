@@ -97,7 +97,9 @@ function drive(trip={}){
  }
  stageLoop(c,(p,t,dt)=>{
   const before=v.zone
+  const px=v.x,py=v.y
   moveCar(v,keys,dt)
+  if(before===v.zone)v.meters=(v.meters||0)+Math.hypot(v.x-px,v.y-py)*2
   if(before!==v.zone)map.preview(v.zone)
   const stop=districts[v.zone].places[v.at]
   const goal=v.job?here(v.job.to):v.target
@@ -120,11 +122,12 @@ function parkVehicle(){
  const a=local()
  a.zone=v.zone;a.parking=v.at
  Object.assign(a,besideVehicle(vehicleStop))
+ if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
  let message='已停靠 · '+district().name+' · '+stop.name
  if(v.job){
   const {job,bonus}=v.job,wage=work(job)
   if(wage){
-   earn(bonus);log('打工','跨区送达'+stop.name+'，额外奖金 '+bonus+' 元。')
+   earn(bonus);creditWork(job,bonus,true);log('打工','跨区送达'+stop.name+'，额外奖金 '+bonus+' 元。')
    message='送达！工资和奖金共 ¥'+(wage+bonus)
   }else message=jobProblem(job)
  }

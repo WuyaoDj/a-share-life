@@ -122,6 +122,7 @@ function visibleSeries(rows,q,count){
  return prefix
 }
 function closeSession(){
+ if(s.life)settleChronicle()
  if(typeof refreshRumor==='function')refreshRumor()
  settleSlips()
  for(const id in s.book){
@@ -145,6 +146,7 @@ function markTo(ms){
  const value=marketValue(),move=round2(value-old)
  s.pnl=round2(s.pnl+move);s.profit=round2(s.profit+move)
  s.high=Math.max(s.high,worth())
+ if(s.life&&s.exposure)marketFeeling()
  scanAlerts(minuteIndex(before)+1,minuteIndex(after))
  if(before<closeAt&&after>=closeAt)closeSession()
  else if(worth()<-20000)check()

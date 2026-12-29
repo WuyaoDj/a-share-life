@@ -5,9 +5,11 @@ function large(id){
 }
 function ending(){
  milestones();save()
- const title=!s.health?'身体是本钱':worth()<0?'负债前行':worth()>=2000000?'财务自由':s.house&&s.car?'有房有车':s.worked>200&&s.income>s.profit?'打工之王':s.profit>0?'穿越牛熊':s.trades?'股海浮沉':'空仓大师'
- const epilogue=s.health<30?'你终于学会按时吃饭。多年后，你最喜欢的数字是体检单上的正常指标。':s.house?'多年后，橘子依然爱趴在窗台上。你偶尔打开行情软件，更多的时候只看窗外。':s.profit<0?'回头看，最难熬的那根阴线，早已缩成屏幕上的一个小点。生活还在继续。':'日子一天天过去。退休那天，你把第一张交割单夹进相册，带着家人去看海。'
- show('人生结局 · '+title,`<p>${s.ended}</p><h3>${age()} 岁 · 身家 ¥${fmt(worth())}</h3>${netGraph()}${line('历经 '+days()+' 个交易日','交易 '+s.trades+' 次')}${line('交易盈亏',colorNum(s.profit))}${line('打工及其他收入',fmt(s.income)+' 元')}${line('安家情况',homes[s.house][0]+' · '+cars[s.car][0])}<p>${epilogue}</p><small>成就　${s.medals.join(' · ')||'平凡亦是福'}</small>${btn('film',icon('book')+'回放我的人生','primary')+btn('album','翻阅相册')+btn('reset','再来一局','primary')+btn('load','读取手动存档','btn',!read('manual'))}`,false,true)
+ const l=s.life,F=l.family,biz=l.jobs.findIndex(c=>c.owner)
+ const household=F.partner?here(F.partner).name+(F.child?'和小禾':''):''
+ const title=!s.health?'身体是本钱':worth()<0?'负债前行':worth()>=2000000?'财务自由':biz>=0&&l.returns+l.wages>s.profit?'弄堂实业家':F.child?'一家人的上海':s.house&&s.car?'有房有车':s.worked>200&&s.income>s.profit?'打工之王':s.profit>0?'穿越牛熊':s.trades?'股海浮沉':'空仓大师'
+ const epilogue=s.health<30?'你终于学会按时吃饭。多年后，你最喜欢的数字是体检单上的正常指标。':biz>=0&&l.returns+l.wages>s.profit?'最初只想补仓，后来有了自己的'+paths[biz][4]+'。如今不管大盘什么颜色，你的招牌每晚都亮着。':F.child?'你教小禾认得的第一个数字，是家里的门牌号。后来孩子把你和'+here(F.partner).name+'画在了同一扇窗里。':s.house?'多年后，橘子依然爱趴在窗台上。你偶尔打开行情软件，更多的时候只看窗外。':s.profit<0?'回头看，最难熬的那根阴线，早已缩成屏幕上的一个小点。生活还在继续。':'日子一天天过去。退休那天，你把第一张交割单夹进相册，带着家人去看海。'
+ show('人生结局 · '+title,`<p>${s.ended}</p><h3>${age()} 岁 · 身家 ¥${fmt(worth())}</h3>${netGraph()}${line('历经 '+days()+' 个交易日','交易 '+s.trades+' 次')}${line('交易盈亏',colorNum(s.profit))}${line('打工及其他收入',fmt(s.income)+' 元')}${line('安家情况',homes[s.house][0]+' · '+cars[s.car][0])}${household?line('一起走过',household):''}${biz>=0?earnedLine('经营收入',l.returns):''}<p>${epilogue}</p><small>成就　${s.medals.join(' · ')||'平凡亦是福'}</small>${btn('parallel',icon('bars')+'平行人生 · 生成纪念海报','primary')+btn('film',icon('book')+'回放我的人生','primary')+btn('album','翻阅相册')+btn('reset','再来一局','primary')+btn('load','读取手动存档','btn',!read('manual'))}`,false,true)
 }
 function settings(){
  const slot=read('manual')
@@ -23,7 +25,7 @@ function reset(firstGame=false){
   <option value="rewind">时光回溯 · 指定时间</option>
  </select>
  <small id="randomHint">从 ${dateStr(adventureDates[0])} 至 ${dateStr(adventureDates.at(-1))} 的交易日中随机抽取一天。</small>
- <label id="dateLabel" for="start" hidden>入市时间</label><select id="start" hidden><option value="20070101">2007 年 · 全民炒股</option><option value="20140603">2014 年 · 牛市前夜</option><option value="20150612" selected>2015 年 · 站上五千点</option><option value="20180102">2018 年 · 风云再起</option><option value="20200102">2020 年 · 新十年</option><option value="20240102">2024 年 · 绝地反击</option></select>
+ <label id="dateLabel" for="start" hidden>入市时间</label><select id="start" hidden><option value="20040625">2004 年 · 中小板开板</option><option value="20070101">2007 年 · 全民炒股</option><option value="20071016">2007 年 · 十月沪上</option><option value="20081028">2008 年 · 十月街头</option><option value="20140603">2014 年 · 牛市前夜</option><option value="20141117">2014 年 · 沪港通</option><option value="20150612" selected>2015 年 · 站上五千点</option><option value="20180102">2018 年 · 风云再起</option><option value="20190722">2019 年 · 科创板</option><option value="20200102">2020 年 · 新十年</option><option value="20240102">2024 年 · 绝地反击</option><option value="20240924">2024 年 · 九月新闻</option></select>
  <label>启动资金</label><select id="fund"><option value="5000">5,000 元 · 白手起家</option><option value="100000" selected>100,000 元 · 普通散户</option><option value="500000">500,000 元 · 家有积蓄</option></select>
  <label>入市年龄</label><select id="years"><option>22</option><option selected>26</option><option>35</option><option>45</option><option>55</option></select>
  ${firstGame?'':'<small>开始后将替换当前自动存档，手动存档不变。</small>'}
@@ -37,15 +39,15 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 8 点，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像查看身家和成就。</p><p>房租每天 55 元，生活费每天 32 元，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。排班会让时间往前走，遇到际遇或约会会停下。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 8 点，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像查看身家和成就。</p><p>房租每天 55 元，生活费每天 32 元，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
- show('行情与模拟规则',`<p>行情来自腾讯财经历史日 K 接口，离线快照覆盖 2004 至 2025 年的上证指数、深证成指、创业板指（自 2010 年 6 月起）和 ${stocks.length-1-simulated} 只 A 股。${simulated?'另有 '+simulated+' 只标为「模拟」，日线按指数走势和随机波动生成，无真实分红送转。':''}股票使用谐音名，可按原名或代码搜索。数据仅用于游戏，非实时，不构成投资建议。</p><p>涨跌统计、排行和板块只覆盖游戏股票池。${simulated?'「仅历史」可排除模拟股票。':''}板块为游戏分组，按有可比行情的成分股等权平均涨跌幅计算，剔除当日停牌股。近 5 日和 20 日按交易日计，分红送转按单日涨跌幅连乘处理。休市时展示上一交易日数据。</p><p>模拟分时根据当日开高低收及总成交量生成，分钟走势、分时成交量与均价为虚构，读档后走势保持一致。仅在游戏交易时段按确认时的模拟现价成交。买入每手 100 股，下一交易日可卖。停牌时沿用最近收盘估值。佣金按 0.03% 计算，最低 5 元，卖出另收 0.05%。不模拟涨跌停排队或滑点。</p><p>按行情附带的分红送转记录在除权日结算，可能有缺漏。图表保留除权缺口。行情、费用及成交均为简化回放。</p><p>总资产为现金、持仓和房车购入价之和，家具计入生活开支，今日盈亏只统计证券变动、红利和交易费。生活设定、房价和工资为虚构。</p>${btn('close','知道了','primary')}`)
+ show('行情与模拟规则',`<p>行情来自腾讯财经历史日 K 接口，离线快照覆盖 2004 至 2025 年的上证指数、深证成指、创业板指（自 2010 年 6 月起）和 ${stocks.length-1-simulated} 只 A 股。${simulated?'另有 '+simulated+' 只标为「模拟」，日线按指数走势和随机波动生成，无真实分红送转。':''}股票使用谐音名，可按原名或代码搜索。数据仅用于游戏，非实时，不构成投资建议。</p><p>涨跌统计、排行和板块只覆盖游戏股票池。${simulated?'「仅历史」可排除模拟股票。':''}板块为游戏分组，按有可比行情的成分股等权平均涨跌幅计算，剔除当日停牌股。近 5 日和 20 日按交易日计，分红送转按单日涨跌幅连乘处理。休市时展示上一交易日数据。</p><p>模拟分时根据当日开高低收及总成交量生成，分钟走势、分时成交量与均价为虚构，读档后走势保持一致。仅在游戏交易时段按确认时的模拟现价成交。买入每手 100 股，下一交易日可卖。停牌时沿用最近收盘估值。佣金按 0.03% 计算，最低 5 元，卖出另收 0.05%。不模拟涨跌停排队或滑点。</p><p>按行情附带的分红送转记录在除权日结算，可能有缺漏。图表保留除权缺口。行情、费用及成交均为简化回放。</p><p>净资产为现金、家庭存款、持仓和房车购入价之和，减去未还本金，家具计入生活开支，今日盈亏只统计证券变动、红利和交易费。生活设定、房价和工资为虚构。</p>${btn('close','知道了','primary')}`)
 }
 function actions(act){
  const [a,v,u]=act.split(':'),id=Number(v)
- if(lifestyleAction(a,v,u)||marketAction(a,v))return
+ if(lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
  if(a==='period'){
   period=id;$('periods').innerHTML=periods();chart()
   if(modal.open&&$('large'))large(Number($('large').dataset.stock))
@@ -96,7 +98,7 @@ function actions(act){
    const start=adventure?randomStart():Number($('start').value)
    s=newLife(start,Number($('fund').value),Number($('years').value))
    s.mode=$('mode').value
-   beginSession(true);resetMarket();period=-1
+   beginSession(true);startChronicle();resetMarket();period=-1
    finish()
    if(firstLaunch){
     firstLaunch=false
@@ -163,15 +165,20 @@ document.addEventListener('click',e=>{
 modal.addEventListener('cancel',e=>{if(modal.dataset.lock==='yes')e.preventDefault()})
 modal.addEventListener('click',e=>{if(e.target===modal&&modal.dataset.lock!=='yes')dismiss()})
 modal.addEventListener('close',()=>{if(!modal.open){jobScene=null;if(content.contains($('toast')))document.body.append($('toast'));content.replaceChildren()}})
-let firstLaunch=!restore('auto')
-if(firstLaunch){
- reset(true)
-}else{
- render()
- if(s.ended)ending()
- else if(s.event!==null)lifeEvent()
- startClock()
-}
-new ResizeObserver(()=>chart()).observe($('graph'))
-window.addEventListener('resize',()=>{if(modal.open&&$('large'))chart(Number($('large').dataset.stock),true)})
+let firstLaunch
+gameBoot.start(()=>{
+ firstLaunch=!restore('auto')
+ return ()=>{
+  if(firstLaunch)reset(true)
+  else{
+   render()
+   if(s.ended)ending()
+   else if(s.event!==null)lifeEvent()
+   startClock()
+  }
+  requestAnimationFrame(animate)
+  new ResizeObserver(()=>chart()).observe($('graph'))
+  window.addEventListener('resize',()=>{if(modal.open&&$('large'))chart(Number($('large').dataset.stock),true)})
+ }
+})
 

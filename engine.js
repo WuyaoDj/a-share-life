@@ -121,7 +121,7 @@ function quoteRows(a,d){
 const position=(id=s.stock)=>s.book[id]||{qty:0,locked:0,cost:0}
 const marketValue=()=>round2(Object.keys(s.book).reduce((sum,id)=>sum+quote(id).price*s.book[id].qty,0))
 const property=()=>basis('house')+basis('car')
-const worth=()=>round2(s.cash+marketValue()+property())
+const worth=()=>round2(s.cash+marketValue()+property()+(s.life?savings()-owed('car')-owed('house'):0))
 const available=()=>position().qty-position().locked
 const fee=(amount,sell)=>round2(Math.max(5,amount*.0003)+(sell?amount*.0005:0))
 function orderCost(qty,sell){
@@ -154,6 +154,7 @@ function trade(qty,sell){
  if(s.intraday)s.exposure=Math.max(s.exposure||0,marketValue())
  trackOrder(id,sell,qty,price)
  s.pnl=round2(s.pnl-f);s.profit=round2(s.profit-f);s.trades++
+ if(s.life)trackLifeOrder(id,sell,qty,price,cost,f)
  log('交易',(s.intraday?clockLabel()+' ':'')+(sell?'卖出':'买入')+stocks[id].name+' '+qty+' 股，成交价 '+fmt(price)+' 元。')
 }
 function adjust(energy=0,health=0,mood=0){
@@ -173,7 +174,8 @@ function work(id,quiet=false){
  const [title,cost,low,high,mood]=jobs[id]
  const wage=Math.round(low+rnd()*(high-low))+wageExtra(id)
  adjust(-energyCost(id),id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
- if(!quiet){log('打工',title+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！'][id])}
+ if(s.life)creditWork(id,wage)
+ if(!quiet){log('打工',(s.life?localJob(id):title)+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！'][id])}
  return wage
 }
 function shop(id){
@@ -184,21 +186,25 @@ function shop(id){
  spend(cost);adjust(e,h,m);s.food+=f
  log('生活',name+'，花费 '+cost+' 元。');say(['又是熟悉的味道。','吃饱才有力气看盘。','家里有粮，心里不慌。','快乐比涨停更难得！','身体才是本钱。','从今天开始接单！'][id])
 }
-function changeAsset(type,id){
+function changeAsset(type,id,borrow=false){
  if(!['house','car'].includes(type)||!Number.isInteger(id))return '无效的换购'
  const items=type==='car'?cars:homes,old=s[type],original=basis(type)
  if(!items[id]||old===id)return '无法换购'
- const refund=round2(original*.85),pay=round2(items[id][1]-refund)
- if(pay>0&&pay>s.cash)return '可用现金不足'
+ const plan=s.life?loanOffer(type,id,borrow):null
+ const refund=round2(original*.85),pay=plan?plan.payment:round2(items[id][1]-refund)
+ if(pay>0&&pay>round2(s.cash+(plan?savings():0)))return '可用现金不足'
+ if(plan)acquireAsset(type,id,plan)
  s.cash=round2(s.cash-pay);s.expenses=round2(s.expenses+original-refund);s[type]=id;s.basis[type]=items[id][1]
  adjust(0,0,id?20:-6)
- log('生活',(id?'换成':'回到')+items[id][0]+'，现金 '+signed(-pay,0)+' 元。')
- purchaseNote(type,id,pay,old)
+ log('生活',(id?'换成':'回到')+items[id][0]+'，现金 '+signed(-(plan?.cash??pay))+' 元'+(plan?.vault?'，家庭存款 −'+fmt(plan.vault):'')+(plan?.principal?'，贷款 '+fmt(plan.principal,0):'')+'。')
+ const photo=purchaseNote(type,id,pay,old)
+ if(plan)photo.receipt=plan
  say(id?(type==='car'?id===4?'以后送餐更快了！':'以后可以跑滴滴了！':'终于有自己的家了！'):'轻装上阵，再战江湖。')
 }
 function rest(){
  if(s.rest)return '今天已休息过了'
  const gain=placed(3)?60:45
+ if(s.life)temperament(6,'午睡')
  adjust(gain,4,10);s.rest=true;log('生活','睡了个午觉，精力 +'+gain+'，健康 +4，心情 +10。');say('睡醒一看，还在震荡。')
 }
 function resolveEvent(i){
@@ -283,6 +289,7 @@ function advance(count=1,auto=false,singleDay=false){
   const shock=old&&!s.intraday?Math.max(-9,Math.min(7,Math.round(100*s.pnl/old))):0
   adjust(36+homes[s.house][2]*3+(journey().mail.dad?.pick===0?10:0),(s.mood<20?-2:0)+(s.cash<0?-1:0)+(s.energy<8?-1:0),shock+(s.mood<65?2:0)+(s.cash<0?-3:0))
   s.rest=false;s.cat=false;s.shift=0
+  if(s.life)newCalendarDay(session)
   if(age()>lastAge){log('生活','今天满 '+age()+' 岁了，橘子陪你过生日。');adjust(0,0,10)}
   if(!s.intraday||!session){
    if(typeof refreshRumor==='function')refreshRumor()

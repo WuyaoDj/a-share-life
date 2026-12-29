@@ -42,6 +42,10 @@ function animate(t){
  p.save();p.globalCompositeOperation='screen'
  halo(p,505,100,285,room==='rain'?'#72b8ff42':'#ffcc7445')
  halo(p,539,186,113,'#8affff2c')
+ if(s.life){
+  const n=s.life.mind
+  if(n<45||n>=82)halo(p,347,200,296+12*Math.sin(t/640),n<45?'#779efc68':'#ff953a6c')
+ }
  halo(p,dark?752:708,dark?51:36,22,'#ff6f48a4')
  p.restore()
  // steam over the noodles, dust, sleeping cat and the flashing tower beacon
@@ -82,7 +86,6 @@ function animate(t){
  if(jobScene&&$('job'))drawJob(t)
  if(!reduce.matches)requestAnimationFrame(animate)
 }
-window.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(animate))
 reduce.addEventListener('change',()=>{if(!reduce.matches)requestAnimationFrame(animate)})
 function drawJob(t){
  const p=$('job').getContext('2d'),j=jobScene.id

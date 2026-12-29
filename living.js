@@ -99,6 +99,7 @@ function useDecor(id){
 function homeFrame(){
  const flat=roomState()
  return {house:s.house,car:s.car,date:date(),age:age(),cash:s.cash,worth:worth(),days:civilDays(),jobs:s.worked,
+  minute:s.intraday?minuteOfDay():null,withId:s.life?.family.partner,married:s.life?.family.married,child:s.life?.family.child,
   hat:journey().hat,weather:interior(),green:quote(0).change<0,owned:Object.values(flat.owned).map(o=>({...o})),
   x:flat.x,y:flat.y,dir:flat.dir}
 }

@@ -14,6 +14,7 @@ function drawSession(){
  if($('alertCount').textContent!==text)$('alertCount').textContent=text
 }
 function refreshQuotes(){
+ updateLifeHUD()
  const last=Number($('price').dataset.price)
  drawWallet()
  const price=quote().price

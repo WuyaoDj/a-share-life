@@ -6,13 +6,26 @@
 <title>大A人生 · 股民生存模拟器</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="loading">
+<section id="arrival" aria-label="正在进入大A人生">
+ <div class="harborFrame">
+  <div class="harborTitle">大<span>A</span>人生<small>沪 上 股 民 生 存 记</small></div>
+  <canvas id="arrivalArt" width="384" height="139" aria-hidden="true"></canvas>
+  <div class="bootInfo"><span id="bootStatus" role="status">正在点亮外滩的灯…</span><span id="bootCount"></span></div>
+  <div id="bootMeter" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+  <div class="bootFoot"><span id="bootTip">一手股票，一碗面，一座城。</span><button type="button" id="bootRetry" hidden>重新加载</button></div>
+  <noscript>请开启 JavaScript 后刷新页面。</noscript>
+ </div>
+</section>
+<script src="harbor.js"></script>
+<script src="boot.js" onerror="document.getElementById('bootStatus').textContent='启动文件加载失败，请刷新页面。'"></script>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="shell">
 <header>
 <h1><i data-i="coin"></i><span>大<span>A</span>人生</span></h1>
 <div class="calendar"><i data-i="calendar"></i><strong id="date"></strong><span id="weekday"></span><b id="day"></b></div>
 <div class="utils">
+<button data-act="life" id="lifeOpen" title="沪上人生" aria-label="沪上人生"><i data-i="book"></i><span>沪上人生</span><b hidden></b></button>
 <button data-act="sound" id="sound" aria-label="音效" title="音效开关"></button>
 <button data-act="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
 <button data-act="settings" title="设置与存档" aria-label="设置与存档"><i data-i="gear"></i></button>
@@ -28,6 +41,7 @@
 <button class="badge mapBtn" data-act="guide"><i data-i="pin"></i><span id="mapName">石库门</span>地图</button>
 <button class="badge homeBtn" data-act="inside"><i data-i="house"></i>回家看盘</button>
 </div>
+<button data-act="paper" id="gazette" class="badge"><b id="climate"></b><span id="edition"></span></button>
 <button id="radar" data-act="guide" aria-label="展开小地图"><canvas width="384" height="256" id="radarMap"></canvas></button>
 <button class="task" id="objective" data-act="goal"></button>
 <div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="garage" aria-label="前往座驾" title="上车"><i data-i="sedan"></i></button><button data-act="zoom" aria-label="切换视角"><i data-i="expand"></i></button></div>
@@ -63,12 +77,12 @@
 </nav>
 <div class="panel diary">
 <div class="heading"><h2><i data-i="book"></i>人生日志</h2><button class="link" data-act="album" id="albumBtn">人生相册 <i data-i="right"></i></button><button class="link" data-act="logs">全部记录 <i data-i="right"></i></button></div>
-<div id="recent"></div>
+<button class="pulseLine" data-act="mind" id="moodPulse"></button><div id="recent"></div>
 </div>
 </section>
 <section class="money">
 <div class="panel wallet">
-<div class="heading"><h2><i data-i="coins"></i>总资产<span class="dim">（元）</span></h2><button class="link" data-act="positions">我的持仓 <i data-i="right"></i></button></div>
+<div class="heading"><h2><i data-i="coins"></i>净资产<span class="dim">（元）</span></h2><button class="link" data-act="positions">我的持仓 <i data-i="right"></i></button></div>
 <div class="worth"><strong id="worth"></strong><div>今日盈亏<span id="pnl"></span></div></div>
 <div class="balances"><span>可用现金 <b id="cash"></b></span><span>持仓市值 <b id="marketValue"></b></span></div>
 </div>
@@ -101,6 +115,37 @@
 </div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="assets/stocks.js"></script><script src="assets/market.js"></script><script src="assets/indices.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="intraday.js"></script><script src="living.js"></script><script src="journey.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="extras.js"></script><script src="arcade.js"></script><script src="city.js"></script><script src="district.js"></script><script src="story.js"></script><script src="clock.js"></script><script src="market-board.js"></script><script src="home-art.js"></script><script src="lifestyle.js"></script><script src="light.js"></script><script src="atlas.js"></script><script src="motors.js"></script><script src="driving.js"></script><script src="outings.js"></script><script src="market-ui.js"></script><script src="actions.js"></script>
+<!-- embedded scenes -->
+<script src="assets/stocks.js"></script>
+<script src="assets/market.js"></script>
+<script src="assets/indices.js"></script>
+<script src="icons.js"></script>
+<script src="engine.js"></script>
+<script src="intraday.js"></script>
+<script src="living.js"></script>
+<script src="journey.js"></script>
+<script src="visuals.js"></script>
+<script src="game.js"></script>
+<script src="extras.js"></script>
+<script src="arcade.js"></script>
+<script src="city.js"></script>
+<script src="district.js"></script>
+<script src="story.js"></script>
+<script src="clock.js"></script>
+<script src="market-board.js"></script>
+<script src="home-art.js"></script>
+<script src="lifestyle.js"></script>
+<script src="light.js"></script>
+<script src="atlas.js"></script>
+<script src="motors.js"></script>
+<script src="driving.js"></script>
+<script src="outings.js"></script>
+<script src="market-ui.js"></script>
+<script src="chronicle.js"></script>
+<script src="residents.js"></script>
+<script src="gazette.js"></script>
+<script src="life-art.js"></script>
+<script src="life-pages.js"></script>
+<script src="actions.js"></script>
 </body>
 </html>

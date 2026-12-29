@@ -35,7 +35,7 @@ function read(slot){
 }
 function restore(slot){
  const data=read(slot)
- if(data){s=data.s;migrateHome();beginSession();sound=data.sound;resetMarket();period=-1;return true}
+ if(data){s=data.s;migrateHome();beginSession();startChronicle(true);sound=data.sound;resetMarket();period=-1;return true}
 }
 function entry([dt,kind,text],short=false){
  return `<div class="entry"><time>${dateStr(dt).slice(short?5:0)}</time><span class="tag" style="color:${colors[kind]}">${kind}</span><span>${text}</span></div>`
@@ -48,6 +48,7 @@ function render(){
  $('day').textContent='第 '+civilDays()+' 天'
  $('weekday').textContent='周'+'日一二三四五六'[new Date(dateStr(date()).replaceAll('.','-')).getUTCDay()]
  drawClock()
+ updateLifeHUD()
  $('sound').innerHTML=icon(sound?'sound':'mute')
  $('sound').setAttribute('aria-pressed',String(sound))
  $('place').textContent='上海 · '+homes[s.house][0]
@@ -88,9 +89,12 @@ function show(title,body,wide=false,lock=false){
  if($('toast').parentElement===content)document.body.append($('toast'))
  modal.className=wide?'wide':''
  modal.dataset.lock=lock?'yes':''
+ const place=s.life&&['上海面馆','紫藤咖啡馆','上海证券营业部','生活商店'].find(a=>title.includes(a))
+ if(place)body='<canvas id="roomStrip" width="384" height="86" aria-hidden="true"></canvas>'+body
  content.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${lock?'':btn('close','×','close')}</div><div class="stack">${body}</div>`
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
+ if(place)stageLoop($('roomStrip'),(p,t)=>{roomStrip(p,place,t);return reduce.matches})
 }
 function dismiss(){stopArcade();jobScene=null;modal.close()}
 function finish(message){
@@ -121,7 +125,7 @@ function trading(sell){
   return
  }
  const action=sell?'卖出':'买入'
- show(action+' · '+name,`${line('模拟现价','<b id="orderPrice"></b> 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
+ show(action+' · '+name,(s.life.mind<36?'<small class="gold">心态紧绷 · 先核对数量，也可以出去走走。</small>':'')+`${line('模拟现价','<b id="orderPrice"></b> 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
  <label for="quantity">交易数量（股）</label><div class="num">${btn('minus','−','')}<input id="quantity" inputmode="numeric" type="number" min="1" max="${max}" value="${Math.min(max,100)}">${btn('plus','＋','')}</div>
  <div class="tabs">${['1/4','1/2','全部'].map((n,i)=>btn('ratio:'+[4,2,1][i],n,'')).join('')}</div>
  <div id="estimate" class="stack"></div>
@@ -159,7 +163,7 @@ function positionBody(){
  return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
- show(icon('face')+'阿强 · '+age()+' 岁',netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次',fmt(s.income)+' 元')+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
+ show(icon('face')+'阿强 · '+age()+' 岁',btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
 }
 function estate(type='house'){
  const car=type==='car',items=car?cars:homes,ids=car?carOrder:homes.map((_,i)=>i)
@@ -171,17 +175,15 @@ function estate(type='house'){
  }).join('')
  show(icon(car?'sedan':'house')+'买房买车',
   `<div class="tabs estateTabs">${btn('estateTab:house','房产中介',car?'':'active')+btn('estateTab:car','车行',car?'active':'')+btn('decor','家具店','')}</div>`+
+  btn('assets',icon('coins')+'安家计划 · 存款、贷款与纪念牌')+
   line('现金 ¥'+fmt(s.cash),'折抵 ¥'+fmt(basis(type)*.85,0))+
   (car?'<small>小电驴可去滨江路。任意汽车还可去金融城，接跨区专车单。</small>':'')+
   '<div class="menuList">'+cards+'</div><small>换购时按上次购入价的 85% 折抵。旧家具和橘子一起搬走。</small>'+
   (car?btn('pickup','去街上开车'):btn('flat','回我的家')))
 }
 function asset(type,id){
- const car=type==='car',data=car?cars:homes,price=data[id][1],refund=round2(basis(type)*.85)
- const short=price>refund&&price-refund>s.cash
- show((car?'展厅 · ':'看房 · ')+data[id][0],stage('assetSample',data[id][0])+
- line('购入价',fmt(price)+' 元')+line('原资产折抵',fmt(refund)+' 元')+line('交易后现金',fmt(s.cash+refund-price)+' 元')+
- btn('deal:'+type+':'+id,short?'现金不足':!id?'确定卖出':car?'签约提车':'签约搬家','primary',short)+btn('estateTab:'+type,'返回'))
+ const car=type==='car',data=car?cars:homes
+ show((car?'展厅 · ':'看房 · ')+data[id][0],stage('assetSample',data[id][0])+assetOptions(type,id))
  const f=homeFrame()
  stageLoop($('assetSample'),(p,t)=>{
   if(car)showroom(p,id,t,1)
@@ -193,7 +195,7 @@ function job(id){
  const wage=work(id)
  if(!wage)return toast(jobProblem(id))
  check();render()
- show(icon(jobIcons[id])+jobs[id][0],`<canvas id="job" width="216" height="84"></canvas><h3>收工！收入 +${wage} 元</h3>${line('剩余精力',s.energy+' / 100')}${line('可用现金',fmt(s.cash)+' 元')}${btn('close','回家看盘','primary')}${btn('work','再找份工作')}`)
+ show(icon(jobIcons[id])+localJob(id),`<canvas id="job" width="216" height="84"></canvas><h3>收工！收入 +${wage} 元</h3>${line('剩余精力',s.energy+' / 100')}${line('可用现金',fmt(s.cash)+' 元')}${btn('close','回家看盘','primary')}${btn('work','再找份工作')}`)
  jobScene={id};drawJob(0)
  if(s.ended)ending()
 }
@@ -214,7 +216,7 @@ function jobCards(arcade=false){
   const extra=wageExtra(i),reason=jobProblem(i)
   const reward=arcade?'去挑战':`¥${l+extra}~${h+extra}`
   const hint=arcade?(i<2?'变道捡金币，避开路障':'把握时机，连续命中目标'):desc
-  return menuCard((arcade?'play:':'job:')+i,jobIcons[i],name,hint,reason||reward,!!reason,energyCost(i))
+  return menuCard((arcade?'play:':'job:')+i,jobIcons[i],localJob(i),hint,reason||reward,!!reason,energyCost(i))
  }).join('')+'</div>'
 }
 function shopView(){
@@ -226,7 +228,7 @@ function shopView(){
  show(icon('cart')+'生活商店',stats+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 32 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function workView(){
- show(icon('case')+'打工补仓',btn('arcade',icon('stick')+'街机打工 · 亲自上阵赚奖金','primary arcadeEntry')+
+ show(icon('case')+'打工补仓',btn('career',icon('cup')+'职业生涯 · 晋升 / 排班 / 创业')+btn('arcade',icon('stick')+'街机打工 · 亲自上阵赚奖金','primary arcadeEntry')+
  '<small>赶时间？点下面的工作可直接结算基础工资。</small>'+jobCards()+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }
