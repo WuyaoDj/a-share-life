@@ -131,7 +131,11 @@ function purchaseNote(type,id,paid,old=0){
  Object.assign(frame,{item:item[0],paid,type,id,old})
  if(type!=='decor'){
   if(house)roomState().cover=true
-  if(car&&s.journey?.town)delete s.journey.town.parking
+  if(car&&s.journey?.town){
+   const town=s.journey.town
+   if(town.zone)returnToStreet(town)
+   else delete town.parking
+  }
  }
  if(paid>0&&(type!=='decor'||paid>=1000))linkSale(frame)
  return frame

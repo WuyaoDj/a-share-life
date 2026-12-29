@@ -10,9 +10,14 @@
 
 ## 沪上街区
 
+街景采用分层 Canvas 2D 渲染。像素角色在独立图层行走，焦点跟随阿强移动，前景枝叶、人物投影、灯光和天气独立绘制。小地图沿用清晰的原始底图。
+
 开局找营业部门口戴墨镜的爷叔。他想吃一碗葱油拌面，吃完才肯说出那条“内部消息”。你可以去找 K 姐求证，也可以先写下判断，三个交易日后回来对答案。人物、台词和市场传闻均为游戏虚构，传闻不读取未来价格，也不会自动交易。
 
 - 点击人物、建筑或左下角任务自动寻路。方向键或 WASD 移动，Shift 跑步，E 互动，M 选地点。手机支持在街道上拖动摇杆。
+- 右上角的小地图用白框标出镜头范围，青色圆点是阿强，蓝色方块是座驾，金色标记是任务。点开地图可以预览三个街区，地图、驾驶、实际街道共用坐标。
+- 小电驴可以去滨江路，任意汽车还能进入金融城。选异地目的地会先去取车，开到 P 位后点下车，阿强会继续走到门口。驾驶中关闭窗口会取消行程。回家看盘会将异地的座驾一同送回老街。
+- 滨江路可以坐轮渡、吃江鲜、拍照和钓鱼。金融城可以参加路演答题、接酒店专车单、打擂台、喝咖啡、摸金牛和搭地铁回家。点左下角任务可以从其他街区导航回主线。
 - 点右上角「回家看盘」打开交易和生活面板。点房间内的「出门逛街」回到街区。
 - 找隔壁老王玩八轮盲盘对决。每轮选仓位后揭晓五根日 K，结算独立于人生账户。
 - 去快递驿站接急件，亲自送给街坊。街机打工可以变道收金币或挑战时机，保留快速打工选项。
@@ -58,6 +63,7 @@
 - living.js 处理住房、家具和消费回顾，home-art.js 绘制室内场景，lifestyle.js 管理房间交互、交付仪式和相册，driving.js 管理驾驶与接单。
 - district.js 和 story.js 负责街区渲染、寻路和任务。journey.js、extras.js 和 arcade.js 负责消息、盲盘擂台和街机挑战。
 - market-board.js 提供股票市场各标签页和区间统计。game.js 和 actions.js 管理交互、界面和存档，visuals.js 绘制 Canvas 动画与行情图，icons.js 包含像素图标。
+- node tools/city-test.cjs 测试所有车位间的自动驾驶、各车位至本区各地点的步行寻路和车辆解锁。
 - node tools/test.cjs 运行模拟测试。运行 python3 tools/quotes.py 可拉取全部 185 只股票及上证指数的真实日线，需联网与 curl，全部成功后替换 assets/market.js。单独运行 python3 tools/quotes.py --indices 可更新 assets/indices.js 中的深证成指与创业板指。
-- assets 下的 room.png、home.png、street.png 和 rain.png 由内置 imagegen 生成，对应提示词保存在同目录的同名 -prompt.txt 文件中。
+- assets 下的 room.png、home.png、street.png、river.png、finance.png 和 rain.png 由内置 imagegen 生成，对应提示词保存在同目录的同名 -prompt.txt 文件中。
 - 使用 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) 12px 简体中文字体，许可文本在 assets/OFL.txt 与 assets/LICENSES 中。

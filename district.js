@@ -2,23 +2,12 @@
 // The town is drawn in map pixels. Collision uses feet rather than the whole sprite.
 const world=$('world'),ctx=world.getContext('2d'),block=new Image()
 block.src=roomImage('street')
-const places=[
- ['home','石库门',260,414,76,50,470,380],
- ['hall','证券营业部',780,406,565,5,1005,380],
- ['noodle','上海面馆',1260,410,1110,48,1460,378],
- ['station','快递驿站',300,930,43,630,463,892],
- ['store','便利店',760,924,545,625,948,893],
- ['cafe','紫藤咖啡馆',1280,940,1040,636,1480,910]
-].map(([id,name,x,y,x1,y1,x2,y2])=>({id,name,x,y,x1,y1,x2,y2}))
-const people=[
- ['uncle','爷叔','民间股评人',586,417,'#995344','#f3dbc3'],
- ['k','K姐','复盘博主',1255,525,'#9147a2','#64386f'],
- ['wang','老王','满仓派大V',893,593,'#a04b39','#392f46'],
- ['zhou','小周','快递站长',380,939,'#e98b28','#483049'],
- ['lin','小林','独立程序员',1110,967,'#2c8179','#345069']
-].map(([id,name,role,x,y,color,hair],i)=>({id,name,role,x,y,base:x,color,hair,i}))
-const stops=[...people,...places]
-const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
+const streetArt=districts.map(({art},i)=>{
+ if(!i)return block
+ const img=new Image()
+ img.src=roomImage(art)
+ return img
+})
 const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let oldLife=null,hoverTarget=null,previousGoal='',stick=null
@@ -26,12 +15,13 @@ function local(){
  const town=journey().town??={outside:true,x:332,y:480,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
  // Older saves recorded the exchange session index for daily deliveries.
  if(town.sideDay>=0&&town.sideDay<calendar.length)town.sideDay=calendar[town.sideDay]
+ if(town.zone&&!zoneOpen(town.zone))returnToStreet(town)
  return town
 }
 function outdoors(){return local().outside}
 function syncTown(){
  const outdoorsNow=outdoors()
- if(s!==oldLife){resetMove();oldLife=s}
+ if(s!==oldLife){resetMove();oldLife=s;hoverTarget=null}
  const changed=$('district').hidden===outdoorsNow
  $('district').hidden=!outdoorsNow
  document.body.classList.toggle('visiting',outdoorsNow)
@@ -39,6 +29,7 @@ function syncTown(){
  if(changed||!view.w)resizeWorld()
  $('snapshot').innerHTML=`<strong>¥${fmt(s.cash,0)}</strong><small>精力 ${s.energy}　心情 ${s.mood}</small>`
  $('pending').hidden=$('unread').hidden;$('pending').textContent=$('unread').textContent
+ $('mapName').textContent=district().name
  const [label,guide]=mission()
  const html=`<b>${icon('bolt')}${label}</b><span>${guide} ${icon('right')}</span>`
  if(previousGoal!==html){$('objective').innerHTML=html;previousGoal=html}
@@ -46,6 +37,7 @@ function syncTown(){
 }
 function travel(out){
  resetMove();local().outside=out
+ if(!out&&zoneId())returnToStreet(local())
  dismiss();render();window.scrollTo(0,0)
  if(out)world.focus({preventScroll:true})
 }
@@ -54,7 +46,7 @@ function resizeWorld(){
  const w=world.clientWidth,h=world.clientHeight,dpr=Math.min(devicePixelRatio,2)
  if(!w||!h)return
  world.width=Math.round(w*dpr);world.height=Math.round(h*dpr)
- view.z=Math.max(w/1536,h/1024,(view.zoom?1.5:1)*Math.max(.79,w/1390,Math.min(1,h/786)))
+ view.z=Math.max(w/1536,h/1024,(view.zoom?1.44:1)*Math.max(.9,w/1150,Math.min(1.1,h/720)))
  view.w=w/view.z;view.h=h/view.z;view.dpr=dpr
  camera(true)
 }
@@ -66,55 +58,24 @@ function camera(snap=false){
  v.x=snap?cx:v.x+(cx-v.x)*.15
  v.y=snap?cy:v.y+(cy-v.y)*.15
 }
-function pass(x,y){
- if(x<105||x>1430||y<392||y>988)return false
- if(y<=430)return true
- if(y<572)return x<383||x>1167
- if(y<=608)return true
- if(y<920)return x>=482&&x<=521||x>=967&&x<=1008
- return true
-}
-function pathTo(tx,ty){
- // Eight-way breadth-first search, then compress straight segments.
- const a=local(),W=154,from=Math.round(a.y/10)*W+Math.round(a.x/10)
- const came=new Int32Array(W*103),queue=[from]
- came[from]=-1
- let best=from,dist=Infinity
- for(let i=0;i<queue.length;i++){
-  const u=queue[i],x=u%W*10,y=Math.floor(u/W)*10
-  const err=(x-tx)**2+(y-ty)**2
-  if(err<dist){best=u;dist=err}
-  if(err<=25)break
-  for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-   const v=u+dx+dy*W
-   if(came[v]||!pass(x+dx*10,y+dy*10))continue
-   if(dx&&dy&&(!pass(x+dx*10,y)||!pass(x,y+dy*10)))continue
-   came[v]=u;queue.push(v)
-  }
- }
- let last=0,out=[]
- while(best!==from){
-  const delta=best-came[best]
-  if(delta!==last)out.push([best%W*10,Math.floor(best/W)*10])
-  last=delta;best=came[best]
- }
- return out.reverse()
-}
-function resetMove(){stick=null;held.clear();route=[];destination=null;walking=false}
+function resetMove(){nearest=null;stick=null;held.clear();route=[];destination=null;walking=false}
 function moveTo(x,y,person=null){
  if(modal.open)dismiss()
  resetMove();route=pathTo(x,y);destination=person
  $('walkHelp').hidden=true;world.focus({preventScroll:true})
 }
-function locate(id){
+function locate(id,trip=null){
  const target=here(id)
  if(!target)return
+ if(!outdoors())travel(true)
+ if(!zoneOpen(target.zone))return guide(target.zone)
+ if(target.zone!==zoneId())return locate('vehicle',{to:target.id,walk:true})
  let x=target.x,y=target.y
  if(target.id==='vehicle')x+=x<300?80:-80
  if(target.role)x+=local().x<x?-70:70
- moveTo(x,y,target)
+ if(!pass(x,y)){x=target.x;y=target.y}
+ moveTo(x,y,trip?{...target,trip}:target)
 }
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 function move(dt){
  const a=local(),unit=dt*(held.has('shift')?410:route.length?365:265)
  $('district').classList.toggle('south',a.y>720)
@@ -138,9 +99,9 @@ function move(dt){
  if(!route.length&&destination){
   const target=destination
   destination=null;walking=false
-  if(distance(a,target)<110)visit(target.id)
+  if(distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
  }
- nearest=[vehicleStop,...stops].filter(o=>distance(o,a)<(o.id==='vehicle'?103:o.role?94:78)).sort((u,v)=>distance(a,u)-distance(a,v))[0]
+ nearest=[vehicleStop,...district().stops].filter(o=>distance(o,a)<(o.id==='vehicle'?103:o.role?94:78)).sort((u,v)=>distance(a,u)-distance(a,v))[0]
  const e=$('interact')
  e.hidden=!nearest||!!route.length
  if(nearest&&e.dataset.near!==nearest.id+nearest.name){
@@ -149,7 +110,7 @@ function move(dt){
 }
 function hitObject(x,y){
  if(Math.abs(x-vehicleStop.x)<64&&y>vehicleStop.y-90&&y<vehicleStop.y+8)return vehicleStop
- return people.find(o=>Math.abs(o.x-x)<44&&y>o.y-128&&y<o.y+10)||places.find(o=>(x>=o.x1&&x<=o.x2&&y>o.y1&&y<=o.y2)||Math.hypot(x-o.x,y-o.y)<40)
+ return district().people.find(o=>Math.abs(o.x-x)<44&&y>o.y-128&&y<o.y+10)||district().places.find(o=>inBuilding(o,x,y)||Math.hypot(x-o.x,y-o.y)<40)
 }
 function pointer(e){
  const rect=world.getBoundingClientRect()
@@ -217,7 +178,7 @@ function drawPerson(p,o,t){
  const step=walk?Math.round(Math.sin((o===a?stepTime:t*.001)*18)*3):0
  const x=Math.round(o.x),y=Math.round(o.y),back=o.dir===2
  const dir=o.dir===-1?-1:1,coat=o.color||'#1584bb',hair=o.hair||'#27213d'
- const skin=o.id==='uncle'?'#f4bc87':'#ffd099',girl=o.id==='k',dark='#221930'
+ const skin=o.id==='uncle'?'#f4bc87':'#ffd099',girl=o.id==='k'||o.id==='analyst',dark='#221930'
  p.save();p.translate(x,y)
  p.fillStyle='#45253955';p.beginPath();p.ellipse(0,-3,25,7,0,0,Math.PI*2);p.fill()
  p.scale(dir*3,3)
@@ -289,7 +250,7 @@ function drawPerson(p,o,t){
 function nameplate(o,t,tracked){
  const p=ctx,hero=o===local(),name=hero?'阿强':o.name,tag=tracked===o.id
  const color=hero?'#92e6ff':tag?'#ffdf4c':'#fff8df'
- p.save();p.translate(Math.round(o.x),Math.round(o.y)-100)
+ p.save();p.translate(Math.round(o.x),Math.round(o.y)-99*actorScale(o))
  p.scale(Math.max(.88,1/view.z),Math.max(.88,1/view.z))
  p.font='16px pixel,sans-serif';p.textAlign='center'
  const w=Math.ceil(p.measureText(name).width/2)+8
@@ -303,8 +264,29 @@ function nameplate(o,t,tracked){
  }
  p.restore()
 }
-function scenery(t){
- const p=ctx,index=quote(0),q=quote()
+function streetScene(p,zone,t){
+ const img=streetArt[zone]
+ if(!img.naturalWidth)return
+ p.drawImage(img,0,0,1536,1024)
+ if(p===ctx)focusStreet(p,zone,local(),t)
+ if(zone===0)exchangeBoard(p,t)
+ else{
+  // Sun glints on the Huangpu, or the lights in the financial district.
+  for(let i=0;i<38;i++){
+   p.fillStyle=i%2?'#fffbc1b3':'#ffd0f0c2'
+   const x=(i*167+t/80)%1536
+   if(zone===1)p.fillRect(x,964+Math.sin(t/410+i)*5+i%12*4,6+i%8,3)
+   else if(x<460||x>1040)p.fillRect(x,(i*53+t/37)%730,5,3)
+  }
+ }
+ if(raining()){
+  p.fillStyle='#16275d44';p.fillRect(0,0,1536,1024)
+  p.fillStyle='#d3efffaa'
+  for(let k=0;k<280;k++)p.fillRect((k*227+1536-t*.09%1536)%1536,(k*11+t*.5)%1024,1.5,11)
+ }
+}
+function exchangeBoard(p,t){
+ const index=quote(0),q=quote()
  p.fillStyle='#151221';p.fillRect(611,110,218,76)
  p.font='17px pixel,sans-serif'
  ;[[index,'上证指数'],[q,stocks[s.stock].name]].forEach(([item,label],i)=>{
@@ -320,18 +302,14 @@ function scenery(t){
   const x=(i*127+t/39)%1536,y=(i*71+t/51+Math.sin(t/400+i)*9)%1024
   p.fillStyle=['#fed6dd','#ffb7d5','#ecff8d'][i%3];p.fillRect(x,y,5,3)
  }
- if(raining()){
-  p.fillStyle='#16275d44';p.fillRect(0,0,1536,1024)
-  p.fillStyle='#d3efffaa'
-  for(let k=0;k<280;k++)p.fillRect((k*227+1536-t*.09%1536)%1536,(k*11+t*.5)%1024,1.5,11)
- }
+
 }
 function townLoop(t){
  if(!outdoors()){frame=0;return}
  const dt=Math.min(.05,Math.max(0,(t-lastFrame)/1000));lastFrame=t
  if(modal.open){held.clear();stick=null;walking=false;requestAnimationFrame(townLoop);return}
  else{
-  for(const o of people){
+  for(const o of district().people){
    const x=o.x
    if(!reduce.matches&&o!==destination&&distance(o,local())>120){
     o.x+=Math.max(-dt*27,Math.min(dt*27,o.base+Math.sin(t/3600+o.i*5)*36-o.x))
@@ -344,9 +322,8 @@ function townLoop(t){
  const v=view,p=ctx,k=v.dpr*v.z
  p.setTransform(k,0,0,k,-Math.round(v.x*k),-Math.round(v.y*k))
  p.imageSmoothingEnabled=false
- if(block.naturalWidth){
-  p.drawImage(block,0,0,1536,1024)
-  scenery(reduce.matches?0:t)
+ if(streetArt[zoneId()].naturalWidth){
+  streetScene(p,zoneId(),reduce.matches?0:t)
   const a=local(),goal=mission()[2]
   if(route.length){
    const [x,y]=route.at(-1)
@@ -354,17 +331,19 @@ function townLoop(t){
    for(const [rx,ry] of route)p.lineTo(rx,ry)
    p.stroke();p.setLineDash([]);p.beginPath();p.ellipse(x,y,12,6,0,0,Math.PI*2);p.stroke()
   }
-  for(const o of places){
+  for(const o of district().places){
    const active=o.id===goal||hoverTarget===o
    const x=o.x,y=o.y-14+Math.round(reduce.matches?0:Math.sin(t/380)*3)
    p.fillStyle=active?'#ffcd37':'#fffae0'
    p.strokeStyle='#372039';p.lineWidth=3;p.beginPath();p.moveTo(x-12,y-19);p.lineTo(x+12,y-19);p.lineTo(x,y-5);p.closePath();p.fill();p.stroke()
   }
-  parkedCar(p,t)
-  const group=[...people,a].sort((x,y)=>x.y-y.y)
-  group.forEach(o=>drawPerson(p,o,t))
-  group.forEach(o=>nameplate(o,t,goal))
+  const group=[...district().people,a,vehicleStop].sort((x,y)=>x.y-y.y)
+  const tick=reduce.matches?0:t
+  group.forEach(o=>o===vehicleStop?parkedCar(p,tick):streetActor(p,o,tick))
+  lens(p,tick)
+  group.forEach(o=>{if(o!==vehicleStop)nameplate(o,tick,goal)})
   drawStick(p)
+  drawRadar(t)
  }
  requestAnimationFrame(townLoop)
 }

@@ -161,6 +161,7 @@ function estate(type='house'){
  show(icon(car?'sedan':'house')+'买房买车',
   `<div class="tabs estateTabs">${btn('estateTab:house','房产中介',car?'':'active')+btn('estateTab:car','车行',car?'active':'')+btn('decor','家具店','')}</div>`+
   line('现金 ¥'+fmt(s.cash),'折抵 ¥'+fmt(basis(type)*.85,0))+
+  (car?'<small>小电驴可去滨江路。任意汽车还可去金融城，接跨区专车单。</small>':'')+
   '<div class="menuList">'+cards+'</div><small>换购时按上次购入价的 85% 折抵。旧家具和橘子一起搬走。</small>'+
   (car?btn('pickup','去街上开车'):btn('flat','回我的家')))
 }

@@ -257,7 +257,8 @@ function decorConfirm(id,sell){
 }
 
 function photoView(p,f,t){
- if(f.kind==='annex')drawAnnex(p,f,t,f,true)
+ if(f.kind==='outing')souvenirView(p,f,t)
+ else if(f.kind==='annex')drawAnnex(p,f,t,f,true)
  else if(f.kind==='car')showroom(p,f.car,t,1,f.age)
  else paintHome(p,f,t)
 }

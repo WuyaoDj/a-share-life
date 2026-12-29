@@ -301,6 +301,7 @@ function paintHome(p,f,t,hero=f,edit=null,enter=1){
   else if(o.cat)roomCat(p,kitty.x,kitty.y,t,f.hat)
   else drawItem(p,o,t,f.green)
  }
+ if(!edit)roomLight(p,t,f.weather==='rain'||f.house===4)
  if(edit){
   const [b,edge]=brushes(p),[w,h]=footprint(edit),ok=fits(edit)
   b(8,93,368,115,'#15123839')
@@ -369,5 +370,6 @@ function drawAnnex(p,f,t,hero=f,action=false){
  drawItem(p,{id:-3,x:20,y:176,w:28,h:14},t)
  if(!action||n!==5)heroAt(p,hero,t,f.age)
  roomCat(p,238,149,t,f.hat)
+ roomLight(p,t,n===4)
  if(action&&n===4)movieSky(p,t,f.age)
 }

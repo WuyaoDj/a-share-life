@@ -17,13 +17,6 @@ function mission(){
   default:return ['沪上见闻 · 第 '+(a.round+1)+' 回','找爷叔听新的传闻','uncle']
  }
 }
-function guide(){
- const a=local(),[title,what,target]=mission()
- const nav=o=>btn('locate:'+o.id,(o.id===target?'◆ ':'')+o.name,'btn '+(o.id===target?'gold':''))
- show(icon('pin')+'沪上街区',`<div class="miniMap"><img src="${block.src}" alt="沪上街区全图"><b style="left:${a.x/15.36}%;top:${a.y/10.24}%"></b></div>
- ${row('goal',title,what,'前往 ›')}
- <small>点击名字自动寻路，方向键可中断。</small><div class="gridnav">${people.map(nav).join('')}${places.map(nav).join('')}${btn('journal','见闻录')+btn('garage','找我的车')}</div>`)
-}
 function journal(){
  const a=local()
  show(icon('book')+'街区见闻录',line('亲手送达 '+a.deliveries+' 单','消息验证 '+a.round+' 次')+
@@ -55,6 +48,7 @@ function visit(id){
  if(id==='vehicle')return drive()
  const a=local(),o=here(id)
  if(o.role)a.dir=a.x<o.x?1:-1
+ if(o.zone)return visitOuting(o)
  if(a.parcel?.to===id){
   const {fee}=a.parcel
   earn(fee);bond(id);bond('zhou');a.deliveries++;a.parcel=null

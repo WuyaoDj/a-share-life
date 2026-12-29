@@ -2,11 +2,6 @@
 sprites.sports=sprites.sedan.replaceAll('r','i')
 sprites.limousine=sprites.sedan.replaceAll('r','d').replaceAll('h','b')
 const bodyPaint=['#44e0be','#dd4f54','#38dcc6','#6389dd','#ffcb45','#ff5837','#35304c']
-const lots=[
- ['home',44,62,212,509],['hall',192,62,731,596],['noodle',340,62,1350,478],
- ['station',44,160,214,962],['store',192,160,716,960],['cafe',340,160,1350,967]
-]
-const vehicleStop={id:'vehicle',get name(){return cars[s.car][0]},get x(){return lots[local().parking||0][3]},get y(){return lots[local().parking||0][4]}}
 function motorSound(id){
  if(!sound||!id||!audioCtx)return
  const ac=audioCtx,o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime
@@ -60,8 +55,9 @@ function parkedCar(p,t){
  drawMotor(p,s.car,x,y,s.car===0||s.car===4?4:2.65,1)
  p.save();p.font='15px pixel';p.textAlign='center'
  const w=51
- p.fillStyle='#191e3ad9';p.fillRect(x-w,y-89,w*2,20)
- p.fillStyle='#ffda62';p.fillText('P · '+cars[s.car][0],x,y-74,w*2-6);p.restore()
+ const labelY=Math.abs(local().x-x)<78&&local().y<y&&local().y>y-124?y+11:y-89
+ p.fillStyle='#191e3ad9';p.fillRect(x-w,labelY,w*2,20)
+ p.fillStyle='#ffda62';p.fillText('P · '+cars[s.car][0],x,labelY+15,w*2-6);p.restore()
 }
 function showroom(p,id,t,k,years=age(),reveal=false){
  const [b,edge,light,dot]=brushes(p)
@@ -92,135 +88,93 @@ function showroom(p,id,t,k,years=age(),reveal=false){
  if(reveal&&id&&id!==4&&t>=3100)stamp(p,'face',165,84,1.5)
  else if(k>.7&&(!reveal||k<1||!id||id===4))heroAt(p,{x:61,y:162,dir:1},t,years,.87)
  roomCat(p,321,164,t,0)
-}
-function driveMap(p,v,t){
- const [b,edge,light,dot]=brushes(p)
- b(0,0,384,216,'#38565c')
- for(const y of [62,160]){
-  b(0,y-21,384,42,'#b7988b')
-  b(0,y-18,384,36,'#34334e')
- }
- for(const x of [44,192,340]){
-  b(x-18,0,36,216,'#34334e')
-  for(let y=0;y<216;y+=12)if(Math.abs(y-62)>19&&Math.abs(y-160)>19)b(x,y,1,6,'#ebe7ae')
- }
- for(const y of [62,160])for(let x=0;x<384;x+=12)b(x,y,6,1,'#fff7b3')
- for(const x of [44,192,340])for(const y of [62,160]){
-  for(let j=-12;j<14;j+=5){b(x-23,y+j,6,2,creamHome);b(x+19,y+j,6,2,creamHome)}
- }
- for(let row=0;row<2;row++){
-  for(let col=0;col<3;col++){
-   const o=here(lots[row*3+col][0])
-   const xx=col===2?239:col===1?177:82,yy=row===0?2:181
-   if(block.naturalWidth)p.drawImage(block,o.x1,o.y1,o.x2-o.x1,o.y2-o.y1,xx,yy,62,35)
-  }
- }
- for(let i=0;i<6;i++){
-  const [id,x,y]=lots[i]
-  edge(x-11,y-12,22,24,i===v.goal?'#e1a736':'#2f5570','#ffe5a2')
-  p.font='12px pixel,sans-serif';p.fillStyle=creamHome;p.textAlign='center';p.fillText(i===v.goal?'★':'P',x,y+4)
-  const label=here(id).name
-  const ly=i<3?34:195
-  edge(x-31,ly-11,62,15,i===v.goal?'#894525':'#202342')
-  p.fillStyle=i===v.goal?'#ffdc67':creamHome;p.fillText(label,x,ly,58)
- }
- // Fountain plaza and a little park separate the two boulevards.
- edge(65,85,106,50,'#53895e','#b6af87')
- b(66,105,104,9,'#d9ad8e');b(114,86,9,48,'#d9ad8e')
- dot(118,109,19,'#af806b');dot(118,108,18,'#f3cf9d');dot(118,108,15,'#33acc5')
- dot(118,107,9,'#9de2e4');dot(118,107,7,'#3374a7')
- for(let i=0;i<7;i++){
-  const u=(t/920+i*.37)%1
-  b(117+Math.sin(i*9)*11*u,106-15*Math.sin(u*3.14),2,3,'#deffff')
- }
- for(const x of [76,91,145,160,224,306])for(const y of [97,125]){
-  dot(x,y,8,'#224749');dot(x,y-2,7,'#4f994c');dot(x-2,y-4,4,'#a5dc61')
- }
- edge(232,86,68,48,'#82618d')
- for(let j=0;j<4;j++)for(let i=0;i<7;i++)b(236+i*9,91+j*10,6,6,['#ffd685','#464572','#64bcb7'][(j+i)%3])
- b(236,86,60,2,'#ffcf8e')
- for(let y=92;y<137;y+=19)for(let x of [3,362])stamp(p,'house',x,y,1)
- const z=s.car===4||!s.car?1:.75
- const tile=v.tile
- const carCtx=tile.getContext('2d')
- carCtx.clearRect(0,0,64,28)
- drawMotor(carCtx,s.car,32,25,1,v.dir,v.speed?t:0)
- p.drawImage(tile,Math.round(v.x-32*z),Math.round(v.y-16*z),64*z,28*z)
- light(v.x+16*v.dir,v.y,20,'#fff97c72')
+ roomLight(p,t,false,true)
 }
 let ride=null
-function drive(){
+function drive(trip={}){
  resetMove()
- const origin=local().parking||0
- const v=ride={x:lots[origin][1],y:lots[origin][2],origin,dir:1,goal:-1,speed:0,at:origin}
- v.tile=document.createElement('canvas');v.tile.width=64;v.tile.height=28
+ const origin=parkedAt()
+ const v=ride={...bay(origin),zone:zoneId(),dir:1,speed:0,at:district().places.indexOf(origin),path:[]}
  const job=s.car===4?0:1
- const ready=s.car&&!jobProblem(job)
  const jobName=s.car===4?'送餐':s.car===6?'贵宾接送':s.car>=3?'商务专车':'网约车'
  const reward=s.car===4?60:s.car===6?360:s.car===5?220:95
- show(icon(carIcons[s.car])+cars[s.car][0]+' · 沪上兜风',
-  ribbon('<b id="driveSpeed"></b>','点 P 自动驾驶 · 方向键自由开车')+stage('driveStage','街道，点车位或使用方向键驾驶')+
-  '<div class="flatHint" id="driveHint"></div><div class="flatNav drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
-  '<div class="inline">'+btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div><small>送达结算基础工资和上方奖金，占一次打工。途中关窗返回原处，未完成的订单不扣精力。</small>',true)
- modal.classList.add('suite')
+ const ready=s.car&&!jobProblem(job)
+ show(icon(carIcons[s.car])+cars[s.car][0]+' · 沪上兜风',mapPanel(true)+
+  ribbon('<b id="driveSpeed"></b>','<b id="driveHint"></b>')+
+  '<div class="flatNav drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
+  '<div class="inline">'+btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
+  '<small>点地名或 P 导航，方向键可接管。下车才保存行程并结算订单，途中关闭回到原处。</small>',true)
+ modal.classList.add('suite','atlas')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
- motorSound(s.car)
- const keys=localKeys(c,k=>{v.path=null;if(k==='e'&&v.at>=0)parkVehicle()})
+ function navigate(o,walk=false){
+  if(v.job&&o.id!==v.job.to)return toast('先把乘客或货物送到'+here(v.job.to).name)
+  v.walk=walk?o.id:null
+  park.disabled=true
+  planDrive(v,o);map.preview(v.zone)
+ }
+ const map=bindMap(c,v.zone,o=>navigate(o),v)
+ function manual(){
+  v.path=[];v.crossing=false;v.target=null;v.walk=null
+  map.preview(v.zone)
+ }
+ const keys=localKeys(c,k=>{
+  if(k==='e')parkVehicle()
+  else if(walkingKeys.includes(k))manual()
+ })
+ function accept(to,bonus){
+  if(!ready||jobProblem(job))return toast(jobProblem(job))
+  v.job={to,bonus,job}
+  order.textContent='导航到'+here(to).name
+  navigate(here(to))
+ }
  order.onclick=()=>{
   if(!s.car)return estate('car')
-  if(!ready||jobProblem(job))return
-  v.job=job;v.reward=reward;v.goal=(origin+3+days()%2)%6
-  order.textContent='送至'+here(lots[v.goal][0]).name;order.disabled=true
+  if(v.job)return navigate(here(v.job.to))
+  const z=(v.zone+1)%(canRide()?3:2)
+  const stops=districts[z].places
+  accept(stops[(days()+s.shift)%stops.length].id,reward)
  }
+ if(trip.bonus)accept(trip.to,trip.bonus)
+ else if(trip.to)navigate(here(trip.to),trip.walk)
+ motorSound(s.car)
  for(const button of content.querySelectorAll('.drivePad button')){
   const k=['a','w','s','d'][button.dataset.dir]
-  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);keys.add(k);v.path=null}
+  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);keys.add(k);manual()}
   button.onlostpointercapture=()=>keys.delete(k)
  }
- c.onpointerdown=e=>{
-  const pos=stagePoint(c,e)
-  const nearest=lots.slice().sort((a,b)=>Math.hypot(pos.x-a[1],pos.y-a[2])-Math.hypot(pos.x-b[1],pos.y-b[2]))[0]
-  const [,x,y]=nearest
-  const rx=[44,192,340].sort((a,b)=>Math.abs(v.x-a)-Math.abs(v.x-b))[0],ry=v.y<=111?62:160
-  v.path=Math.abs(v.x-rx)<=10?[[rx,v.y],[rx,y],[x,y]]:[[v.x,ry],[x,ry],[x,y]]
- }
  stageLoop(c,(p,t,dt)=>{
-  let [dx,dy]=axes(keys)
-  const path=v.path
-  if(path?.length){dx=path[0][0]-v.x;dy=path[0][1]-v.y}
-  const len=Math.hypot(dx,dy),max=[70,107,125,142,91,192,150][s.car]
-  v.speed=len?Math.min(max,v.speed+dt*max*2):0
-  if(dx)v.dir=dx<0?-1:1
-  const speed=path?.length?Math.min(len,v.speed*dt):v.speed*dt
-  const can=(x,y)=>x>=15&&x<=369&&y>=49&&y<=173&&([62,160].some(b=>Math.abs(y-b)<=10)||[44,192,340].some(a=>Math.abs(x-a)<=10))
-  if(len){
-   if(can(v.x+dx*speed/len,v.y))v.x+=dx*speed/len
-   if(can(v.x,v.y+dy*speed/len))v.y+=dy*speed/len
-  }
-  if(path?.length&&len<=speed+.01)path.shift()
-  v.at=lots.findIndex(([,x,y])=>Math.hypot(x-v.x,y-v.y)<16)
-  const title=v.at<0?'开到 P 位下车':here(lots[v.at][0]).name+'下车'
-  const status=v.goal<0?'自由驾驶 · 到停车位按 E 下车':v.at===v.goal?'已到达，点下车结算':'目的地 · '+here(lots[v.goal][0]).name+'，下车交单'
-  if(park.textContent!==title){park.textContent=title;park.disabled=v.at<0}
-  if(hint.textContent!==status)hint.textContent=status
-  $('driveSpeed').textContent=Math.round(v.speed*.42)+' km/h'
-  driveMap(p,v,reduce.matches?0:t)
+  const before=v.zone
+  moveCar(v,keys,dt)
+  if(before!==v.zone)map.preview(v.zone)
+  const stop=districts[v.zone].places[v.at]
+  const goal=v.job?here(v.job.to):v.target
+  const preview=v.preview!==v.zone
+  const canPark=!preview&&!!stop&&(!v.job||v.job.to===stop.id)
+  const title=preview?'选择目的地':canPark?stop.name+'下车':'开到 P 位下车'
+  if(park.textContent!==title)park.textContent=title
+  park.disabled=!canPark
+  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已送达 · 下车领工资':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
+  if(hint.textContent!==msg)hint.textContent=msg
+  $('driveSpeed').textContent=Math.round(v.speed*.105)+' km/h'
+  map.draw(p,reduce.matches?0:t)
  })
 }
 function parkVehicle(){
  const v=ride
- if(!v||v.at<0||!$('driveStage'))return
- const [,,,px,py]=lots[v.at]
+ if(!v||v.zone!==v.preview||v.at<0||!$('driveStage')||!zoneOpen(v.zone))return
+ const stop=districts[v.zone].places[v.at]
+ if(v.job&&v.job.to!==stop.id)return
  const a=local()
- a.parking=v.at;a.x=px<300?px+87:px-86;a.y=py
- if(!pass(a.x,a.y)){a.x=px;a.y=py}
- let message='已停靠 · '+here(lots[v.at][0]).name
- if(v.goal===v.at){
-  const wage=work(v.job)
+ a.zone=v.zone;a.parking=v.at;a.x=stop.px<300?stop.px+87:stop.px-86;a.y=stop.py
+ if(!pass(a.x,a.y))a.x=stop.px
+ let message='已停靠 · '+district().name+' · '+stop.name
+ if(v.job){
+  const {job,bonus}=v.job,wage=work(job)
   if(wage){
-   earn(v.reward);log('打工','亲自送达，额外奖金 '+v.reward+' 元。')
-   message='送达！工资和奖金共 ¥'+(wage+v.reward)
-  }else message=jobProblem(v.job)
+   earn(bonus);log('打工','跨区送达'+stop.name+'，额外奖金 '+bonus+' 元。')
+   message='送达！工资和奖金共 ¥'+(wage+bonus)
+  }else message=jobProblem(job)
  }
  ride=null;resetMove();finish(message);camera(true)
+ if(v.walk&&!modal.open&&v.target===stop)locate(v.walk)
 }

@@ -39,6 +39,11 @@ function animate(t){
  const p=$('room').getContext('2d')
  const room=interior(),dark=room==='home'
  p.clearRect(0,0,908,433)
+ p.save();p.globalCompositeOperation='screen'
+ halo(p,505,100,285,room==='rain'?'#72b8ff42':'#ffcc7445')
+ halo(p,539,186,113,'#8affff2c')
+ halo(p,dark?752:708,dark?51:36,22,'#ff6f48a4')
+ p.restore()
  // steam over the noodles, dust, sleeping cat and the flashing tower beacon
  for(let i=0;i<3;i++)for(let j=0;j<7;j++){
   let step=(Math.floor(t/150)+j+i*7)%21
