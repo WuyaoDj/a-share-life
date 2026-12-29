@@ -256,6 +256,10 @@ function nameplate(o,t,tracked){
  const w=Math.ceil(p.measureText(name).width/2)+8
  p.fillStyle='#10142deb';p.fillRect(-w,-13,2*w,23)
  p.fillStyle=color;p.fillText(name,0,4)
+ if(o.id==='wang'){
+  p.fillStyle='#10142deb';p.fillRect(-w-22,-13,23,23)
+  stamp(p,'cup',-w-20,-11,1.25)
+ }
  if(tag||o===hoverTarget){
   p.translate(0,-32+(reduce.matches?0:Math.round(Math.sin(t/250)*3)))
   p.fillStyle='#271934';p.fillRect(-11,-11,22,25);p.fillRect(-4,14,8,4)

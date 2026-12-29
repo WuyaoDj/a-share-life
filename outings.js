@@ -26,7 +26,13 @@ function visitOuting(o){
    (id==='photoShop'?btn('album','查看人生相册'):id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','继续逛街'))
  }
  if(id==='metro')return show(title,'<p>坐地铁回石库门，酒店代驾会把车送回家门口。</p>'+btn('inside','返回石库门 · 免费','primary')+btn('close','再逛逛'))
- if(id==='club')return arena()
+ if(id==='club'){
+  const j=journey()
+  return show(title,line('街坊盲盘战绩',j.wins+' 胜 / '+j.duels+' 局')+
+   line('最高收益',j.best===null?'尚未开局':signed(j.best)+'%')+
+   '<p>“满仓老王？他嫌这里的咖啡太贵，又去石库门喷泉旁边摆擂台了。认准头顶的奖杯。”</p>'+
+   btn('locate:wang',icon('pin')+'去找老王','primary')+btn('close','先逛逛'))
+ }
  if(id==='hotel'){
   const reason=jobProblem(1)
   return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。开车把他送到滨江路，停车下客后结算工资和奖金。</p>'+

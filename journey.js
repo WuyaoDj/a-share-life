@@ -43,7 +43,7 @@ const letters=[
   ['我缺本金，先拿奖金。','一次性收入 888 元','已转账。别问我买哪只，我全套着呢。',()=>earn(888)]]},
  {key:'wang',from:'隔壁老王',ico:'wang',subject:'咱俩比一场？',ready:()=>true,
   text:'总听你说自己会看盘。这样，股票名字和日期全挡住，咱俩同场比 8 轮。赢了我，你下周的饭我包了。',
-  target:1,progress:j=>j.wins,unit:'场胜利',go:'arena',button:'去 K 线擂台',
+  target:1,progress:j=>j.wins,unit:'场胜利',go:'locate:wang',button:'去石库门找老王',
   replies:[['火锅走起！','健康 +15，心情 +30','你小子还真有两下子。',()=>adjust(0,15,30)],
   ['折成米面送上楼吧。','存粮 +14 天','袋子太重了！开门，快！',()=>{s.food+=14}]]},
  {key:'cat',from:'林医生',ico:'kitty',subject:'橘子的秘密',ready:j=>j.cats>=1||days()>=3,

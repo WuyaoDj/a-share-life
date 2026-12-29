@@ -51,7 +51,10 @@ function bindMap(c,zone,choose,v=null){
   for(const tab of tabs)tab.setAttribute('aria-pressed',String(+tab.dataset.zone===i))
   $('mapLocation').textContent=(near?'当前位置 · ':'预览 · ')+d.name
   $('mapInfo').textContent=open?d.intro:i===1?'需小电驴或汽车':'需购买汽车'
-  const point=o=>`<button class="btn" data-point="${o.id}" ${open?'':'disabled'}>${icon(o.icon||'face')}${o.name}</button>`
+  const point=o=>{
+   const rival=o.id==='wang'
+   return `<button class="btn${rival?' rival':''}" data-point="${o.id}" ${open?'':'disabled'}>${icon(rival?'cup':o.icon||'face')}${rival?'老王·擂台':o.name}</button>`
+  }
   list.innerHTML=d.places.map(point).join('')+(v?'':d.people.map(point).join(''))+
    (open?'':btn('estateTab:car',icon('sedan')+'去车行','primary'))
   for(const button of list.querySelectorAll('[data-point]'))button.onclick=()=>onPick(here(button.dataset.point))
@@ -62,7 +65,7 @@ function bindMap(c,zone,choose,v=null){
   const pos=stagePoint(c,e),d=districts[zone]
   const closest=(objects,point,limit)=>objects.filter(o=>distance(point(o),pos)<limit).sort((a,b)=>distance(point(a),pos)-distance(point(b),pos))[0]
   if(!v&&zone===current()&&distance(pos,vehicleStop)<62)return locate('vehicle')
-  const target=(v?closest(d.places,bay,80):closest(d.people,o=>o,54))||
+  const target=(v?closest(d.places,bay,80):closest(d.people,o=>o,54)||d.people.find(o=>o.id==='wang'&&Math.abs(o.x-pos.x)<40&&Math.abs(o.y-60-pos.y)<40))||
    closest(d.places,o=>o,62)||d.places.find(o=>inBuilding(o,pos.x,pos.y)||
     (Math.abs(pos.x-o.x)<134&&Math.abs(pos.y-labelY(o))<42))||
    (v&&closest(d.places,bay,Infinity))
@@ -88,7 +91,10 @@ function bindMap(c,zone,choose,v=null){
    }else marker(p,o,active?sunny:'#fffbdd',15)
   }
   if(!v){
-   for(const o of d.people)marker(p,o,goal===o.id?sunny:'#f6a5e2',goal===o.id?32:19)
+   for(const o of d.people){
+    marker(p,o,goal===o.id?sunny:'#f6a5e2',goal===o.id?32:19)
+    if(o.id==='wang')stamp(p,'cup',o.x-31,o.y-89,4)
+   }
    if(near){
     marker(p,vehicleStop,'#91bbff',29,true)
     p.fillStyle=navy;p.fillText('P',vehicleStop.x,vehicleStop.y+17)

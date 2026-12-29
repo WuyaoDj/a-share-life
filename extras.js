@@ -152,6 +152,6 @@ function duelEnd(){
  `<h3>${stocks[d.id].name} · ${signed((d.my-100000)/1000)}%</h3><small>${dateStr(data[39][0])} — ${dateStr(data.at(-1)[0])}　连续胜利 ${j.streak} 局</small>`+
  (winner&&j.wins===1?'<p>橘子戴上了小王冠！记得去收件箱回复老王。</p>':'')+
  '<div class="rounds"><b>轮次</b><b>行情</b><b>我 / 王</b><b>我的盈亏</b>'+d.log.map((r,i)=>'<span>'+(i+1)+'</span>'+colorNum(r.move*100,'%')+'<span>'+r.weight*100+' / '+r.rival*100+'%</span>'+colorNum(r.my)).join('')+'</div>'+
- btn('fight','再来一局','primary')+btn('close','回家看盘'))
+ btn('fight','再来一局','primary')+btn('visit:wang','再跟老王聊聊')+btn('close','回到街上'))
  if(winner)celebrate()
 }

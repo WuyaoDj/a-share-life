@@ -78,11 +78,13 @@ function visit(id){
   return chat(id,'刚录完今天的复盘。上证 '+signed(quote(0).change)+'%，你猜评论区最多的一句话是什么？“老师，我现在跑还来得及吗？”',[talkBtn('chart','你平时怎么做复盘？'),btn('positions','看看我的持仓'),btn('close','不打扰你录视频啦')])
  }
  if(id==='wang'){
+  const duel=journey().duel,playing=duel&&!duel.done
+  const challenge=btn('arena',icon('cup')+(playing?'继续 K 线擂台 · 第 '+(duel.turn+1)+' 轮':'挑战 K 线擂台'),'primary')
   if(a.stage===7&&journey().duels>a.before){
    a.stage=8;bond('wang',2);updateTown()
-   return chat(id,'行，你这个朋友我认了。紫藤咖啡馆门口有个小林，整个街区的行情工具都是他写的。他这两天遇上点麻烦。',[btn('locate:lin','我去看看小林')])
+   return chat(id,'行，你这个朋友我认了。紫藤咖啡馆门口有个小林，整个街区的行情工具都是他写的。他这两天遇上点麻烦。',[btn('locate:lin','我去看看小林'),challenge])
   }
-  return chat(id,'股友们都叫我“满仓老王”。今天来比一把？藏掉股票名，8 轮定输赢。比完再回来找我。',[btn('arena','好，来一场盲盘对决','primary'),talkBtn('wang','你真的天天满仓？'),btn('close','改天吧')])
+  return chat(id,playing?'别急着溜啊，咱俩上次的盘还没比完。我一直在这儿等你接着比呢！':'股友们都叫我“满仓老王”。今天来比一把？藏掉股票名，8 轮定输赢。比完再回来找我。',[challenge,talkBtn('wang','你真的天天满仓？'),btn('close','改天吧')])
  }
  if(id==='lin'){
   if(a.stage===8)return chat(id,'老王介绍来的？我在给驿站写个派单程序，老算错路。能帮我实地跑一单吗？你把货送到，再来找我。',[talkBtn('dev','我来试试！')])
@@ -99,7 +101,7 @@ function visit(id){
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部',line('上证指数 '+fmt(quote(0).price),colorNum(quote(0).change,'%'))+
   (a.stage===5?row('tipstock',stocks[a.hint.id].name+' · '+fmt(quote(a.hint.id).price)+' 元','约定揭晓日 '+dateStr(calendar[a.hint.end]),'看盘'):'')+
-  btn('inside','打开交易终端')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓')+btn('arena','K 线擂台'))
+  btn('inside','打开交易终端')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓'))
  if(id==='store')return shopView()
  if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
 }
@@ -165,7 +167,7 @@ function story(step){
   return chat('uncle','这一回你得了 '+gift+' 元。'+(a.round===1?'那边长椅旁的老王爱跟人比看盘。去跟他较量一把，告诉他是我派你来的。':'下次再来，兴许我又听到什么了。'),[btn('journal','翻看见闻录'),a.round===1?btn('locate:wang','去挑战老王','primary'):btn('close','回头见')])
  }
  case 'chart':return chat('k','我把每笔成交标在日 K 上。B 是买入，S 是卖出。你回去点股票名称，就能切换股票看记录。',[btn('inside','打开交易终端')])
- case 'wang':return chat('wang','名字得响亮，比赛可得看十日均线。高于均线我就满仓，低一点就半仓，低 3% 以上就空仓。',[btn('arena','那就试试')])
+ case 'wang':return chat('wang','名字得响亮，比赛可得看十日均线。高于均线我就满仓，低一点就半仓，低 3% 以上就空仓。',[btn('arena',icon('cup')+'进入 K 线擂台','primary')])
  case 'dev':bond('lin');remember(9);return visit('lin')
  case 'learn':
   if(s.course)earn(1200);else s.course=true
