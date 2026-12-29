@@ -31,12 +31,14 @@ function tickClock(elapsed){
 }
 
 function updateClock(elapsed){
+ const wasReady=s.reviewReady
  if(!tickClock(elapsed))return drawClock()
  // Expire yesterday's order form before accepting a different closing price.
  if($('quantity'))dismiss()
  render()
  if(s.ended)ending()
  else if(s.event!==null)lifeEvent()
+ else if(!wasReady&&s.reviewReady&&!modal.open)toast('90 天消费回顾已送达，打开人生相册查看。')
  else if(s.pnl&&!modal.open)showPnl()
 }
 

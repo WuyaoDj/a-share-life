@@ -5,16 +5,14 @@ function stopArcade(){
  if(match){cancelAnimationFrame(match.frame);match=null}
 }
 function arcadeMenu(){
- show(icon('bike')+'街机打工',line('精力 '+s.energy+' / 100','今日 '+s.shift+' / 2 班')+
- jobs.map(([name,cost],i)=>row('play:'+i,name+'　精力 -'+cost,i<2?'变道捡金币，避开路障':'把握时机，连续命中目标',jobProblem(i)||'去挑战',!!jobProblem(i))).join('')+
- btn('work','返回快速打工'))
+ show(icon('stick')+'街机打工',jobCards(true)+btn('work',icon('case')+'返回快速打工'))
 }
 function arcadeReady(id){
  const road=id<2
- show(icon(road?'bike':'bolt')+jobs[id][0],`<canvas class="race" id="playfield" width="384" height="214"></canvas>
+ show(icon(jobIcons[id])+jobs[id][0],`<canvas class="race" id="playfield" width="384" height="214"></canvas>
  <p>${road?'点击车道或按 ↑ ↓ / W S 变道，吃金币，避开红色路障。每枚金币 25 元，撞到路障扣 20 元奖金。':'瞄准绿色区域，按空格或点按钮出手。共 5 次机会，命中一次加 50 元，正中黄心再加 25 元。'}</p>
  <small>开工就结算基础工资，退出也不会丢失。完美通关可解锁橘子的骑手头盔。</small>
- ${btn('launch:'+id,'开工 · 精力 -'+jobs[id][1],'primary')+btn('arcade','换个工作')}`)
+ ${btn('launch:'+id,'开工 · 精力 -'+energyCost(id),'primary')+btn('arcade','换个工作')}`)
  paintArcade({id,time:0,track:1,items:[{x:190,lane:1},{x:190,lane:0,bad:true},{x:310,lane:2}],effects:[],center:.6})
 }
 function launchArcade(id){
@@ -22,7 +20,7 @@ function launchArcade(id){
  const salary=work(id);check();render()
  if(s.ended)return ending()
  const road=id<2
- show(jobs[id][0]+' · 加班挑战',`<div class="line"><b id="rscore" class="gold"></b><b id="remaining"></b></div><canvas id="playfield" class="race" width="384" height="214"></canvas>
+ show(icon(jobIcons[id])+jobs[id][0]+' · 加班挑战',`<div class="line"><b id="rscore" class="gold"></b><b id="remaining"></b></div><canvas id="playfield" class="race" width="384" height="214"></canvas>
  <div class="inline">${road?btn('lane:-1','↑ 上移','primary')+btn('lane:1','↓ 下移','primary'):btn('lane:0',['','','扫码！','放砖！','提交！'][id],'primary')}</div>
  <div class="inline">${btn('pause','暂停')+btn('cashout','提前收工')}</div>`,false,true)
  const g=match={id,road,salary,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}

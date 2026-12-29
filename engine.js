@@ -35,12 +35,21 @@ function simulatedRows(code,start){
 }
 const historyByCode=new Map(HISTORY.map(([code,,rows])=>[code,rows]))
 const stocks=[{code:'000001',name:'上证指数',rows:HISTORY[0][2]}]
+// Old saves used a deterministic simulated series for IDs 21–50. Keep it for
+// the entire life, including any open trades and pending story challenges.
 for(const [ticker,realName,name,start] of STOCK_CATALOG){
- const history=historyByCode.get(ticker)
- stocks.push({code:ticker.slice(2),realName,name,simulated:!history,rows:history??simulatedRows(ticker,start)})
+ const history=historyByCode.get(ticker),id=stocks.length
+ let legacy
+ stocks.push({code:ticker.slice(2),realName,name,
+  get simulated(){return !s.historicalQuotes&&id>=21&&id<=50},
+  get rows(){
+   if(!this.simulated)return history
+   return legacy??=simulatedRows(ticker,start)
+  }
+ })
 }
-const homes=[['出租屋',0,0],['郊区小居',180000,1],['江景公寓',560000,2],['外滩豪宅',1800000,4]]
-const cars=[['共享单车',0,0],['二手轿车',32000,90],['新能源车',128000,180],['豪华轿跑',420000,250]]
+const homes=[['出租屋',0,0],['郊区一居室',180000,1],['市区两居室',580000,2],['黄浦江景房',1680000,4],['陆家嘴大平层',5800000,6],['独栋别墅',16880000,8]]
+const cars=[['共享单车',0,0],['二手桑塔纳',32000,90],['国产新能源',128000,180],['宝马五系',428000,250],['小电驴',2800,0],['保时捷 911',1580000,390],['劳斯莱斯',6600000,620]]
 const jobs=[
  ['送外卖',32,148,205,-2,'骑上小电驴，和倒计时赛跑。'],
  ['跑滴滴',36,240,320,-3,'穿过晚高峰，挣点油钱。'],
@@ -77,7 +86,7 @@ function randomStart(){
 }
 function newLife(start=20150612,fund=100000,age=26){
  const day=calendar.findIndex(d=>d>=start)
- return {version:1,start:day,day,fund,startAge:age,cash:fund,health:100,energy:85,mood:80,stock:1,book:{},pnl:0,profit:0,high:fund,house:0,car:0,food:0,worked:0,income:0,expenses:0,trades:0,rest:false,cat:false,shift:0,course:false,ended:'',event:null,medals:[],seed:17371,seen:[],curve:[],
+ return {version:1,basis:{house:0,car:0},historicalQuotes:true,start:day,day,fund,startAge:age,cash:fund,health:100,energy:85,mood:80,stock:1,book:{},pnl:0,profit:0,high:fund,house:0,car:0,food:0,worked:0,income:0,expenses:0,trades:0,rest:false,cat:false,shift:0,course:false,ended:'',event:null,medals:[],seed:17371,seen:[],curve:[],
  speech:'这次，我只赚一个涨停就走！',log:[[calendar[day],'生活','搬进上海的出租屋，新的生活开始了。'],[calendar[day],'账户','初始资金 '+fmt(fund,0)+' 元已到账。'],[calendar[day],'市场','开户成功，今天起我也是个股民了！']]}
 }
 let s=newLife()
@@ -96,16 +105,22 @@ function bonus(row){
  return [part('派'),part('转')+part('送')]
 }
 function quote(id=s.stock,d=date()){
- const a=stocks[id].rows
+ return quoteRows(stocks[id].rows,d)
+}
+function previousClose(r,p){
+ if(!p)return (r?.[2]||0)/100
+ const [div,split]=bonus(r)
+ return round2((p[2]/100-div)/(1+split))
+}
+function quoteRows(a,d){
  let lo=0,hi=a.length
  while(lo<hi){let m=(lo+hi)>>1;if(a[m][0]<=d)lo=m+1;else hi=m}
- const r=a[lo-1],p=a[lo-2],price=(r?.[2]||0)/100,[div,split]=bonus(r)
- let last=p?round2((p[2]/100-div)/(1+split)):price
+ const r=a[lo-1],p=a[lo-2],price=(r?.[2]||0)/100,last=previousClose(r,p)
  return {price,change:last?(price-last)/last*100:0,open:r?.[0]===d,end:lo,r}
 }
 const position=(id=s.stock)=>s.book[id]||{qty:0,locked:0,cost:0}
 const marketValue=()=>round2(Object.keys(s.book).reduce((sum,id)=>sum+quote(id).price*s.book[id].qty,0))
-const property=()=>homes[s.house][1]+cars[s.car][1]
+const property=()=>basis('house')+basis('car')
 const worth=()=>round2(s.cash+marketValue()+property())
 const available=()=>position().qty-position().locked
 const fee=(amount,sell)=>round2(Math.max(5,amount*.0003)+(sell?amount*.0005:0))
@@ -144,17 +159,17 @@ function adjust(energy=0,health=0,mood=0){
 function spend(n){s.cash=round2(s.cash-n);s.expenses=round2(s.expenses+n)}
 function earn(n){s.cash=round2(s.cash+n);s.income+=n}
 function jobProblem(id){
- if(id===1&&!s.car)return '需要一辆车'
+ if(id===1&&!canRide())return '需要一辆汽车'
  if(id===4&&!s.course)return '需先上编程课'
  if(s.shift>=2)return '今天已做两份工'
- if(jobs[id][1]>s.energy)return '精力不足'
+ if(energyCost(id)>s.energy)return '精力不足'
  return ''
 }
 function work(id,quiet=false){
  if(jobProblem(id))return 0
  const [title,cost,low,high,mood]=jobs[id]
  const wage=Math.round(low+rnd()*(high-low))+wageExtra(id)
- adjust(-cost,id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
+ adjust(-energyCost(id),id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
  if(!quiet){log('打工',title+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！'][id])}
  return wage
 }
@@ -167,16 +182,21 @@ function shop(id){
  log('生活',name+'，花费 '+cost+' 元。');say(['又是熟悉的味道。','吃饱才有力气看盘。','家里有粮，心里不慌。','快乐比涨停更难得！','身体才是本钱。','从今天开始接单！'][id])
 }
 function changeAsset(type,id){
- const items=type==='car'?cars:homes,old=s[type],refund=items[old][1]*.85,pay=items[id][1]-refund
+ if(!['house','car'].includes(type)||!Number.isInteger(id))return '无效的换购'
+ const items=type==='car'?cars:homes,old=s[type],original=basis(type)
+ if(!items[id]||old===id)return '无法换购'
+ const refund=round2(original*.85),pay=round2(items[id][1]-refund)
  if(pay>0&&pay>s.cash)return '可用现金不足'
- s.cash=round2(s.cash-pay);s.expenses+=items[old][1]-refund;s[type]=id
+ s.cash=round2(s.cash-pay);s.expenses=round2(s.expenses+original-refund);s[type]=id;s.basis[type]=items[id][1]
  adjust(0,0,id?20:-6)
  log('生活',(id?'换成':'回到')+items[id][0]+'，现金 '+signed(-pay,0)+' 元。')
- say(id?(type==='car'?'以后可以跑滴滴了！':'终于有自己的家了！'):'轻装上阵，再战江湖。')
+ purchaseNote(type,id,pay,old)
+ say(id?(type==='car'?id===4?'以后送餐更快了！':'以后可以跑滴滴了！':'终于有自己的家了！'):'轻装上阵，再战江湖。')
 }
 function rest(){
  if(s.rest)return '今天已休息过了'
- adjust(45,4,10);s.rest=true;log('生活','睡了个午觉，精力 +45，健康 +4，心情 +10。');say('睡醒一看，还在震荡。')
+ const gain=placed(3)?60:45
+ adjust(gain,4,10);s.rest=true;log('生活','睡了个午觉，精力 +'+gain+'，健康 +4，心情 +10。');say('睡醒一看，还在震荡。')
 }
 function resolveEvent(i){
  const [label,delta,mood,health]=choices[s.event][i+2]
@@ -213,15 +233,16 @@ function check(){
  }
  if(!s.health)s.ended='健康告急，你决定放下行情软件，回老家养身体。'
  if(worth()<-20000)s.ended='债务超过两万元，你告别股市，回乡重新起步。'
+ milestones()
 }
 // Batch simulations count sessions. The live clock settles one calendar day per tick.
 function advance(count=1,auto=false,singleDay=false){
  let i=0,cost=0,gain=0,pnl=0
  while(i<count&&!s.ended&&s.event===null){
-  if(s.day>=calendar.length-1){s.ended='历史行情已走到 2025 年末。今天，你决定合上电脑，看看这些年留下了什么。';break}
+  if(s.day>=calendar.length-1){s.ended='历史行情已走到 2025 年末。今天，你决定合上电脑，看看这些年留下了什么。';milestones();break}
   if(auto){
-    const id=s.car?1:s.course?4:0
-    if((s.energy<jobs[id][1]||s.mood<45||s.health<65)&&!s.rest){s.rest=true;adjust(45,4,10)}
+    const id=canRide()?1:s.course?4:0
+    if((s.energy<energyCost(id)||s.mood<45||s.health<65)&&!s.rest){s.rest=true;adjust(45,4,10)}
     gain+=work(id,true)
   }
   const old=marketValue(),lastAge=age()
@@ -236,6 +257,8 @@ function advance(count=1,auto=false,singleDay=false){
   let distribution=0
   if(session)for(const id in s.book){
     const pos=s.book[id],q=quote(id)
+    if(q.open&&q.change>=((stocks[id].code.startsWith('30')&&date()>=20200824)?19.9:9.9)&&q.r[2]===q.r[3])
+     memory('第一次抓住涨停板',stocks[id].name+' 收盘 '+signed(q.change)+'%。','limit')
     pos.locked=0
     if(q.open&&q.r[6]){
       const [div,split]=bonus(q.r),amount=round2(pos.qty*div)
@@ -245,7 +268,7 @@ function advance(count=1,auto=false,singleDay=false){
   }
   s.cash=round2(s.cash+distribution)
   s.pnl=round2(marketValue()-old+distribution);pnl+=s.pnl;s.profit=round2(s.profit+s.pnl)
-  const charge=(s.food?0:32)+(s.house?0:55)+[0,15,20,55][s.car]
+  const charge=(s.food?0:32)+(s.house?0:55)+upkeep[s.car]
   if(s.food)s.food--
   cost+=charge;spend(charge)
   const shock=old?Math.max(-9,Math.min(7,Math.round(100*s.pnl/old))):0
@@ -253,6 +276,7 @@ function advance(count=1,auto=false,singleDay=false){
   s.rest=false;s.cat=false;s.shift=0
   if(age()>lastAge){log('生活','今天满 '+age()+' 岁了，橘子陪你过生日。');adjust(0,0,10)}
   if(typeof refreshRumor==='function')refreshRumor()
+  settleSlips()
   if(session)encounter(auto,old)
   check()
   if(singleDay)break
@@ -263,7 +287,7 @@ function advance(count=1,auto=false,singleDay=false){
   if(i)log('市场','上证指数收于 '+fmt(q.price)+' 点，'+signed(q.change)+'%。')
   if(pnl)log('账户',(i>1?'这段时间':'今日')+'交易盈亏 '+signed(round2(pnl))+' 元。')
   const comments=['要不，先去送两单？','大盘在动，我心也在动。','听说楼下老王又赚了。','橘子，你觉得明天涨吗？','不急，机会总会有。']
-  say(s.cash<0?'余额告急，得去挣钱了！':pnl<0?['我不看，它就没跌。','钱包瘦了，信仰还在。','今天又得加个夜班了。'][days()%3]:pnl>0?'今晚泡面加两根肠！':comments[days()%comments.length])
+  say(placed(7)&&Object.keys(s.book).length&&Object.keys(s.book).every(id=>quote(id).change<=-9.9)&&session?'六块屏幕，全绿了。':s.cash<0?'余额告急，得去挣钱了！':pnl<0?['我不看，它就没跌。','钱包瘦了，信仰还在。','今天又得加个夜班了。'][days()%3]:pnl>0?'今晚泡面加两根肠！':comments[days()%comments.length])
  }
  return i
 }

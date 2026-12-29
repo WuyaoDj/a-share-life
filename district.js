@@ -18,7 +18,7 @@ const people=[
  ['lin','小林','独立程序员',1110,967,'#2c8179','#345069']
 ].map(([id,name,role,x,y,color,hair],i)=>({id,name,role,x,y,base:x,color,hair,i}))
 const stops=[...people,...places]
-const here=id=>stops.find(n=>n.id===id)
+const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
 const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let oldLife=null,hoverTarget=null,previousGoal='',stick=null
@@ -110,6 +110,7 @@ function locate(id){
  const target=here(id)
  if(!target)return
  let x=target.x,y=target.y
+ if(target.id==='vehicle')x+=x<300?80:-80
  if(target.role)x+=local().x<x?-70:70
  moveTo(x,y,target)
 }
@@ -139,14 +140,15 @@ function move(dt){
   destination=null;walking=false
   if(distance(a,target)<110)visit(target.id)
  }
- nearest=stops.filter(o=>distance(o,a)<(o.role?94:78)).sort((u,v)=>distance(a,u)-distance(a,v))[0]
+ nearest=[vehicleStop,...stops].filter(o=>distance(o,a)<(o.id==='vehicle'?103:o.role?94:78)).sort((u,v)=>distance(a,u)-distance(a,v))[0]
  const e=$('interact')
  e.hidden=!nearest||!!route.length
- if(nearest&&e.dataset.near!==nearest.id){
-  e.dataset.near=nearest.id;e.textContent='E　'+(nearest.role?'找'+nearest.name+'聊天':nearest.name)
+ if(nearest&&e.dataset.near!==nearest.id+nearest.name){
+  e.dataset.near=nearest.id+nearest.name;e.textContent='E　'+(nearest.id==='vehicle'?'上车 · '+nearest.name:nearest.role?'找'+nearest.name+'聊天':nearest.name)
  }
 }
 function hitObject(x,y){
+ if(Math.abs(x-vehicleStop.x)<64&&y>vehicleStop.y-90&&y<vehicleStop.y+8)return vehicleStop
  return people.find(o=>Math.abs(o.x-x)<44&&y>o.y-128&&y<o.y+10)||places.find(o=>(x>=o.x1&&x<=o.x2&&y>o.y1&&y<=o.y2)||Math.hypot(x-o.x,y-o.y)<40)
 }
 function pointer(e){
@@ -211,8 +213,8 @@ function stamp(p,name,x,y,z=1,colors={}){
  }))
 }
 function drawPerson(p,o,t){
- const a=local(),hero=o===a,walk=hero?walking:o.walk
- const step=walk?Math.round(Math.sin((hero?stepTime:t*.001)*18)*3):0
+ const a=local(),hero=o===a||o.hero,walk=o===a?walking:o.walk
+ const step=walk?Math.round(Math.sin((o===a?stepTime:t*.001)*18)*3):0
  const x=Math.round(o.x),y=Math.round(o.y),back=o.dir===2
  const dir=o.dir===-1?-1:1,coat=o.color||'#1584bb',hair=o.hair||'#27213d'
  const skin=o.id==='uncle'?'#f4bc87':'#ffd099',girl=o.id==='k',dark='#221930'
@@ -239,7 +241,7 @@ function drawPerson(p,o,t){
  if(hero&&back){rect(-5,-15,10,8,dark);rect(-4,-14,8,6,'#c58846');rect(-2,-12,4,1,'#ffde88')}
  if(girl){rect(-8,-21,16,10,dark);rect(-7,-20,14,9,hair)}
  if(hero&&!back){
-  stamp(p,'face',-10,-27,1)
+  stamp(p,'face',-10,-27,1,o.older?{b:'#777489',d:'#c5c4ce'}:{})
  }else{
   rect(-7,-26,14,2,dark);rect(-9,-24,18,10,dark)
   rect(-8,-15,16,2,dark);rect(-5,-14,10,2,dark)
@@ -358,6 +360,7 @@ function townLoop(t){
    p.fillStyle=active?'#ffcd37':'#fffae0'
    p.strokeStyle='#372039';p.lineWidth=3;p.beginPath();p.moveTo(x-12,y-19);p.lineTo(x+12,y-19);p.lineTo(x,y-5);p.closePath();p.fill();p.stroke()
   }
+  parkedCar(p,t)
   const group=[...people,a].sort((x,y)=>x.y-y.y)
   group.forEach(o=>drawPerson(p,o,t))
   group.forEach(o=>nameplate(o,t,goal))

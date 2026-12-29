@@ -407,4 +407,293 @@ kyyyyyyyyyyyyk
 ..kooooooook..
 ...kkkkkkkk...`.replace(' ','')
 })
+
+
+// Menu illustrations use the same palette and pixel grid as the street HUD.
+Object.assign(sprites,{
+ case:`
+......kkkkkk......
+.....kaaaaask.....
+.....kakkkksk.....
+.kkkkkkkkkkkkkkkk.
+ksssssssssssssssak
+ksooooooooooooooak
+koooooooooooooooak
+kaoooooooooooooaak
+kaaaakkkkkkkkaaaak
+kakkkyywwyyykkaaak
+kksskyyyyyyyksskkk
+ksaaakkkkkkkaaaaak
+ksaaaaaaaaaaaaaaak
+kaaaaaaaaaaaaaaaak
+.kkkkkkkkkkkkkkkk.`,
+ taxi:`
+.......kkkk.......
+......kwwyyk......
+....kkkkkkkkkk....
+...kyyyyyyyyyyk...
+...ktwtckttwtck...
+..ktwwtckttwttck..
+..kwttccktttccck..
+.kkkkkkkkkkkkkkkk.
+kyyyyyyyyyyyyyyyyk
+kywkykykykykykyoyk
+kysyyyyyyyyyyyyoyk
+kwwwoookkkkooowwwk
+ksssoookyykooosssk
+.kkkkkkkkkkkkkkkk.
+..kbbbk....kbbbk..
+..kkkkk....kkkkk..`,
+ store:`
+..kkkkkkkkkkkkkk..
+.kwwwwwwwwwwwwwwk.
+.krrrrwwwwrrrrwwk.
+.kkkkkkkkkkkkkkkk.
+.krriwwwrrwwwrrrk.
+krrrwwwrrrrwwwrrrk
+khhhlll hhhhlllhhhk
+.kkk.kk.kkk.kk.kk.
+.kswwwwwwwwwwwslk.
+.kskkkkkkkwwkkklk.
+.ksktwttckwwktklk.
+.kskwtttckwwkcklk.
+.kskyrrggkwwkyklk.
+.kskkkkkkkwwkcklk.
+.kooooooookkkkook.
+.kkkkkkkkkkkkkkkk.`.replace(' ',''),
+ bricks:`
+......kkkkkkk.....
+....kkyyykyyyk....
+...kyywwykyyyok...
+..kyywwyykyyyook..
+..kyyyyyykyyyook..
+.koyyyyyyyyyyooak.
+kyyyyyyyyyyyyyyyyk
+.kkkkkkkkkkkkkkkk.
+...kssssikssssik..
+...kirrrhk irrrhk..
+...khhhhhkhhhhhk..
+.kkkkkkkkkkkkkkkk.
+.kssssikssssikssk.
+.kirrrhkirrrhkir k.
+.khhhhhkhhhhhkhhk.
+.kkkkkkkkkkkkkkkk.`.replaceAll(' ',''),
+ laptop:`
+..kkkkkkkkkkkkkk..
+.kllllllllllllllk.
+.klkkkkkkkkkkkkdk.
+.klkbbbbbbbbbbkdk.
+.klkbggbbbbbbbkdk.
+.klkbbggbbbbbbkdk.
+.klkbbbggbbbbbkdk.
+.klkbbggbbbbbbkdk.
+.klkbggbbwwwwbkdk.
+.klkbbbbbbbbbbkdk.
+.klkkkkkkkkkkkkdk.
+.kkkkkkkkkkkkkkkk.
+klwlwlwlwlwlwlwllk
+kllllllwwwwllllldk
+.kddddddddddddddk.
+..kkkkkkkkkkkkkk..`,
+ stick:`
+....kkkk........
+...krwrrk.......
+...krrrhk.......
+...khhhhk.......
+....kkkk........
+.....klk..kkk...
+.....klk.kyyyk..
+..kkkklkkkkkkk..
+.ktttkkkttttttk.
+ktwwwwwwwwwwwwtk
+kcccccccccccccdk
+klkrrkllkyyklllk
+kdkhhkddkooddddk
+.kkkkkkkkkkkkkk.`,
+ ramen:`
+....w...w.......kk..
+...l...w.....kkaaak.
+....w...l.kkkyykkk..
+......kkkaayykkkaak.
+......kykyykykakkk..
+...kkkkysykyykk.....
+.kkggyykyykyswwkkk..
+kwoeeyyyyyywwyywwok.
+kwoyysyysyywyyoywok.
+.kyoyyoyyoowwwwwyk..
+.kwwwwwwwwwwwwwwwk..
+.krrwrwrwrwrwrwrrk..
+..khrrrrrrrrrrrhk...
+...khhrrrrrrrhhk....
+....kkhhhhhhhkk.....
+......kwwwwwk.......
+......kkkkkkk.......`,
+ bento:`
+.....w.......w....
+....l...w...l.....
+.....w...l...w....
+..kkkkkkkkkkkkkk..
+.kwwwwwwwwwwwwwlk.
+.kwggewwwwrrssrlk.
+.kweggwloooyywhlk.
+.kwwwwoyyyyoawllk.
+.kwlloyysaaoyollk.
+.kwwwyoaoyyoyowwk.
+.kwwwooyyyoaawllk.
+.kwwwwaaaaawwwwlk.
+.klwwwwwwwwwwlllk.
+.krrrrrrrrrrrrrhk.
+.khhhhhhhhhhhhhhk.
+..kkkkkkkkkkkkkk..`,
+ supplies:`
+.............kkk..
+....kkk.....kggek.
+...kywyk..kkkegk..
+..kyyyok.kgggek...
+..kyoyok..kgek.kk.
+.kyoookkkk.kk.krrk
+.kyooktwwtkkkkrwhk
+.kkkkkttttktwkkkkk
+kssssssssssssssss k
+ksooooooooooooooak
+ksookkkkkkkkooooak
+ksookwggggwkooooak
+ksookwweegwkooooak
+ksookwggwwwkooooak
+ksookkkkkkkkooooak
+ksooooooooooooooak
+kaaaaaaaaaaaaaaaak
+.kkkkkkkkkkkkkkkk.`.replace(' ',''),
+ hotpot:`
+....w....w...w......
+...l....w.....l.....
+....w....l...w......
+......kkkkkk........
+...kkkkooyykkkkk....
+..krirkwsyykregrk...
+.kirwokaaookggrrik..
+kkoriykkkkkkyoyrrkk.
+kdyrrwyyoooggrrroldk
+kkwwwwwwwwwwwwwwlkk.
+.kddlllllllllllddk..
+..kckttttttttkcck...
+...kccccccccccck....
+....kkdddddddkk.....
+....krkrooyrkrrk....
+....kkkkkkkkkkkk....`,
+ medical:`
+......kkkkkk......
+.....ktttttck.....
+.....ktkkkkck.....
+.kkkkkkkkkkkkkkkk.
+ktwwwwwwwwwwwwwtck
+ktwwwwwwwwwwwwltck
+ktwwwwwrrrwwwwltck
+kwwwwwwrrrwwwwwlck
+kwwwwrrrrrrrwwwlck
+ktwwwrrrrrrrwwllck
+ktwwwrrrrrrrwwllck
+ktwwwwwrrrwwwwllck
+ktwwwwwrrrwwwwllck
+ktllllllllllllllck
+kcccccccccccccccdk
+.kkkkkkkkkkkkkkkk.`,
+ codebook:`
+...kkkkkkkkkkkkk..
+..kttttttttttttck.
+.kwekkkkkkkkkkkck.
+.kwekggeeeeeeeegk.
+.kwekggeeeeeeeegk.
+.kwekewegeeweeeek.
+.kwekweeeeeeweeek.
+.kwekwweeweewweek.
+.kwekweeeeeeweeek.
+.kwekewegeeweeeek.
+.kwekgggeeeeeeeek.
+.kwekkkkkkkkkkkkk.
+.kwwwwwwwwwwwwllk.
+.klllllllllkrrklk.
+..kkkkkkkkkkr rkkk.
+...........krhk...
+...........k..k...`.replace(' ',''),
+ lock:`
+...kkkkk...
+..klwwwlk..
+..kwkkkwk..
+..kwk.kwk..
+.kkkkkkkkk.
+klllllllllk
+klwwwkwwwlk
+klwwkkkwwlk
+klwwwkwwwlk
+kdddddddddk
+.kkkkkkkkk.`
+})
+Object.assign(sprites,{
+ cycle:`
+............kkkk...
+...........kttttk..
+...........ktkkk...
+....kkkk...ktk.....
+....kddk...ktk.....
+.....kkkkkkktkk....
+..kkkktgggktkkk....
+.kwwktktgktkkwwk...
+kwkkwktktktkwkkwk..
+kwkkkttttkkkttkwk..
+kwkkwkklkkkkwkkwk..
+.kwwkkklkk..kwwk...
+..kk..kkk....kk....`,
+ sedan:`
+....kkkkkkkkkk....
+...krtttkrtttrk...
+..krtwwtkrwtttrk..
+..krtttckrttccrk..
+.kkkkkkkkkkkkkkkk.
+kriirrrrrrrrrrrrhk
+krrrkkkrrrrkkkrrhk
+kwykdddkrrkdddkywk
+khhkdwdkhhkdwdkhhk
+.kkkdd dkkkkdddkkk.
+....kkk....kkk....`.replace(' ',''),
+ block:`
+...kkkkkkkkkk...
+..kwwwwwwwwwlk..
+..klddddddddlk..
+..klkkkkkkkklk..
+..klkttkkytklk..
+..klkcckkocklk..
+..klkkkkkkkklk..
+..klssssssssl k..
+..klkkkkkkkklk..
+..klkytkkttklk..
+..klkockkccklk..
+..klkkkkkkkklk..
+..klwwkkkkwwlk..
+..klwwkcckwwlk..
+.kggllkcckllggk.
+.kkkkkkkkkkkkkk.`.replace(' ',''),
+ tower:`
+.......kk.......
+.......ktk......
+.....kkttkk.....
+....kttwwwck....
+....ktlccclk....
+..kkktttttckkk..
+.ktwktwkwtckwtk.
+.ktcktckctckctk.
+.ktwktwkwtckwtk.
+.ktcktckctckctk.
+.ktwktwkwtckwtk.
+.ktcktckctckctk.
+.ktwktwkwtckwtk.
+.ktckkkkkkkkctk.
+.ktttkyyyyktttk.
+.kccckyccykccck.
+.kkkkkkkkkkkkkk.`
+})
+sprites.electric=sprites.sedan.replaceAll('r','g').replaceAll('h','e')
+sprites.luxury=sprites.sedan.replaceAll('r','y').replaceAll('h','o')
+sprites.villa=sprites.house.replaceAll('r','t').replaceAll('h','c').replaceAll('s','y')
+
 document.querySelectorAll('i[data-i]').forEach(el=>el.innerHTML=pixel(el.dataset.i))

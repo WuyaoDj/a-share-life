@@ -17,7 +17,7 @@ function interior(){
 }
 const roadsExtra=()=>journey().mail.route?.pick===0?45:0
 function wageExtra(id){
- return Math.min(80,Math.floor(s.worked/10)*5)+(id===1?cars[s.car][2]:0)+(id<2?roadsExtra():0)
+ return Math.min(80,Math.floor(s.worked/10)*5)+(id===1?cars[s.car][2]:id===0&&s.car===4?60:0)+(id<2?roadsExtra():0)
 }
 function trackOrder(id,sell,qty,price){
  const history=journey().records
@@ -92,7 +92,7 @@ function reply(key,id){
 function pet(){
  if(s.cat)return false
  const j=journey(),pick=j.mail.cat?.pick
- j.cats++;s.cat=true;adjust(pick===1?8:0,pick===0?2:0,5)
+ j.cats++;s.cat=true;adjust(pick===1?8:0,pick===0?2:0,placed(1)?10:5)
  const msg='橘子打起呼噜，心情 +5'+(pick===0?'，健康 +2':pick===1?'，精力 +8':'')
  log('生活',msg)
  return msg

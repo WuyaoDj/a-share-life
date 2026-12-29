@@ -22,7 +22,7 @@ function guide(){
  const nav=o=>btn('locate:'+o.id,(o.id===target?'◆ ':'')+o.name,'btn '+(o.id===target?'gold':''))
  show(icon('pin')+'沪上街区',`<div class="miniMap"><img src="${block.src}" alt="沪上街区全图"><b style="left:${a.x/15.36}%;top:${a.y/10.24}%"></b></div>
  ${row('goal',title,what,'前往 ›')}
- <small>点击名字自动寻路，方向键可中断。</small><div class="gridnav">${people.map(nav).join('')}${places.map(nav).join('')}${btn('journal','见闻录')}</div>`)
+ <small>点击名字自动寻路，方向键可中断。</small><div class="gridnav">${people.map(nav).join('')}${places.map(nav).join('')}${btn('journal','见闻录')+btn('garage','找我的车')}</div>`)
 }
 function journal(){
  const a=local()
@@ -37,7 +37,10 @@ function chat(id,text,options){
  p.fillStyle='#425275';p.fillRect(0,0,92,92);p.translate(-16,-14);p.scale(1.36,1.36)
  drawPerson(p,{...o,x:46,y:100,dir:0,walk:false},260)
  const node=content.querySelector('.conversation p')
- node.textContent=text
+ const rideLine=s.car===4?'新电驴不错，今天又跑了几单？':s.car===5?'保时捷都开上了，最近抓了几个涨停？':s.car===6?'车停贵宾位，来喝杯好茶。':s.car?'新车蛮精神的，路上慢点开。':''
+ const comment=id==='uncle'&&rideLine&&a.seenCar!==s.car
+ if(comment){a.seenCar=s.car;save()}
+ node.textContent=(comment?rideLine+' ':'')+text
  if(!reduce.matches)node.animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:180})
 }
 const talkBtn=(step,label)=>btn('story:'+step,label)
@@ -49,6 +52,7 @@ function updateTown(){
 }
 function visit(id){
  resetMove()
+ if(id==='vehicle')return drive()
  const a=local(),o=here(id)
  if(o.role)a.dir=a.x<o.x?1:-1
  if(a.parcel?.to===id){
@@ -73,7 +77,7 @@ function visit(id){
  }
  if(id==='noodle'){
   if(a.stage===1)return show('上海面馆 · 取餐','<p>老板娘从后厨探出头来。“爷叔的面？说好少放葱，他倒好，回回来讨一把葱花。给，带上。”</p>'+talkBtn('take','接过热腾腾的葱油拌面'))
-  return show('上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+row('meal:0','招牌葱油拌面','精力 +30，心情 +5','¥18',s.cash<18)+row('meal:1','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5','¥58',s.cash<58))
+  return show(icon('ramen')+'上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5','¥18',s.cash<18)+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5','¥58',s.cash<58))
  }
  if(id==='k'){
   if(a.stage===4)return story('verify')
@@ -101,7 +105,7 @@ function visit(id){
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部',line('上证指数 '+fmt(quote(0).price),colorNum(quote(0).change,'%'))+
   (a.stage===5?row('tipstock',stocks[a.hint.id].name+' · '+fmt(quote(a.hint.id).price)+' 元','约定揭晓日 '+dateStr(calendar[a.hint.end]),'看盘'):'')+
-  btn('inside','打开交易终端')+btn('stocks','行情列表')+btn('positions','我的持仓')+btn('arena','K 线擂台'))
+  btn('inside','打开交易终端')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓')+btn('arena','K 线擂台'))
  if(id==='store')return shopView()
  if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
 }

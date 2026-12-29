@@ -118,10 +118,10 @@ function drawJob(t){
 let period=0
 const colorUp='#ff626f',colorDown='#41dbab'
 function barsFor(id,period){
- const q=quote(id),rows=stocks[id].rows.slice(0,q.end)
- if(!period)return rows.slice(-70)
+ const {rows}=chartItem(id),q=quoteRows(rows,calendar[s.day])
+ if(!period)return rows.slice(Math.max(0,q.end-70),q.end)
  let last,items=[]
- for(const r of rows.slice(period===1?-410:-1580)){
+ for(const r of rows.slice(Math.max(0,q.end-(period===1?410:1580)),q.end)){
   let key=period===1?Math.floor((Date.parse(dateStr(r[0]).replaceAll('.','-'))/86400000+3)/7):Math.floor(r[0]/100)
   if(key!==last){last=key;items.push(r.slice(0,6));continue}
   const x=items[items.length-1];x[0]=r[0];x[2]=r[2];x[3]=Math.max(r[3],x[3]);x[4]=Math.min(r[4],x[4]);x[5]+=r[5]
@@ -155,9 +155,10 @@ function chart(id=s.stock,big=false){
    line(0,py,right,py,'#354260')
    if(Math.abs(py-cy)>16)label((value/100).toFixed(2),right+7,py+4)
   }
-  for(let i=0;i<5;i++){
-   const idx=Math.round((bars.length-1)*i/4),d=dateStr(bars[idx][0])
-   p.textAlign=i===0?'left':i===4?'right':'center'
+  const ticks=Math.min(bars.length,right<340?3:5)
+  for(let i=0;i<ticks;i++){
+   const idx=Math.round((bars.length-1)*i/Math.max(1,ticks-1)),d=dateStr(bars[idx][0])
+   p.textAlign=ticks===1?'center':i===0?'left':i===ticks-1?'right':'center'
    label(period===2?d.slice(2,7):d.slice(5),x(idx),h-2)
    line(x(idx),6,x(idx),h-20,'#303b58')
   }
@@ -176,11 +177,11 @@ function chart(id=s.stock,big=false){
    p.stroke()
   }
   p.restore()
-  const col=quote(id).change>=0?colorUp:colorDown
+  const col=quoteRows(chartItem(id).rows,calendar[s.day]).change>=0?colorUp:colorDown
   p.setLineDash([4,4]);line(0,cy,right,cy,col+'aa');p.setLineDash([])
   p.fillStyle=col;p.fillRect(right,cy-9,w-right,18);p.textAlign='center'
   label((close/100).toFixed(2),(right+w)/2,cy+4,'#14192d')
-  if(id&&!period){
+  if(id>0&&!period){
    p.font='bold 11px Menlo,monospace'
    const marked=new Set()
    for(const r of journey().records.slice().reverse()){

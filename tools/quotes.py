@@ -1,12 +1,16 @@
 """Rebuild the offline historical data snapshot with Python 3 and curl."""
-import json,subprocess,time,pathlib,concurrent.futures,datetime
+import sys,json,subprocess,time,pathlib,concurrent.futures
 folder=pathlib.Path(__file__).resolve().parents[1]
 catalog=(folder/'assets'/'stocks.js').read_text().split('const STOCK_CATALOG=',1)[1]
 entries=json.loads(catalog.strip().rstrip(';'))
 stocks={'sh000001':'上证指数', **{entry[0]:entry[1] for entry in entries}}
-assert len(stocks)==51
+assert len(stocks)==1+len(entries)
 listing={'sh601600':2007,'sh601318':2007,'sh601888':2009,'sz002594':2011,'sh601857':2007,'sz002415':2010,'sz002475':2010,'sz300750':2018,'sh601012':2012,'sz300059':2010}
-listing.update({entry[0]:entry[3]//10000 for entry in entries if len(entry)>3})
+listing.update({entry[0]:entry[3]//10000 for entry in entries if entry[3]})
+indices_only=sys.argv[1:]==['--indices']
+if indices_only:
+    stocks={'sz399001':'深证成指','sz399006':'创业板指'}
+    listing['sz399006']=2010
 def history(code):
     rows=[]
     for yr in range(2004,2026,2):
@@ -33,7 +37,14 @@ def history(code):
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     records=list(pool.map(history,stocks))
 assert len(records[0][2])>5000
-target=folder/'assets'/'market.js'
+target=folder/'assets'/('indices.js' if indices_only else 'market.js')
 temporary=target.with_suffix('.tmp')
-temporary.write_text('const HISTORY='+json.dumps(records,ensure_ascii=False,separators=(',',':'))+';\n')
+# Parse each series as JSON to avoid compiling hundreds of thousands of array literals.
+def encode(value):
+    return json.dumps(value,ensure_ascii=False,separators=(',',':'))
+if indices_only:
+    payload='const INDEX_HISTORY='+encode(records)
+else:
+    payload='const HISTORY=[\n'+',\n'.join(encode(encode(r)) for r in records)+'\n].map(row=>JSON.parse(row))'
+temporary.write_text(payload+';\n')
 temporary.replace(target)
