@@ -180,7 +180,8 @@ function marketAction(a,v){
    const y=$('boardView').scrollTop
    s.watchlist=watched(id)?s.watchlist.filter(n=>n!==id):[...(s.watchlist||[]),id]
    save()
-   if(ui.tab==='watch')watchRows()
+   if($('pocketChart'))refreshPocket()
+   else if(ui.tab==='watch')watchRows()
    else renderMarket()
    $('boardView').scrollTop=y
    toast(stocks[id].name+(watched(id)?' 已加入自选':' 已移出自选'))

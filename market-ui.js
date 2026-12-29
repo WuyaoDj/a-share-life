@@ -23,11 +23,13 @@ function refreshQuotes(){
   $('price').animate([{backgroundColor:price>last?'#ff656344':'#1fffb837'},{backgroundColor:'transparent'}],{duration:620})
  }
  if(!outdoors())renderMarket(true)
- else drawSession()
+ else{drawSession();syncPocket()}
  if(modal.open)refreshMarketDialog()
  if(s.log[0]?.[1]==='市场')$('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
 }
 function refreshMarketDialog(){
+ if($('pocketChart'))refreshPocket()
+ if($('pocketSearch'))refreshPicker()
  if($('quantity')){
   if(!canTradeNow()){dismiss();toast(sessionMessage());return}
   $('quantity').oninput()
@@ -91,6 +93,7 @@ function alertsMenu(){
  const q=quote()
  show(icon('bell')+'股价提醒',
   line(stocks[s.stock].name,'<b id="alertQuote"></b>')+
+  (outdoors()?btn('pocket','‹ 返回随身看盘'):'')+
   '<label for="alertTarget">目标价（元）</label><input id="alertTarget" type="number" min="0.01" step="0.01" inputmode="decimal" value="'+(q.price?round2(q.price*1.03).toFixed(2):'')+'">'+
   '<div class="tabs">'+[-5,-3,3,5].map(n=>btn('target:'+n,signed(n,0)+'%','')).join('')+'</div>'+
   btn('setAlert','添加提醒','primary')+
@@ -112,5 +115,5 @@ function addAlert(){
  if(alerts.some(a=>!a.hit&&a.id===s.stock&&a.target===target))return toast('这个价格已有提醒')
  if(alerts.length>=20)return toast('最多保留 20 条提醒，请先清除旧记录')
  alerts.unshift({id:s.stock,target,up:target>price})
- save();drawAlerts();drawSession()
+ save();drawAlerts();drawSession();if(outdoors())syncPocket()
 }

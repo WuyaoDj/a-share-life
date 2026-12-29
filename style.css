@@ -1092,3 +1092,132 @@ dialog.suite.atlas{width:min(998px,96vw);max-height:95dvh;background:radial-grad
  .mapTabs .present em{display:none}
  .driveMap #mapStops .destination small{display:none}
 }
+
+/* Brass case and a compact display for the street quote terminal. */
+#pocketKey{position:relative;gap:6px;padding:6px 12px 6px 8px;min-height:46px;background:linear-gradient(135deg,#234952,#132338 80%)}
+#pocketGlyph{display:block;width:25px;height:32px;image-rendering:pixelated}
+#pocketKey.pending:after{content:"";position:absolute;right:-4px;top:-4px;border:2px solid #192035;width:9px;height:9px;background:#ffcd61;border-radius:50%}
+#pocketQuote{display:grid;text-align:left;line-height:1.16;font-size:15px}
+#pocketQuote b{font:600 13px var(--num)}
+@media(max-width:950px){
+ #pocketQuote{display:none}
+ #pocketKey{min-height:38px;padding:4px 6px}
+ #pocketGlyph{width:23px;height:30px}
+}
+@media(max-width:455px){
+ #district .hud{gap:5px}
+ #district .hud .badge{padding-inline:6px}
+ #district .hud .badge:first-child{min-width:0;overflow:hidden}
+ .hud #snapshot{min-width:0}
+ #snapshot strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .hud .streetMail,.hud #pocketKey{flex:none}
+ .hud #pocketKey{padding-inline:4px}
+}
+@media(max-width:364px){
+ .hud #snapshot small{display:none}
+ #district .hud .badge{font-size:13px;padding-inline:4px}
+ #district .hud .badge:first-child{flex-shrink:1}
+}
+dialog.handheld{width:min(408px,94vw);background:linear-gradient(150deg,#26444e,#102237 52%);border-radius:20px;border:2px solid #e0bb83;box-shadow:0 0 0 4px #14192a,0 8px 0 3px #101325,0 24px 64px #020a17b0,inset 0 2px #a18865}
+.handheld #content{padding:12px 14px 15px}
+.handheld .modalhead{padding:0 4px 8px;margin-bottom:9px;border:0}
+.handheld .modalhead h2{font-size:19px;gap:11px}
+.handheld .stack{gap:12px}
+.handset{background:linear-gradient(#102638,#0b182a);border:1px solid #486272;border-radius:10px;padding:12px;box-shadow:0 0 0 3px #0a1321,inset 0 0 20px #061426}
+.signal,.pocketHead,.tapeKey,.pocketTools,.pocketActions{display:flex;align-items:center;gap:7px}
+.signal{font:12px var(--num);color:#b2c5d2}
+.signal em{margin-left:auto;font:14px pixel,sans-serif;color:#7ee5c8}
+.barsSignal{color:#78d7c5;letter-spacing:1px;font-size:10px}
+.pocketHead{margin:12px 0 5px;gap:5px}
+.pocketName{display:grid;grid-template-columns:auto auto;gap:3px 5px;align-items:center;text-align:left;font-size:20px;color:#ffe4aa}
+.pocketName small{grid-column:1/-1;font-size:12px;color:#a6bed3}
+#pocketStar{font:26px/1 Arial,sans-serif;min-width:34px;min-height:42px;color:#92a8c5}
+#pocketStar[aria-pressed=true]{color:var(--gold)}
+#pocketPrice{margin-left:auto;text-align:right;font:600 15px var(--num)}
+#pocketPrice b{display:block;font-size:24px;font-weight:bold}
+#pocketChart{height:clamp(139px,27dvh,215px);min-height:0;margin:0 0 6px}
+#pocketChart canvas{touch-action:pan-y}
+.tapeKey{font-size:13px;color:#7de6ff}
+#pocketMean{color:#ffd575}
+.tapeKey small{font-size:12px;margin-left:auto}
+#pocketBalance{display:grid;gap:5px;border-block:1px dashed #456068;padding:10px 0;margin:10px 0 12px;font-size:15px}
+#pocketBalance .line{line-height:1.3}
+#pocketBalance .line>:last-child{margin-left:auto}
+.pocketTools button,.pocketActions button{flex:1;min-width:0;padding:8px 4px;min-height:41px;font-size:16px;gap:5px}
+.pocketTools i,.pocketActions i{width:20px;height:20px}
+#phoneRows{min-height:120px;max-height:min(420px,45dvh);overflow-y:auto;scrollbar-color:#527177 #18253b;overscroll-behavior:contain;font-size:15px;color:#b9cddd}
+#phoneRows button{display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr;text-align:left;width:100%;border-bottom:1px solid #3e5163;min-height:55px;padding:6px 8px;font-size:16px;color:#fff6e3}
+#phoneRows small{display:block;font-size:12px;color:#aac7d9}
+#phoneRows b,#phoneRows em{text-align:right;font:600 14px var(--num)}
+#phoneRows .picked{background:#254d54;border-left:3px solid #f6cc83}
+#phoneRows button:hover{background:#233850}
+@media(max-width:390px){
+ .handset{padding:9px}
+ .pocketName{font-size:17px}
+ #pocketPrice b{font-size:19px}
+ .pocketTools button,.pocketActions button,#phoneTabs button{font-size:14px;gap:3px;padding:7px 3px}
+ #pocketBalance{font-size:14px}
+}
+
+
+/* Trade stubs and pay envelopes. */
+#tradeNotice,.orderSlip{background:repeating-linear-gradient(#ffffff00 0 3px,#b4874b0a 3px 4px),linear-gradient(110deg,#f3dcae,#fff4cf 65%,#e5c68b);color:#352739;border:2px solid #825332;border-radius:6px}
+#tradeNotice{position:fixed;bottom:clamp(26px,10vh,95px);left:clamp(15px,5vw,96px);z-index:9;align-items:center;text-align:left;gap:14px;padding:12px 20px;box-shadow:0 4px #562f25,0 11px 28px #03142380,inset 0 0 0 2px #fff3c3;max-width:92vw;white-space:normal;line-height:1.3}
+#tradeNotice b{font-size:19px}
+@media(min-width:861px){
+ .calendar{white-space:nowrap}
+}
+@media(min-width:861px) and (max-width:1330px){
+ header{gap:11px}
+ .calendar{gap:7px;margin-left:0;font-size:16px}
+ .calendar strong{font-size:16px}
+ .calendar b{padding-left:8px}
+}
+@media(min-width:861px) and (max-width:960px){
+ .calendar i,.calendar #weekday{display:none}
+ .calendar strong{font-size:14px}
+}
+#tradeNotice small,.orderSlip small{display:block;color:#6b4e40;font-size:14px;margin-top:3px}
+.inkSeal{display:inline-block;flex:none;transform:rotate(-6deg);border:3px double currentColor;color:#b33f31;padding:4px 5px;line-height:1.1;font-size:18px;letter-spacing:1px;white-space:nowrap}
+.inkSeal.sold{color:#13685e}
+.orderSlip summary{list-style:none;cursor:pointer;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;padding:10px 12px}
+.orderSlip summary::-webkit-details-marker{display:none}
+.orderSlip summary>span:last-child{text-align:right;font:600 16px var(--num)}
+.orderSlip>div{border-top:1px dashed #997747;padding:9px 13px;display:grid;gap:5px;font-size:15px}
+.orderSlip .dim{color:#644434}
+.orderSlip .red{color:#ae3327}.orderSlip .green{color:#07665b}
+.orderPages,.payHead,.rankMeter>span{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.paySlip{display:grid;gap:8px;border:1px solid #426671;border-radius:6px;background:linear-gradient(120deg,#193746,#132435);padding:12px 15px}
+.payHead{color:#ffdf99;border-bottom:1px dashed #917955;padding-bottom:5px}
+.payHead strong{font:700 24px var(--num);letter-spacing:-1px}
+.paySlip .line{color:#e0ebeb;font-size:15px}
+.rankMeter{display:grid;width:100%;gap:8px;white-space:normal;text-align:left;justify-content:stretch;border-top:1px solid #455368;padding:10px 0 1px;color:#ffe4aa}
+.rankMeter small{font-size:14px;color:#a6dbd3}
+.rankMeter>span small{margin-left:auto;text-align:right}
+.rankMeter i{width:24px;height:24px}
+.paySlip+.lifeCard{font-size:15px}
+@media(max-height:800px){
+ #modal:has(.paySlip) #content{padding:13px 16px 15px}
+ #modal:has(.paySlip) .modalhead{padding-bottom:6px;margin-bottom:8px}
+ #modal:has(.paySlip) .stack{gap:9px}
+ .paySlip{gap:5px;padding:9px 12px}
+ .paySlip+.lifeCard{padding:8px 11px;gap:6px}
+ #job{max-width:clamp(240px,calc((90dvh - 461px)*2.57),100%);margin:auto;height:auto}
+}
+@media(max-width:440px){
+ .orderSlip summary{gap:7px;padding:10px 7px;font-size:15px}
+ .orderSlip small{font-size:12px}
+ .orderSlip .inkSeal{font-size:15px;padding:4px 3px}
+ .rankMeter,.paySlip+.lifeCard{font-size:14px}
+ .rankMeter small{font-size:12px}
+ .paySlip{padding:11px}
+ #tradeNotice{bottom:10px;padding:9px 15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #tradeNotice,.paySlip{animation:receive .3s ease-out}
+ .inkSeal{animation:stampIn .36s ease-out}
+ .rankMeter .lifeBar em{transform-origin:left;animation:progressIn .54s ease-out}
+ @keyframes receive{from{opacity:0;translate:0 16px}}
+ @keyframes stampIn{0%,45%{opacity:0;scale:1.7}90%{scale:.94}}
+ @keyframes progressIn{from{transform:scaleX(0)}}
+}

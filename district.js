@@ -35,7 +35,7 @@ function simpleStreet(p,zone){
 }
 const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
-let oldLife=null,hoverTarget=null,previousGoal='',stick=null
+let streetTime=0,oldLife=null,hoverTarget=null,previousGoal='',stick=null
 function local(){
  const town=journey().town??={outside:true,x:332,y:480,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
  // Older saves recorded the exchange session index for daily deliveries.
@@ -47,7 +47,7 @@ function outdoors(){return local().outside}
 function syncTown(){
  const outdoorsNow=outdoors()
  if(s!==oldLife){
-  resetMove();oldLife=s;hoverTarget=null;streetTraffic=null
+  resetMove();oldLife=s;hoverTarget=null;streetTraffic=null;greeting=null
   for(const d of districts)planRounds(d,d===district()?vehicleBounds(vehicleStop):null,true)
   // Pre-upgrade saves placed the player 86 or 87 units from the car centre.
   const a=local()
@@ -64,6 +64,7 @@ function syncTown(){
  $('pending').hidden=$('unread').hidden;$('pending').textContent=$('unread').textContent
  $('mapName').textContent=district().name
  syncRideBadge()
+ syncPocket()
  const [label,guide]=mission()
  const html=`<b>${icon('bolt')}${label}</b><span>${guide} ${icon('right')}</span>`
  if(previousGoal!==html){$('objective').innerHTML=html;previousGoal=html}
@@ -211,6 +212,7 @@ document.addEventListener('keydown',e=>{
  }else if(e.repeat)return
  else if(k==='e'&&nearest){e.preventDefault();visit(nearest.id)}
  else if(k==='m')guide()
+ else if(k==='q')openPocket()
  else if(k==='escape')resetMove()
 })
 document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()))
@@ -226,7 +228,8 @@ function drawPerson(p,o,t){
  const hero=o===local(),walk=hero?walking:o.walk
  const clock=reduce.matches?0:hero&&walk?stepTime*1000:t
  const style=hero?wearing():o.look||citizens[o.id]||pedestrianStyles[0]
- drawFigure(p,o.x,o.y,figureScale,style,clock,o.dir,walk,hero&&age()>=42,o.rain)
+ const face=o.role&&!walk&&o===nearest&&Math.abs(local().x-o.x)>24?Math.sign(local().x-o.x):o.dir
+ drawFigure(p,o.x,o.y,figureScale,style,clock,face,walk,hero&&age()>=42,o.rain)
 }
 function nameplate(o,t,tracked){
  const p=ctx,hero=o===local(),name=hero?'阿强':o.name,tag=tracked===o.id
@@ -244,7 +247,7 @@ function nameplate(o,t,tracked){
  p.strokeStyle=on?'#ffd664':hero?'#7de6dd':'#efd8a8a8';p.lineWidth=1.25;p.stroke()
  p.fillStyle=on?'#ffdc85':color;p.fillText(name,pad,4)
  if(cup)stamp(p,'cup',-w-6,-11,1.16)
- if(on){
+ if(on&&o!==nearest){
   p.translate(0,-32+(reduce.matches?0:Math.round(Math.sin(t/250)*3)))
   halo(p,0,0,24,'#ffb63894')
   p.beginPath();p.arc(0,0,11,0,Math.PI*2)
@@ -318,7 +321,9 @@ function townLoop(t){
  p.setTransform(k,0,0,k,-Math.round(v.x*k),-Math.round(v.y*k))
  p.imageSmoothingEnabled=false
  {
-  streetScene(p,zoneId(),reduce.matches?0:t)
+  if(!reduce.matches)streetTime+=dt*1000
+  const tick=streetTime
+  streetScene(p,zoneId(),tick)
   const a=local(),goal=mission()[2]
   if(route.length){
    const [x,y]=route.at(-1)
@@ -336,7 +341,6 @@ function townLoop(t){
    if(active){p.fillStyle='#ffdc69';p.fillRect(x-2,y-21,4,4)}
    p.restore()
   }
-  const tick=reduce.matches?0:t
   const group=[...passers(tick,reduce.matches?0:dt),...district().people,a,vehicleStop].sort((x,y)=>x.y-y.y)
   for(const o of group){
    if(o===vehicleStop)parkedCar(p,tick)
@@ -348,6 +352,7 @@ function townLoop(t){
   parkingLabel(p)
   for(const o of district().people)nameplate(o,tick,goal)
   nameplate(a,tick,goal)
+  if(s.life&&!reduce.matches)greetNeighbor(p,tick)
   drawStick(p)
   drawRadar(t)
  }

@@ -142,3 +142,68 @@ function passingVehicle(p,v){
  // Wheel phase is a function of distance: no spinning in place or jumping on restart.
  drawMotor(p,v.motor,v.x,v.y,z,v.dir,v.travelled*6,true,v.speed>0,v.braking)
 }
+
+// A nearby resident turns towards the player. Lines reflect facts already
+// known on this street, never advance a quest or consume the gameplay RNG.
+function streetLine(o){
+ const a=local(),m=minuteOfDay(),weather=cityWeather()
+ if(a.parcel?.to===o.id)return '我的包裹到了？'
+ if(s.life.family.partner===o.id&&s.life.family.appointment===dayNumber())return m<1080?'晚上六点，别忘啦。':'来啦，等你好久了。'
+ if(o.id==='uncle'&&a.stage===2)return '闻着就香！'
+ if(o.id==='uncle'&&a.stage===6)return '来对答案啦？'
+ if(o.id==='k'&&a.stage===4)return '又是爷叔说的？'
+ const red=quote(0).change>0
+ const lines={
+  uncle:marketClosed()?'休市，陪我下盘棋？':a.stage===0?'小伙子，听个消息？':m<570?'茶泡好了，等开盘。':red?'指数红了，茶都甜了。':'慢慢来，茶别凉了。',
+  k:m>=900?'我正写复盘呢。':'消息有出处吗？',
+  wang:journey().duel&&!journey().duel.done?'上盘还没分胜负！':'来，五根 K 线定输赢！',
+  zhou:weather==='雨'?'路滑，骑慢点啊。':a.parcel?'包裹别压着。':'手头有个急件。',
+  lin:m>=1080?'最后一个报错了。':'一杯咖啡，续命。',
+  rain:weather==='雨'?'进屋躲躲雨吧。':'今天的光真好。',
+  lan:s.energy<40?'饿了吧？面刚出锅。':'葱油熬好了！',
+  landlord:s.house?'新家住得惯吗？':'回来啦，饭吃过伐？',
+  captain:weather==='雨'?'当心，甲板湿。':'开船喽！',
+  analyst:'路演马上开始。',chen:marketClosed()?'休市也来看盘？':'来聊聊今天的盘？'
+ }
+ return lines[o.id]
+}
+let greeting=null
+function greetNeighbor(p,t){
+ const o=nearest?.role&&!route.length?nearest:null
+ if(!o){greeting=null;return}
+ if(greeting?.o!==o)greeting={o,start:t,line:streetLine(o)}
+ const age=t-greeting.start
+ if(age<320||age>3800||!greeting.line)return
+ const z=Math.max(.85,1/view.z)
+ const head=o.y-actorScale(o)*112
+ const x0=(o.x-view.x)/z,y0=(head-view.y)/z-47
+ const minY=local().y>720?145:75
+ if(y0*z*view.z<minY)return
+ p.save();p.translate(view.x,view.y);p.scale(z,z)
+ p.font='15px pixel,sans-serif';p.textAlign='center'
+ const w=p.measureText(greeting.line).width/2+11
+ const x=Math.min(view.w/z-w-6,Math.max(w+6,x0)),y=y0
+ p.globalAlpha=Math.min(1,(age-320)/180,(3800-age)/300)
+ p.beginPath();p.roundRect(x-w,y-16,w*2,29,7)
+ p.fillStyle='#fff1cc';p.strokeStyle='#39273a';p.lineWidth=2;p.fill();p.stroke()
+ p.beginPath();p.moveTo(x0-5,y+12);p.lineTo(x0,y+19);p.lineTo(x0+5,y+12)
+ p.fill();p.stroke()
+ p.fillStyle='#271f33';p.fillText(greeting.line,x,y+4)
+ p.restore()
+}
+function chatPortrait(c,o){
+ const look=citizens[o.id]
+ stageLoop(c,(p,t)=>{
+  const [b,edge,glow]=brushes(p),night=dayLight()<.45
+  b(0,0,92,92,night?'#202d52':'#5b8b99')
+  for(let i=0;i<7;i++){
+   const h=24+(i*37+o.i*9)%44
+   b(i*15,92-h,14,h,night?'#171d36':'#41617b')
+   for(let j=0;j<3;j++)b(i*15+3,96-h+7*j,3,3,night?'#ffce85':'#88b3b7')
+  }
+  glow(12,22,52,night?'#ffc56973':'#ffed9ba6')
+  edge(-2,72,96,22,'#58435b')
+  drawFigure(p,46,146,3,look,reduce.matches?0:t)
+  return reduce.matches
+ })
+}

@@ -132,10 +132,10 @@ function parkVehicle(){
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
  let message='已停靠 · '+district().name+' · '+stop.name
  if(v.job){
-  const {job,bonus}=v.job,wage=work(job)
-  if(wage){
-   earn(bonus);creditWork(job,bonus,true);log('打工','跨区送达'+stop.name+'，额外奖金 '+bonus+' 元。')
-   message='送达！工资和奖金共 ¥'+(wage+bonus)
+  const {job,bonus}=v.job,pay=takeShift(job)
+  if(pay){
+   payBonus(pay,bonus);log('打工','跨区送达'+stop.name+'，额外奖金 '+bonus+' 元。')
+   message='送达 · '+paySummary(pay)
   }else message=jobProblem(job)
  }
  ride=null;resetMove();finish(message);camera(true)

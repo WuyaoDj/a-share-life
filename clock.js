@@ -11,6 +11,8 @@ function drawClock(){
  const rate=s.ended?'结束':s.event!==null?'暂停':clockRate+'×'
  if($('clock').textContent!==label){$('clock').textContent=label;updateLifeHUD()}
  if($('rate').textContent!==rate)$('rate').textContent=rate
+ const device=$('pocketClock')
+ if(device&&device.textContent!==label)device.textContent=label
 }
 
 // One path for natural time, fast-forward and early bed. Stop for decisions.

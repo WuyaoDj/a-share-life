@@ -1,6 +1,6 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
@@ -20,6 +20,51 @@ function regression(assert){
   if(dayNumber()===d){sleepUntilMorning();settle()}
   assert.equal(dayNumber(),d+1)
  }
+ init()
+ // Quotes and paperwork use the actual fill, including sub-lot exits and buying fees.
+ const initial=s.cash
+ assert.ok(!validLot(37,false)&&validLot(100,false))
+ const preview=orderQuote(200,false)
+ assert.equal(trade(200,false),undefined)
+ const buy=journey().records.at(-1)
+ assert.equal(buy.flow,preview.flow)
+ assert.equal(buy.balance,round2(initial+preview.flow))
+ assert.equal(buy.fee,preview.fee)
+ assert.equal(buy.holding,200)
+ assert.ok(trade(100,true))
+ assert.equal(journey().records.length,1)
+ markTo(closeAt*minuteMs)
+ tomorrow()
+ while(marketClosed())tomorrow()
+ markTo((openAt+10)*minuteMs)
+ const beforeSale=s.cash,basis=position().cost/2
+ const sale=orderQuote(100,true)
+ assert.equal(trade(100,true),undefined)
+ const sold=journey().records.at(-1)
+ assert.equal(sold.holding,100)
+ assert.equal(sold.balance,round2(beforeSale+sale.flow))
+ assert.equal(sold.net,sale.flow)
+ assert.equal(sold.realized,round2(sold.net-basis))
+ assert.equal(sold.realized,sale.realized)
+ assert.deepEqual(JSON.parse(JSON.stringify(journey().records)).at(-1),sold)
+ assert.equal(buy.holding,200)
+ assert.equal(trade(100,true),undefined)
+ assert.equal(journey().records.at(-1).holding,0)
+ assert.ok(!s.book[s.stock])
+ balanced()
+ init()
+ s.life.split=25;s.life.jobs[0].shifts=2
+ const paid=takeShift(0)
+ assert.ok(paid.promoted)
+ payBonus(paid,75)
+ assert.equal(paid.stored,Math.floor(paid.wage*.25)+18)
+ assert.equal(savings(),paid.stored)
+ assert.equal(s.cash,initial+paid.wage+75-paid.stored)
+ assert.equal(s.life.jobs[0].shifts,3)
+ assert.equal(s.life.jobs[0].wages,paid.wage+75)
+ assert.equal(takeShift(1),null)
+ balanced()
+ console.log('Trade receipts, T+1, partial sales, promotion and split bonus deposits passed.')
  init()
  const shot=deskSnapshot(),first=shot.single[0]
  assert.equal(first.id,s.stock)

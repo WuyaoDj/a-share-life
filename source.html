@@ -38,6 +38,10 @@
 <div class="hud">
 <button class="badge" data-act="profile"><i data-i="face"></i><span id="snapshot"></span></button>
 <button class="streetMail badge" data-act="mail" aria-label="收件箱"><i data-i="mail"></i><b id="pending"></b></button>
+<button id="pocketKey" class="badge" data-act="pocket" title="随身看盘 (Q)" aria-label="随身看盘" aria-keyshortcuts="Q">
+ <canvas width="23" height="30" id="pocketGlyph" aria-hidden="true"></canvas>
+ <span id="pocketQuote"></span>
+</button>
 <button class="badge mapBtn" data-act="guide"><i data-i="pin"></i><span id="mapName">石库门</span>地图</button>
 <button class="badge homeBtn" data-act="inside"><i data-i="house"></i>回家看盘</button>
 </div>
@@ -154,6 +158,8 @@
 <script src="neighborhood.js"></script>
 <script src="hearth.js"></script>
 <script src="life-pages.js"></script>
+<script src="pocket.js"></script>
+<script src="settlement.js"></script>
 <script src="actions.js"></script>
 </body>
 </html>

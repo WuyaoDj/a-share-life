@@ -19,9 +19,9 @@ const roadsExtra=()=>journey().mail.route?.pick===0?45:0
 function wageExtra(id){
  return (s.life?rankPay(id):0)+Math.min(80,Math.floor(s.worked/10)*5)+(id===1?cars[s.car][2]:id===0&&s.car===4?60:0)+(id<2?roadsExtra():0)
 }
-function trackOrder(id,sell,qty,price){
+function trackOrder(id,sell,qty,price,details={}){
  const history=journey().records
- history.push({id,date:date(),sell,qty,price,minute:s.intraday?minuteOfDay():null})
+ history.push({id,date:date(),sell,qty,price,minute:s.intraday?minuteOfDay():null,...details})
  if(history.length>500)history.shift()
 }
 const wardrobe=[

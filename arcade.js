@@ -17,13 +17,13 @@ function arcadeReady(id){
 }
 function launchArcade(id){
  if(jobProblem(id))return toast(jobProblem(id))
- const salary=work(id);check();render()
+ const pay=takeShift(id);check();render()
  if(s.ended)return ending()
  const road=id<2
  show(icon(jobIcons[id])+localJob(id)+' · 加班挑战',`<div class="line"><b id="rscore" class="gold"></b><b id="remaining"></b></div><canvas id="playfield" class="race" width="384" height="214"></canvas>
  <div class="inline">${road?btn('lane:-1','↑ 上移','primary')+btn('lane:1','↓ 下移','primary'):btn('lane:0',['','','扫码！','放砖！','提交！'][id],'primary')}</div>
  <div class="inline">${btn('pause','暂停')+btn('cashout','提前收工')}</div>`,false,true)
- const g=match={id,road,salary,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}
+ const g=match={id,road,pay,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}
  if(road){
   let lane=1
   for(let i=0;i<12;i++){
@@ -101,10 +101,12 @@ function cashout(){
  const j=journey(),perfect=g.hits===(g.road?12:5)
  if(g.road){j.orders+=g.hits;j.streetBest=Math.max(j.streetBest,g.hits)}
  if(perfect){if(!j.perfect)j.hat=1;j.perfect++}
- earn(g.bonus);creditWork(g.id,g.bonus,true);log('打工',localJob(g.id)+'挑战，额外奖金 '+g.bonus+' 元。')
+ payBonus(g.pay,g.bonus);log('打工',localJob(g.id)+'挑战，额外奖金 '+g.bonus+' 元。')
  check();render()
- show(icon('coins')+(perfect?'完美通关！':'收工结算'),'<h3>本次收入 +'+(g.salary+g.bonus)+' 元</h3>'+line(g.road?'收集金币':'命中目标',g.hits+' / '+(g.road?12:5))+line('基础工资',g.salary+' 元')+line('额外奖金',g.bonus+' 元')+(perfect?'<p>橘子的骑手头盔已解锁。</p>':'')+btn('close','收下工资','primary')+btn('mail','看看新消息'))
- if(perfect)celebrate()
+ show(icon('coins')+(perfect?'完美通关！':'收工结算'),line(g.road?'收集金币':'命中目标',g.hits+' / '+(g.road?12:5))+
+  wageSlip(g.pay)+(perfect?'<p>橘子的骑手头盔已解锁。</p>':'')+
+  '<div class="inline">'+btn('mail','看看新消息')+btn('close','收下工资','primary')+'</div>')
+ if(perfect||g.pay.promoted)celebrate()
 }
 function paintArcade(g){
  const c=$('playfield'),p=c.getContext('2d'),t=g.time,id=g.id

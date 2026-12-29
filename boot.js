@@ -117,6 +117,7 @@ const gameBoot=(()=>{
   }
   if(!firstLaunch&&!outdoors()&&marketUI.tab!=='stock')renderMarket(true)
   if(byId('search'))byId('search').oninput()
+  if(byId('pocketSearch'))byId('pocketSearch').oninput?.()
  }
  async function completeMarket(){
   if(typeof WEB_PACKS==='undefined'||background||!notice())return

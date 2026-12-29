@@ -27,9 +27,7 @@ function chat(id,text,options){
  const o=here(id),a=local()
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
  show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
- const p=$('portrait').getContext('2d')
- p.fillStyle='#425275';p.fillRect(0,0,92,92);p.translate(-14,-9);p.scale(1.3,1.3)
- drawPerson(p,{...o,x:46,y:100,dir:0,walk:false},260)
+ chatPortrait($('portrait'),o)
  const node=content.querySelector('.conversation p')
  const rideLine=s.car===4?'新电驴不错，今天又跑了几单？':s.car===5?'保时捷都开上了，最近抓了几个涨停？':s.car===6?'车停贵宾位，来喝杯好茶。':s.car?'新车蛮精神的，路上慢点开。':''
  const comment=id==='uncle'&&rideLine&&a.seenCar!==s.car

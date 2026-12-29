@@ -134,15 +134,25 @@ function maxBuy(){
  while(n>0&&orderCost(n,false)[0]>s.cash)n-=100
  return n
 }
+// One preview and fill calculation. The proportional cost includes buying fees.
+function orderQuote(qty,sell){
+ const [cost,f]=orderCost(qty,sell),pos=position()
+ const flow=sell?cost:-cost
+ const realized=sell&&pos.qty?round2(cost-pos.cost*qty/pos.qty):null
+ return {flow,fee:f,realized}
+}
+function validLot(qty,sell){
+ return Number.isSafeInteger(qty)&&qty>0&&(qty%100===0||sell&&qty===available())
+}
 function trade(qty,sell){
  const {price,open}=quote(),id=s.stock,pos=position()
  if(s.intraday&&!canTradeNow())return sessionMessage()
  if(!open||!id||price<=0)return '当前不可交易'
- if(!Number.isSafeInteger(qty)||qty<1||(qty%100&&!(sell&&qty===available())))return '按 100 股下单，零股可一次卖清'
+ if(!validLot(qty,sell))return '按 100 股下单，零股可一次卖清'
  if(sell&&qty>available())return '可卖股份不足，今天买入的股票下一交易日可卖'
- const [cost,f]=orderCost(qty,sell)
+ const receipt=orderQuote(qty,sell),cost=sell?receipt.flow:-receipt.flow,f=receipt.fee
  if(!sell&&cost>s.cash)return '可用现金不足，试试价格更低的股票'
- s.cash=round2(s.cash+(sell?cost:-cost))
+ s.cash=round2(s.cash+receipt.flow)
  if(sell){
    pos.cost*=1-qty/pos.qty;pos.qty-=qty
    if(!pos.qty)delete s.book[id]
@@ -152,7 +162,7 @@ function trade(qty,sell){
    say('已上车，坐等起飞！')
  }
  if(s.intraday)s.exposure=Math.max(s.exposure||0,marketValue())
- trackOrder(id,sell,qty,price)
+ trackOrder(id,sell,qty,price,{...receipt,balance:s.cash,holding:pos.qty})
  s.pnl=round2(s.pnl-f);s.profit=round2(s.profit-f);s.trades++
  if(s.life)trackLifeOrder(id,sell,qty,price,cost,f)
  log('交易',(s.intraday?clockLabel()+' ':'')+(sell?'卖出':'买入')+stocks[id].name+' '+qty+' 股，成交价 '+fmt(price)+' 元。')

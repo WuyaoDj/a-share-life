@@ -85,6 +85,7 @@ function drawWallet(){
 }
 function show(title,body,wide=false,lock=false){
  stopArcade()
+ $('tradeNotice')?.remove()
  jobScene=null
  if($('toast').parentElement===content)document.body.append($('toast'))
  modal.className=wide?'wide':''
@@ -137,8 +138,17 @@ function trading(sell){
   input.max=max
   $('orderPrice').className=tone(live.change)
   $('orderPrice').textContent=fmt(live.price)
-  let n=Number(input.value),[total,f]=orderCost(n,sell)
-  $('estimate').innerHTML=Number.isInteger(n)&&n>0&&n<=max?line('模拟交易费用',fmt(f)+' 元')+line(sell?'预计到账':'合计支付','<b class="gold">'+fmt(total)+' 元</b>'):'<span class="red">请输入 1 至 '+max+' 之间的股数</span>'
+  const n=Number(input.value),valid=n<=max&&validLot(n,sell)
+  content.querySelector('[data-act^="confirm:"]').disabled=!valid
+  if(!valid){
+   const message=!max?'按当前价已不足一手':n>max?'当前最多可'+(sell?'卖出':'买入')+' '+max+' 股':'请输入整手股数，每手 100 股'+(sell?'，也可卖清全部零股':'')
+   $('estimate').innerHTML='<span class="gold">'+message+'</span>'
+   return
+  }
+  const {flow,fee,realized}=orderQuote(n,sell)
+  $('estimate').innerHTML=line('模拟交易费用',priceTag(fee))+line(sell?'预计到账':'合计支付','<b class="gold">'+priceTag(sell?flow:-flow)+'</b>')+
+   line('交易后可用现金',priceTag(round2(s.cash+flow)))+
+   (sell?line('本笔预计盈亏',colorNum(realized)):line('交易后持仓',fmt(pos.qty+n,0)+' 股'))
  }
  input.oninput()
 }
@@ -153,7 +163,7 @@ function stockList(){
  $('search').oninput()
 }
 function positions(){
- show('我的持仓','<div id="livePositions" class="stack">'+positionBody()+'</div>')
+ show('我的持仓',btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
 }
 function positionBody(){
  let list=Object.keys(s.book).map(id=>{
@@ -192,12 +202,14 @@ function asset(type,id){
  })
 }
 function job(id){
- const wage=work(id)
- if(!wage)return toast(jobProblem(id))
+ const pay=takeShift(id)
+ if(!pay)return toast(jobProblem(id))
  check();render()
- show(icon(jobIcons[id])+localJob(id),`<canvas id="job" width="216" height="84"></canvas><h3>收工！收入 +${wage} 元</h3>${line('剩余精力',s.energy+' / 100')}${line('可用现金',fmt(s.cash)+' 元')}${btn('close','回家看盘','primary')}${btn('work','再找份工作')}`)
+ if(s.ended)return ending()
+ show(icon(jobIcons[id])+localJob(id),'<canvas id="job" width="216" height="84"></canvas>'+wageSlip(pay)+
+  '<div class="inline">'+btn('work','再找份工作')+btn('close',outdoors()?'继续逛街':'回家看盘','primary')+'</div>')
  jobScene={id};drawJob(0)
- if(s.ended)ending()
+ if(pay.promoted)celebrate()
 }
 const jobIcons=['bike','taxi','store','bricks','laptop']
 const goodsIcons=['ramen','bento','supplies','hotpot','medical','codebook']
