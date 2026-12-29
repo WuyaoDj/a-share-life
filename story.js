@@ -8,7 +8,7 @@ function mission(){
   case 2:return ['趁热吃','把拌面送给爷叔','uncle']
   case 3:return ['神秘的内部消息','听爷叔把话说完','uncle']
   case 4:return ['找人求证','去面馆旁找 K姐','k']
-  case 5:return ['纸上对赌 · '+stocks[a.hint.id].name,'还剩 '+(a.hint.end-s.day)+' 天，去营业部','hall']
+  case 5:return ['纸上对赌 · '+stocks[a.hint.id].name,'还剩 '+(a.hint.end-s.day)+' 个交易日，去营业部','hall']
   case 6:return ['消息揭晓','找爷叔对答案','uncle']
   case 7:return ['高手过招','找老王挑战 K 线擂台','wang']
   case 8:return ['一杯咖啡的交情','到咖啡馆找小林','lin']
@@ -93,21 +93,21 @@ function visit(id){
  }
  if(id==='zhou'||id==='station'){
   const dest=['k','uncle','wang','lin'][a.deliveries%4]
-  const blocked=s.energy<18||a.sideDay===s.day
-  return chat('zhou',a.parcel?'你手里还有一单，先送给'+here(a.parcel.to).name+'吧。':a.sideDay===s.day?'今天的急件已经送完了。再上个班？':'这里有件急件要送给'+here(dest).name+'，跑一趟？每天只有一件，不占打工次数。',[
-   a.parcel?btn('goal','导航到收件人'):btn('story:parcel',a.sideDay===s.day?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
+  const blocked=s.energy<18||a.sideDay===date()
+  return chat('zhou',a.parcel?'你手里还有一单，先送给'+here(a.parcel.to).name+'吧。':a.sideDay===date()?'今天的急件已经送完了。再上个班？':'这里有件急件要送给'+here(dest).name+'，跑一趟？每天只有一件，不占打工次数。',[
+   a.parcel?btn('goal','导航到收件人'):btn('story:parcel',a.sideDay===date()?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
    btn('arcade','玩街机打工'),btn('work','找一份工作')])
  }
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部',line('上证指数 '+fmt(quote(0).price),colorNum(quote(0).change,'%'))+
-  (a.stage===5?row('tipstock',stocks[a.hint.id].name+' · '+fmt(quote(a.hint.id).price)+' 元','约定揭晓日 '+dateStr(calendar[a.hint.end]),'看盘')+btn('forecast','推进至揭晓日','primary'):'')+
+  (a.stage===5?row('tipstock',stocks[a.hint.id].name+' · '+fmt(quote(a.hint.id).price)+' 元','约定揭晓日 '+dateStr(calendar[a.hint.end]),'看盘'):'')+
   btn('inside','打开交易终端')+btn('stocks','行情列表')+btn('positions','我的持仓')+btn('arena','K 线擂台'))
  if(id==='store')return shopView()
  if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
 }
 function startRumor(){
  const a=local()
- const pool=stocks.map((o,id)=>id).filter(id=>id&&quote(id).open)
+ const pool=stocks.map((o,id)=>id).filter(id=>id&&quote(id,calendar[s.day]).open)
  const id=pool[(s.day+3+a.round*11)%pool.length]
  a.hint={id,at:s.day,end:Math.min(s.day+3,calendar.length-1),price:quote(id).price,verified:false}
  a.stage=3
@@ -153,7 +153,7 @@ function story(step){
  case 'yes':case 'no':
   h.up=step==='yes';remember(5)
   log('际遇','纸上对赌「'+name+'」猜'+(h.up?'涨':'不涨')+'，没有交易。')
-  return show('纸上对赌 · '+name,line('起点价',fmt(h.price)+' 元')+line('约定日',dateStr(calendar[h.end]))+'<p>传闻为虚构，未下单。用实际历史收盘和分红送转验证，猜中得 300 元，找 K姐核实过再加 150 元。</p>'+btn('forecast','推进至揭晓日','primary')+btn('close','按自己的节奏来'))
+  return show('纸上对赌 · '+name,line('起点价',fmt(h.price)+' 元')+line('约定日',dateStr(calendar[h.end]))+'<p>传闻为虚构，未下单。用实际历史收盘和分红送转验证，猜中得 300 元，找 K姐核实过再加 150 元。</p>'+btn('close','等到揭晓日','primary'))
  case 'truth':
   return chat('uncle',dateStr(calendar[h.end])+'，'+name+' 涨跌 '+signed(h.move)+'%。'+(h.move>0?'这次蒙对了！说真的，我连消息最初是谁发的都不知道。':'唉，发消息那人已经把群退了。')+' 你猜'+(h.up?'涨':'不涨')+'，'+(h.correct?'猜中了！':'猜错了。')+'下次还敢信小道消息吗？',[talkBtn('collect','收下结果，记进见闻录')])
  case 'collect':{
@@ -174,17 +174,10 @@ function story(step){
   bond('lin',2);remember(11);log('成就','完成沪上街区故事，成为小林的搭档。')
   finish('街区故事通关！可继续找爷叔听传闻。');celebrate();return
  case 'parcel':{
-  if(a.parcel||a.sideDay===s.day||s.energy<18)return
+  if(a.parcel||a.sideDay===date()||s.energy<18)return
   a.parcel={to:['k','uncle','wang','lin'][a.deliveries%4],fee:188+Math.min(5,a.bond.zhou||0)*25+(raining()?80:0)}
-  a.sideDay=s.day;adjust(-18);updateTown()
+  a.sideDay=date();adjust(-18);updateTown()
   return chat('zhou','送给'+here(a.parcel.to).name+'，跑腿费 '+a.parcel.fee+' 元。导航也能带你过去。',[btn('goal','出发！','primary'),btn('close','我自己走')])
  }
  }
-}
-function forecast(){
- const a=local()
- if(a.stage!==5)return
- const n=a.hint.end-s.day
- advance(n,false);finish()
- if(!modal.open&&a.stage===6)show('揭晓日到了','<p>营业部打烊了，爷叔还在原地等你。去找他对答案吧。</p>'+btn('locate:uncle','去找爷叔','primary'))
 }

@@ -18,7 +18,7 @@
 <button data-act="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
 <button data-act="settings" title="设置与存档" aria-label="设置与存档"><i data-i="gear"></i></button>
 </div>
-<div class="advance"><button data-act="next" id="next">下一天 <i data-i="skip"></i></button><button data-act="speed" aria-label="快速推进" title="快速推进"><i data-i="down"></i></button></div>
+<div class="clock" title="现实 30 分钟为游戏一天"><time id="clock"></time><span id="rate">48×</span></div>
 </header>
 <div id="district" hidden>
 <canvas id="world" tabindex="0" aria-label="沪上街区，用方向键移动，E 互动，或直接点击人物和建筑"></canvas>
@@ -73,16 +73,16 @@
 <div class="heading"><h2><i data-i="bars"></i>股票市场</h2><button class="index" data-act="index" id="index"></button></div>
 <div class="quote"><button data-act="stocks" id="stock"></button><div id="price"></div></div>
 <div class="tools"><div id="periods"></div><span id="ma"></span><button class="expand" data-act="expand" aria-label="放大图表" title="放大图表"><i data-i="expand"></i></button></div>
-<div class="graph" id="graph"><canvas id="chart" aria-label="真实历史K线及成交量"></canvas><div class="tooltip" hidden></div></div>
+<div class="graph" id="graph"><canvas id="chart" aria-label="K线及成交量"></canvas><div class="tooltip" hidden></div></div>
 <div id="holding"></div>
 <div class="trades"><button class="buy" data-act="buy"><i data-i="up"></i>买入</button><button class="sell" data-act="sell"><i data-i="up"></i>卖出</button></div>
 </div>
 </section>
 </main>
-<footer><span><em></em> <span id="autosave">自动存档已开启</span></span><button data-act="source">历史行情回放 · 仅供娱乐</button></footer>
+<footer><span><em></em> <span id="autosave">自动存档已开启</span></span><button data-act="source">行情来源与规则 · 仅供娱乐</button></footer>
 </div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="assets/market.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="journey.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="extras.js"></script><script src="arcade.js"></script><script src="district.js"></script><script src="story.js"></script><script src="actions.js"></script>
+<script src="assets/stocks.js"></script><script src="assets/market.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="journey.js"></script><script src="visuals.js"></script><script src="game.js"></script><script src="extras.js"></script><script src="arcade.js"></script><script src="district.js"></script><script src="story.js"></script><script src="clock.js"></script><script src="actions.js"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@ header{gap:20px;margin:0 1px 21px}
 h1{display:flex;gap:12px;align-items:center;font-size:44px;line-height:1;letter-spacing:2px;white-space:nowrap;color:#fff4d2;text-shadow:0 4px #a16153,3px 4px #552939,3px 6px #07081a,-2px -2px #07081a;-webkit-text-stroke:1px currentColor}
 h1>span>span{color:#ffda55;text-shadow:0 4px #e7703c,3px 5px #80332b}
 h1 i{width:50px;height:50px;filter:drop-shadow(0 3px 0 #080b16)}
-.calendar,.utils,.advance,h2,.person,.stat>div,.index,.worth div,.tools>div,.trades,.balances>span,.quote>div,#holding>span,.tabs,.inline,footer>span{display:flex;align-items:center}
+.calendar,.utils,.clock,h2,.person,.stat>div,.index,.worth div,.tools>div,.trades,.balances>span,.quote>div,#holding>span,.tabs,.inline,footer>span{display:flex;align-items:center}
 .calendar{margin-right:auto;gap:12px;font-size:19px;margin-left:15px}
 .calendar strong{font:600 18px var(--num);letter-spacing:.4px}
 .calendar b{color:var(--gold);padding-left:15px;border-left:2px solid var(--line);line-height:1.1}
@@ -28,11 +28,9 @@ h1 i{width:50px;height:50px;filter:drop-shadow(0 3px 0 #080b16)}
 .utils button,nav button,.btn,.tabs button,.num button{background:#283451;border:2px solid #53628a;box-shadow:inset 0 2px #39486d,inset 0 -4px #1c2441,0 3px 0 2px var(--ink);border-radius:6px}
 .utils button{width:43px;height:43px}
 .utils i{width:20px;height:20px}
-.advance,.trades button,.primary{background:var(--gold);color:#19192a;border:2px solid #ffeb9e;box-shadow:inset 0 -4px #e6a445,0 3px 0 2px var(--ink);border-radius:6px}
-.advance button{height:41px;min-width:35px;padding-bottom:3px}
-.advance button:first-child{padding-inline:19px;font-size:20px;gap:12px;-webkit-text-stroke:.45px}
-.advance button+button{border-left:2px solid #dda443}
-.advance button+button i{filter:brightness(.17)}
+.clock,.trades button,.primary{background:var(--gold);color:#19192a;border:2px solid #ffeb9e;box-shadow:inset 0 -4px #e6a445,0 3px 0 2px var(--ink);border-radius:6px}
+.clock{gap:9px;padding:9px 12px 11px;font:700 19px var(--num);white-space:nowrap}
+.clock span{font-size:13px;border-left:1px solid #bd832d;padding-left:8px}
 [data-i=down],[data-i=right]{width:12px;height:12px}
 [data-i=skip]{width:19px}
 main{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}
@@ -165,7 +163,7 @@ h1{font-size:38px}.calendar{margin-left:0;gap:8px}
 @media(max-width:1000px){
 main{grid-template-columns:1.2fr 1fr}
 header{gap:10px}.calendar,.calendar strong{font-size:16px}.utils button{width:37px;height:39px}.utils{gap:6px}
-.advance button:first-child{padding-inline:12px;font-size:18px}
+.clock{padding:7px 9px 9px;font-size:17px}
 .person i{width:40px;height:40px}.person{gap:7px}
 .status{padding-inline:12px;gap:12px}.stats{gap:10px}.stat>div{gap:3px;font-size:15px}.stat i{width:15px}
 nav{gap:8px}nav button{flex-direction:column;height:83px;gap:2px}
@@ -179,7 +177,7 @@ nav{gap:8px}nav button{flex-direction:column;height:83px;gap:2px}
 .shell{max-width:670px;width:94%;padding-top:12px}
 header{flex-wrap:wrap;row-gap:13px;margin-bottom:14px}
 h1{font-size:32px;gap:6px}h1 i{width:37px;height:37px}
-.calendar{order:3}.utils{margin-left:auto}.advance{order:4}.advance button{height:34px}
+.calendar{order:3}.utils{margin-left:auto}.clock{order:4}
 main{display:flex;flex-direction:column;gap:14px}
 .life,.money{display:contents}
 .home{order:1}nav{order:2}.wallet{order:3}.exchange{order:4}.diary{order:5}
@@ -192,8 +190,7 @@ nav button{height:67px;flex-direction:row}
 :root{--pad:12px}
 .calendar{font-size:14px;gap:6px}.calendar strong{font-size:14px}.calendar b{padding-left:7px}
 .calendar i{width:17px}
-.advance button:first-child{font-size:16px;padding-inline:8px;gap:6px}
-.advance button+button{min-width:26px}.advance button:first-child i{width:14px}
+.clock{gap:5px;font-size:15px;padding:6px 7px 8px}.clock span{padding-left:5px;font-size:11px}
 .location{font-size:12px;padding:3px 5px;top:6px;left:6px;gap:3px}
 .location i{width:11px;height:12px}
 .talk{left:42%;font-size:12px;padding:4px 6px;top:17%}
@@ -208,7 +205,7 @@ h2{font-size:17px}h2 i{width:21px;height:21px}
 #content{padding:15px 14px 20px}
 }
 @media(max-width:400px){
-.calendar i,.advance button:first-child i,.stat i{display:none}
+.calendar i,.stat i{display:none}
 .calendar,.calendar strong{font-size:13px}
 .tools{gap:3px}#ma{font-size:10px}#price{gap:4px;font-size:13px}
 .balances,.balances b,.worth div,.worth span{font-size:13px}
@@ -258,7 +255,7 @@ footer{margin-top:12px}
 @media(max-width:420px){#bigMa{font-size:10px}}
 @media(max-width:360px){
 .calendar{font-size:12px;gap:4px}.calendar strong{font-size:12px}
-.advance button:first-child{padding-inline:5px;font-size:14px}
+.clock{font-size:13px;padding-inline:4px}
 .talk{left:48%}.entry{font-size:14px}
 .quote{flex-wrap:wrap}.row{padding:9px;font-size:15px}
 .balances>span{gap:3px}.balances{font-size:12px}

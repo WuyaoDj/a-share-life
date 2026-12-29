@@ -5,7 +5,40 @@ const fmt=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFrac
 const signed=(v,d=2)=>(v>0?'+':'')+fmt(v,d)
 const dateStr=d=>String(d).replace(/(....)(..)(..)/,'$1.$2.$3')
 const calendar=HISTORY[0][2].map(r=>r[0])
-const stocks=HISTORY.map(([code,name,rows])=>({code:code.slice(2),name,rows}))
+// Keep the quote series reproducible across reloads and independent of gameplay RNG.
+function simulatedRows(code,start){
+ let seed=Number(code.slice(2))
+ function random(){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  return seed/4294967296
+ }
+ const rows=[]
+ const beta=.5+random()*.7,volatility=.015+random()*.025
+ let price=600+Math.floor(random()*2600)
+ let previousIndex=HISTORY[0][2][0][2]
+ for(const [day,,index] of HISTORY[0][2]){
+  const marketMove=index/previousIndex-1
+  previousIndex=index
+  if(day<start)continue
+  const move=beta*marketMove+(random()+random()+random()-1.5)*volatility+.0003
+  const cap=code.startsWith('sz30')&&day>=20200824 ? .2 : .1
+  const bounded=value=>Math.max(1,Math.round(price*Math.max(1-cap,Math.min(1+cap,value))))
+  const open=bounded(1+(random()-.5)*volatility*.6)
+  const close=bounded(1+move)
+  const high=bounded(Math.max(open,close)/price+random()*volatility*.6)
+  const low=bounded(Math.min(open,close)/price-random()*volatility*.6)
+  const volume=Math.round((50000+random()*300000)*(1+Math.abs(move)*10))
+  rows.push([day,open,close,high,low,volume])
+  price=close
+ }
+ return rows
+}
+const historyByCode=new Map(HISTORY.map(([code,,rows])=>[code,rows]))
+const stocks=[{code:'000001',name:'上证指数',rows:HISTORY[0][2]}]
+for(const [ticker,realName,name,start] of STOCK_CATALOG){
+ const history=historyByCode.get(ticker)
+ stocks.push({code:ticker.slice(2),realName,name,simulated:!history,rows:history??simulatedRows(ticker,start)})
+}
 const homes=[['出租屋',0,0],['郊区小居',180000,1],['江景公寓',560000,2],['外滩豪宅',1800000,4]]
 const cars=[['共享单车',0,0],['二手轿车',32000,90],['新能源车',128000,180],['豪华轿跑',420000,250]]
 const jobs=[
@@ -44,7 +77,11 @@ function newLife(start=20150612,fund=100000,age=26){
  speech:'这次，我只赚一个涨停就走！',log:[[calendar[day],'生活','搬进上海的出租屋，新的生活开始了。'],[calendar[day],'账户','初始资金 '+fmt(fund,0)+' 元已到账。'],[calendar[day],'市场','开户成功，今天起我也是个股民了！']]}
 }
 let s=newLife()
-const date=()=>calendar[s.day], days=()=>s.day-s.start+1
+// s.day indexes the last exchange session, even on holidays.
+const date=()=>s.civilDate??calendar[s.day], days=()=>s.day-s.start+1
+const marketClosed=()=>date()!==calendar[s.day]
+const utcDate=d=>Date.parse(dateStr(d).replaceAll('.','-'))
+const civilDays=(state=s)=>1+(utcDate(state.civilDate??calendar[state.day])-utcDate(calendar[state.start]))/86400000
 const age=()=>s.startAge+Math.floor((date()-calendar[s.start])/10000)
 function rnd(){s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0;return s.seed/4294967296}
 function log(type,text){s.log.unshift([date(),type,text]);s.log.length=Math.min(s.log.length,500)}
@@ -173,8 +210,8 @@ function check(){
  if(!s.health)s.ended='健康告急，你决定放下行情软件，回老家养身体。'
  if(worth()<-20000)s.ended='债务超过两万元，你告别股市，回乡重新起步。'
 }
-// One step advances exactly one exchange session, including intervening weekends in the budget.
-function advance(count=1,auto=false){
+// Batch simulations count sessions. The live clock settles one calendar day per tick.
+function advance(count=1,auto=false,singleDay=false){
  let i=0,cost=0,gain=0,pnl=0
  while(i<count&&!s.ended&&s.event===null){
   if(s.day>=calendar.length-1){s.ended='历史行情已走到 2025 年末。今天，你决定合上电脑，看看这些年留下了什么。';break}
@@ -183,11 +220,17 @@ function advance(count=1,auto=false){
     if((s.energy<jobs[id][1]||s.mood<45||s.health<65)&&!s.rest){s.rest=true;adjust(45,4,10)}
     gain+=work(id,true)
   }
-  const prev=date(),old=marketValue(),lastAge=age()
-  if(old>0)journey().daysHeld++
-  s.day++;i++
+  const old=marketValue(),lastAge=age()
+  const tomorrow=new Date(utcDate(date())+86400000)
+  s.civilDate=Number(tomorrow.toISOString().slice(0,10).replaceAll('-',''))
+  const session=s.civilDate===calendar[s.day+1]
+  if(session){
+   if(old>0)journey().daysHeld++
+   s.day++
+   i++
+  }
   let distribution=0
-  for(const id in s.book){
+  if(session)for(const id in s.book){
     const pos=s.book[id],q=quote(id)
     pos.locked=0
     if(q.open&&q.r[6]){
@@ -198,22 +241,22 @@ function advance(count=1,auto=false){
   }
   s.cash=round2(s.cash+distribution)
   s.pnl=round2(marketValue()-old+distribution);pnl+=s.pnl;s.profit=round2(s.profit+s.pnl)
-  const elapsed=Math.round((Date.parse(dateStr(date()).replaceAll('.','-'))-Date.parse(dateStr(prev).replaceAll('.','-')))/86400000)
-  const food=Math.min(elapsed,s.food);s.food-=food
-  const charge=(elapsed-food)*32+elapsed*((s.house?0:55)+[0,15,20,55][s.car])
+  const charge=(s.food?0:32)+(s.house?0:55)+[0,15,20,55][s.car]
+  if(s.food)s.food--
   cost+=charge;spend(charge)
   const shock=old?Math.max(-9,Math.min(7,Math.round(100*s.pnl/old))):0
   adjust(36+homes[s.house][2]*3+(journey().mail.dad?.pick===0?10:0),(s.mood<20?-2:0)+(s.cash<0?-1:0)+(s.energy<8?-1:0),shock+(s.mood<65?2:0)+(s.cash<0?-3:0))
   s.rest=false;s.cat=false;s.shift=0
   if(age()>lastAge){log('生活','今天满 '+age()+' 岁了，橘子陪你过生日。');adjust(0,0,10)}
   if(typeof refreshRumor==='function')refreshRumor()
-  encounter(auto,old)
+  if(session)encounter(auto,old)
   check()
+  if(singleDay)break
  }
- if(i){
+ if(i||cost||gain){
   log('生活',(i>1?i+' 个交易日':'本期')+'生活开支 '+fmt(cost,0)+' 元。'+(gain?'打工收入 '+fmt(gain,0)+' 元。':''))
   const q=quote(0)
-  log('市场','上证指数收于 '+fmt(q.price)+' 点，'+signed(q.change)+'%。')
+  if(i)log('市场','上证指数收于 '+fmt(q.price)+' 点，'+signed(q.change)+'%。')
   if(pnl)log('账户',(i>1?'这段时间':'今日')+'交易盈亏 '+signed(round2(pnl))+' 元。')
   const comments=['要不，先去送两单？','大盘在动，我心也在动。','听说楼下老王又赚了。','橘子，你觉得明天涨吗？','不急，机会总会有。']
   say(s.cash<0?'余额告急，得去挣钱了！':pnl<0?['我不看，它就没跌。','钱包瘦了，信仰还在。','今天又得加个夜班了。'][days()%3]:pnl>0?'今晚泡面加两根肠！':comments[days()%comments.length])

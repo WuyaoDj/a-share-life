@@ -48,7 +48,7 @@ function mail(){
   const item=j.mail[l.key]
   const tag=item.done?'已回复':mailReady(l)?'可回复':!item.read?'新消息':Math.min(l.target,l.progress(j))+'/'+l.target
   return btn('letter:'+l.key,icon(l.ico)+'<span>'+l.from+'<small>'+l.subject+'</small></span><b>'+tag+'</b>','row chat '+(item.done?'read':''))
- }).join('')+'<small>交易、打工、摸猫或推进日期，都可能收到新消息。来信会一直保留。</small>')
+ }).join('')+'<small>交易、打工、摸猫或到了新的一天，都可能收到新消息。来信会一直保留。</small>')
 }
 function letter(key){
  const l=letters.find(x=>x.key===key),j=journey(),item=j.mail[key]

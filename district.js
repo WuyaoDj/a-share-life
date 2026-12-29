@@ -23,7 +23,10 @@ const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let oldLife=null,hoverTarget=null,previousGoal='',stick=null
 function local(){
- return journey().town??={outside:true,x:332,y:480,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
+ const town=journey().town??={outside:true,x:332,y:480,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
+ // Older saves recorded the exchange session index for daily deliveries.
+ if(town.sideDay>=0&&town.sideDay<calendar.length)town.sideDay=calendar[town.sideDay]
+ return town
 }
 function outdoors(){return local().outside}
 function syncTown(){
@@ -304,9 +307,9 @@ function scenery(t){
  p.font='17px pixel,sans-serif'
  ;[[index,'上证指数'],[q,stocks[s.stock].name]].forEach(([item,label],i)=>{
    p.fillStyle=item.change>=0?'#ff626c':'#6ae8a3'
-   p.fillText(label+'  '+item.price.toFixed(2)+'  '+(item.open?signed(item.change)+'%':'停牌'),621,130+i*24,199)
+   p.fillText(label+'  '+item.price.toFixed(2)+'  '+(item.open?signed(item.change)+'%':marketClosed()?'休市':'停牌'),621,130+i*24,199)
  })
- p.fillStyle='#ffe7a9';p.fillText(dateStr(date())+'   交易日 '+days(),621,178)
+ p.fillStyle='#ffe7a9';p.fillText(dateStr(date())+(marketClosed()?'   休市':'   交易日 '+days()),621,178)
  for(let i=0;i<26;i++){
   const u=(t/900+i*.381)%1
   p.fillStyle='#ccffffaa';p.fillRect(778+Math.sin(i*9)*u*48,480-47*Math.sin(Math.PI*u)+30*u,3,5)

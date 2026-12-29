@@ -2,7 +2,7 @@
 const roomImage=file=>'assets/'+file+'.png'
 const colors={账户:'#ffda62',生活:'#78d5ff',市场:'#bb9dff',打工:'#50e8c2',交易:'#ff8796',际遇:'#ffac72',成就:'#f3c55c'}
 const modal=$('modal'),content=$('content'),key='a-life-1'
-let sound=true,audioCtx,timer,autoJob=true,stockTab=0
+let sound=true,audioCtx,timer,stockTab=0
 const tone=n=>n>0?'red':n<0?'green':''
 const colorNum=(n,suffix='')=>`<b class="${tone(n)}">${signed(n)}${suffix}</b>`
 const btn=(act,label,cls='btn',disabled=false)=>`<button data-act="${act}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
@@ -27,7 +27,7 @@ function toast(message){
  clearTimeout(timer);timer=setTimeout(()=>{t.className=''},2050)
 }
 function save(slot='auto'){
- try{localStorage.setItem(key+slot,JSON.stringify({s,sound,autoJob}));return true}
+ try{localStorage.setItem(key+slot,JSON.stringify({s,sound}));return true}
  catch{$('autosave').textContent='浏览器未允许存档';return false}
 }
 function read(slot){
@@ -35,7 +35,7 @@ function read(slot){
 }
 function restore(slot){
  const data=read(slot)
- if(data){s=data.s;sound=data.sound;autoJob=data.autoJob;period=0;return true}
+ if(data){s=data.s;sound=data.sound;period=0;return true}
 }
 function entry([dt,kind,text],short=false){
  return `<div class="entry"><time>${dateStr(dt).slice(short?5:0)}</time><span class="tag" style="color:${colors[kind]}">${kind}</span><span>${text}</span></div>`
@@ -45,9 +45,9 @@ function periods(){
 }
 function render(){
  $('date').textContent=dateStr(date())
- $('day').textContent='第 '+days()+' 天'
+ $('day').textContent='第 '+civilDays()+' 天'
  $('weekday').textContent='周'+'日一二三四五六'[new Date(dateStr(date()).replaceAll('.','-')).getUTCDay()]
- $('next').innerHTML=s.day===calendar.length-1?'看结局':('下一天 '+icon('skip'))
+ drawClock()
  $('sound').innerHTML=icon(sound?'sound':'mute')
  $('sound').setAttribute('aria-pressed',String(sound))
  $('place').textContent='上海 · '+homes[s.house][0]
@@ -68,10 +68,10 @@ function render(){
  $('pnl').textContent=signed(s.pnl)
  $('pnl').className=tone(s.pnl)
  const index=quote(0),q=quote(),item=stocks[s.stock],pos=position()
- $('index').innerHTML=`上证指数 <b class="${tone(index.change)}">${index.price.toFixed(2)}</b>${colorNum(index.change,'%')}`
- $('stock').innerHTML=`${item.name} <small>${item.code}</small> ${icon('down')}`
+ $('index').innerHTML=`上证指数 <b class="${tone(index.change)}">${index.price.toFixed(2)}</b>${marketClosed()?'休市':colorNum(index.change,'%')}`
+ $('stock').innerHTML=`${item.name} <small>${item.code}${item.simulated?' · 模拟':''}</small> ${icon('down')}`
  $('price').className=tone(q.change)
- $('price').innerHTML=`<b>${q.price.toFixed(2)}</b> ${q.open?signed(q.change)+'%':'停牌'}`
+ $('price').innerHTML=`<b>${q.price.toFixed(2)}</b> ${q.open?signed(q.change)+'%':marketClosed()?'休市':'停牌'}`
  $('periods').innerHTML=periods()
  $('holding').innerHTML=`<span>持有 <b>${fmt(pos.qty,0)}</b> 股</span><span>可卖 <b>${fmt(available(),0)}</b> 股</span><span>成本 <b>${pos.qty?fmt(pos.cost/pos.qty):'--'}</b></span>`
  syncTown()
@@ -104,7 +104,8 @@ function lifeEvent(){
  show('人生际遇 · '+name,line(dateStr(date())+' · 今日盈亏',colorNum(s.pnl))+'<p>'+text+'</p>'+options.map(([label,delta,m,h],i)=>row('resolve:'+i,label,'心情 '+signed(m,0)+'　健康 '+signed(h,0),delta?signed(delta,0)+' 元':'免费',delta<0&&s.cash< -delta)).join(''),false,true)
 }
 function trading(sell){
- const q=quote(),pos=position(),name=stocks[s.stock].name
+ const q=quote(),pos=position(),name=stocks[s.stock].name+(stocks[s.stock].simulated?' · 模拟行情':'')
+ if(marketClosed())return toast('今日休市，下个交易日可买卖')
  if(!q.open)return toast('今日停牌，点击股票名称切换')
  if(sell&&!available()){
   show('卖出 · '+name,`<p>${pos.qty?'今天买入的股份已锁定，下一个交易日才能卖出。':'还没有持有这只股票。可以先选股买入，或看看其他持仓。'}</p>${btn('positions','查看我的持仓')}${btn('close','知道了','primary')}`)
@@ -133,16 +134,16 @@ function stockList(){
  show('选择股票',`<input id="search" type="search" aria-label="搜索股票" placeholder="输入名称或股票代码"><div class="tabs">${['全部股票','我的持仓','涨幅排序'].map((n,i)=>btn('tab:'+i,n,i===stockTab?'active':'')).join('')}</div><div id="list" class="stack"></div>`)
  $('search').oninput=()=>{
   let term=$('search').value.trim()
-  let a=stocks.map((v,i)=>({...v,i,...quote(i)})).filter(o=>o.i&&o.end&&(stockTab!==1||s.book[o.i])&&(o.name+o.code).includes(term))
+  let a=stocks.map((v,i)=>({...v,i,...quote(i)})).filter(o=>o.i&&o.end&&(stockTab!==1||s.book[o.i])&&[o.name,o.realName,o.code].some(value=>value.includes(term)))
   if(stockTab===2)a.sort((x,y)=>y.change-x.change)
-  $('list').innerHTML=a.map(o=>row('select:'+o.i,o.name+' '+o.code,s.book[o.i]?position(o.i).qty+' 股':'未持有',`${spark(o)}<span class="${tone(o.change)}">${fmt(o.price)}　${o.open?signed(o.change)+'%':'停牌'}</span>`)).join('')||'<p>没有符合条件的股票。</p>'
+  $('list').innerHTML=a.map(o=>row('select:'+o.i,o.name+' '+o.code+(o.simulated?' · 模拟':''),s.book[o.i]?position(o.i).qty+' 股':'未持有',`${spark(o)}<span class="${tone(o.change)}">${fmt(o.price)}　${o.open?signed(o.change)+'%':marketClosed()?'休市':'停牌'}</span>`)).join('')||'<p>没有符合条件的股票。</p>'
  }
  $('search').oninput()
 }
 function positions(){
  let list=Object.keys(s.book).map(id=>{
   const p=s.book[id],change=round2(quote(id).price*p.qty-p.cost)
-  return row('select:'+id,stocks[id].name+'　'+p.qty+' 股','成本 '+fmt(p.cost/p.qty)+' · 可卖 '+(p.qty-p.locked)+' 股',colorNum(change))
+  return row('select:'+id,stocks[id].name+(stocks[id].simulated?' · 模拟':'')+'　'+p.qty+' 股','成本 '+fmt(p.cost/p.qty)+' · 可卖 '+(p.qty-p.locked)+' 股',colorNum(change))
  }).join('')
  show('我的持仓',line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案'))
 }
