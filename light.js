@@ -94,6 +94,15 @@ function streetActor(p,o,t){
  const b=castTile.getContext('2d'),z=actorScale(o),x=Math.round(o.x),y=Math.round(o.y)
  b.clearRect(0,0,96,132);b.save();b.translate(48-x,112-y);drawPerson(b,o,t);b.restore()
  p.save();p.translate(x,y);p.scale(z,z)
+ if(cityWeather()==='雨'){
+  // Ripple a mirrored silhouette across wet paving, fading away from the feet.
+  for(let i=0;i<11;i++){
+   p.globalAlpha=.25-i*.021
+   const drift=Math.round(Math.sin(t/260+i*1.7+x)*i*.35)
+   p.drawImage(castTile,0,102-i*9,96,9,-48+drift,1+i*4,96,4)
+  }
+  p.globalAlpha=1
+ }
  p.save();p.transform(1,0,(x-780)*-.00065,-.35,0,0)
  p.globalAlpha=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-48,-112);p.restore()
  if(o===local()){

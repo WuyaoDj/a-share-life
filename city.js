@@ -57,6 +57,9 @@ districts.forEach((d,zone)=>{
  d.people=d.people.map(([id,name,role,x,y,color,hair],i)=>({id,name,role,x,y,base:x,color,hair,i,zone}))
  d.stops=[...d.people,...d.places]
 })
+const tailorDoor={id:'tailor',name:'梧桐裁缝铺',icon:'shirt',zone:0,x:476,y:405,x1:408,y1:224,x2:544,y2:391}
+districts[0].stops.push(tailorDoor)
+const walkDoors=d=>d===districts[0]?[...d.places,tailorDoor]:d.places
 const stops=districts.flatMap(d=>d.stops)
 const people=districts.flatMap(d=>d.people)
 const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
@@ -166,7 +169,7 @@ function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
 }
 function planDrive(v,o){
  if(!zoneOpen(o.zone))return
- v.target=o.role?nearestBay(o):o
+ v.target=o.role||o===tailorDoor?nearestBay(o):o
  const d=districts[v.zone],to=v.target
  v.crossing=to.zone!==v.zone
  const x=to.zone>v.zone?1430:110

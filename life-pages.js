@@ -52,7 +52,7 @@ function chapters(){
  l.read=0;updateLifeHUD();save()
  const options=[
   ['friends','pin','街坊动态',l.posts[0]?here(l.posts[0].id).name+'更新了近况':'去见见街坊'],
-  ['family','heart','爱情与家庭',F.partner?here(F.partner).name+(F.appointment?' · 有约':' · 亲密 '+l.dates[F.partner].affinity):'相遇与陪伴'],
+  ['family','heart','爱情与家庭',talkList().length?'有 '+talkList().length+' 件事想聊聊':F.partner?here(F.partner).name+(F.appointment?' · 有约':' · 亲密 '+l.dates[F.partner].affinity):'相遇与陪伴'],
   ['career','case','职业生涯',l.jobs.some(c=>c.owner)?'今日营业中':best?'已晋升 '+best+' 级':'从第一份工作开始'],
   ['assets','house','安家计划',l.goal?assetName(l.goal.type,l.goal.id):'存钱 · 买房买车'],
   ['paper','calendar','时代剪报',era()[1]+' · '+unlockedNews().length+' 期'],
@@ -80,7 +80,7 @@ function friendsPage(){
  const l=s.life
  const cards=people.map(o=>{
   const r=l.friends[o.id]
-  return row('friend:'+o.id,o.name+' · '+o.role,neighbors[o.id][0]+'　'+districts[o.zone].name,colorNum((residentValue(r)-r.personal-r.base)*100/r.base,'%'))
+  return row('friend:'+o.id,o.name+' · '+o.role,districts[o.zone].name+' · '+itinerary(o).task,colorNum((residentValue(r)-r.personal-r.base)*100/r.base,'%'))
  }).join('')
  lifeShow(lifeIcon('pin','街坊动态'),'<small>每位街坊都用自己的模拟账户买卖，收盘后写下近况。收益率已扣除兼职补贴。</small>'+
   (l.posts.length?lifeCard(l.posts.slice(0,3).map(a=>entry([a.day,'际遇',here(a.id).name+'　'+a.text])).join('')):'')+
@@ -99,7 +99,7 @@ function seePal(id){
 function residentPage(id){
  const o=here(id),prefs=neighbors[id],r=s.life.friends[id]
  const near=outdoors()&&zoneId()===o.zone&&distance(local(),o)<130
- lifeShow(o.name+' · '+prefs[0],friendCard(id,prefs[3])+line('日常',residentStatus(r))+
+ lifeShow(o.name+' · '+prefs[0],friendCard(id,prefs[3])+blockCard(o)+line('日常',residentStatus(r))+
   line('账户 / 本金',priceTag(residentValue(r))+' / '+priceTag(r.base))+
   line('持仓',r.stock?stocks[r.stock].name+'　'+r.qty+' 股':'空仓')+
   line('交易盈亏',colorNum(round2(residentValue(r)-r.personal-r.base)))+
@@ -117,7 +117,7 @@ function appointmentBar(){
 }
 function familyPage(){
  const l=s.life,F=l.family,r=l.dates[F.partner]
- let body=F.appointment?appointmentBar():''
+ let body=(F.appointment?appointmentBar():'')+dinnerMenu()
  if(F.partner){
   const name=here(F.partner).name
   body+=row('love:'+F.partner,name+' · '+(F.married?'结婚':'恋爱')+'第 '+(dayNumber()-Math.floor(utcDate(F.married||F.started)/dayMs)+1)+' 天','一起走过 '+r.count+' 次约会　·　去约会、看纪念照','♥ '+r.affinity)
@@ -145,7 +145,7 @@ function lovePage(id){
  const l=s.life,r=l.dates[id],F=l.family,lines=romances[id],partner=F.partner===id
  if(!r)return locate(id)
  const taken=F.partner&&!partner,answer=r.count&&r.answer===null&&!taken
- let body=friendCard(id,answer?lines[3]:lines[2])+line('亲密度 '+r.affinity+' / 100','约会 '+r.count+' 次')+lifeBar(r.affinity,'#ff8c9b')
+ let body=friendCard(id,answer?lines[3]:noticeLook(id)+lines[2])+line('亲密度 '+r.affinity+' / 100','约会 '+r.count+' 次')+lifeBar(r.affinity,'#ff8c9b')
  if(answer)body+=lifePair(btn('answerHeart:'+id+':0',lines[4]),btn('answerHeart:'+id+':1',lines[5]))
  if(taken)body+='<small>你已经有伴侣了。可以继续做街坊，聊近况。</small>'
  else{
@@ -153,7 +153,7 @@ function lovePage(id){
   else if(!F.married)body+=btn('wedding','结婚 · 需要亲密度 75 和 5 次约会','primary',r.affinity<75||r.count<5)
   if(F.appointment)body+=F.appointment===dayNumber()&&minuteOfDay()>=1080?'<small class="gold">赶上约定了！选一种方式共度今晚，亲密额外 +10。</small>':appointmentBar()
   if(r.last===date())body+=btn('tomorrow:'+id,icon('moon')+'今天已经见过了 · 睡到明早')
-  else if(F.appointment!==dayNumber()||minuteOfDay()>=1080)body+=outingsTogether.map(([title,cost,energy,points,text,ico],k)=>{
+  else if(F.appointment!==dayNumber()||minuteOfDay()>=1080)body+=outingsTogether().map(([title,cost,energy,points,text,ico],k)=>{
    const problem=k===2&&!s.car?'需要车':k===3&&!s.house&&!placed(6)?'需要住房或家庭影院':cost>0&&cost>s.cash?'现金不足':s.energy<energy?'精力不足':''
    return row('outingDate:'+id+':'+k,lifeIcon(ico,title),'精力 −'+energy+'　亲密 +'+points+' 起',problem||priceTag(cost),!!problem)
   }).join('')
@@ -228,7 +228,7 @@ function plaque(type){
  const next=loan?round2((loan.left===1?loan.balance:round2(loan.principal/loan.term))+round2(loan.balance*.003)):0
  return lifeCard('<h3>'+lifeIcon(type==='car'?'sedan':'house',assetName(type,a.id))+'</h3>'+
   line(dateStr(a.since)+(a.legacy?' 起记录':' 入手'),'相伴 '+(days+1)+' 天')+
-  (type==='car'?line('开过 '+fmt(a.km,1)+' 公里','接单收入 '+priceTag(a.revenue)):earnedLine('已省租金',days*55))+
+  (type==='car'?line('开过 '+fmt(a.km,1)+' 公里','接单收入 '+priceTag(a.revenue)):earnedLine('已省租金',a.savedRent))+
   (a.receipt?receiptText(a.receipt):'')+
   (loan?line('剩余本金 '+priceTag(loan.balance),loan.left+' 期')+
    line(dateStr(dayFrom(loan.next))+' 扣款',priceTag(next))+
@@ -250,6 +250,7 @@ function paperPage(){
  lifeShow(lifeIcon('calendar','时代剪报'),
   '<section class="newsprint"><strong>沪 上 晚 报</strong><small>'+dateStr(date())+'　·　'+era()[1]+'</small><p>'+era()[2]+'</p>'+
   (completedDay()?'<small>'+dateStr(completedDay())+' 收市</small><p>'+indexNews(completedDay())+'</p>':'<p>首期行情等待收市。</p>')+'</section>'+
+  btn('almanac:'+eraId(date()),icon('store')+'街头变迁 · 看店铺和物价')+
   '<small>历史大事在当日收盘后解锁。行情取自游戏内的历史日线。街访和人物故事为虚构。</small>'+
   (list.map(([day,title])=>row('news:'+day,title,dateStr(day),s.life.interviews[day]!=null?'已参与':'读报 ›')).join('')||'<small>报摊在等第一份大事剪报。</small>')+lifeBack())
 }
@@ -316,6 +317,7 @@ function lifeAction(a,v,u){
  const id=Number(v),k=Number(u),F=l.family
  const run=(ok,next,msg='')=>ok?lifeResult(next,msg):toast('条件未满足，请刷新后重试。')
  switch(a){
+  case 'almanac':eraAlmanac(id);break
   case 'life':chapters();break
   case 'mind':mindPage();break
   case 'friends':friendsPage();break
@@ -326,6 +328,8 @@ function lifeAction(a,v,u){
    break
   }
   case 'family':familyPage();break
+  case 'dinner':dinnerScene(v);break
+  case 'answerDinner':run(answerDinner(v,k),familyPage,F.lastTalk);break
   case 'love':lovePage(v);break
   case 'answerHeart':run(heartAnswer(v,k),()=>lovePage(v),k===romances[v][6]?'聊得很投缘 · 亲密 +12':'想法不同也可以慢慢了解 · 亲密 +4');break
   case 'outingDate':{

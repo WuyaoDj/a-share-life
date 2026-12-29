@@ -26,6 +26,7 @@ function drawRadar(t){
  else simpleStreet(p,zoneId())
  p.fillStyle='#080f29a0';p.beginPath();p.rect(0,0,1536,1024);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
  p.strokeStyle='#faefd4';p.lineWidth=14;p.strokeRect(view.x,view.y,view.w,view.h)
+ if(!zoneId())marker(p,tailorDoor,'#ffb18c',25,true)
  mapTrail(p,local(),route,reduce.matches?0:t)
  const goal=here(mission()[2])
  if(goal.zone===zoneId())marker(p,goal,sunny,34)
@@ -37,7 +38,7 @@ function mapPanel(driving=false){
  <div class="flatBar"><span id="mapLocation"></span><span id="mapInfo"></span></div>
  <div class="atlasGrid"><canvas class="mapCanvas" width="1536" height="1024" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas><div id="mapStops"></div></div>`
 }
-const labelY=o=>o.id==='kiosk'?815:o.id==='fishing'?856:o.y-104
+const labelY=o=>o===tailorDoor?196:o.id==='kiosk'?815:o.id==='fishing'?856:o.y-104
 function bindMap(c,zone,choose,v=null){
  const tabs=content.querySelectorAll('[data-zone]'),list=$('mapStops')
  const current=()=>v?v.zone:zoneId()
@@ -56,7 +57,7 @@ function bindMap(c,zone,choose,v=null){
    const rival=o.id==='wang'
    return `<button class="btn${rival?' rival':''}" data-point="${o.id}" ${open?'':'disabled'}>${icon(rival?'cup':o.icon||'face')}${rival?'老王·擂台':o.name}</button>`
   }
-  list.innerHTML=d.places.map(point).join('')+(v?'':d.people.map(point).join(''))+
+  list.innerHTML=(v?d.places:walkDoors(d)).map(point).join('')+(v?'':d.people.map(point).join(''))+
    (open?'':btn('estateTab:car',icon('sedan')+'去车行','primary'))
   for(const button of list.querySelectorAll('[data-point]'))button.onclick=()=>onPick(here(button.dataset.point))
  }
@@ -67,7 +68,7 @@ function bindMap(c,zone,choose,v=null){
   const closest=(objects,point,limit)=>objects.filter(o=>distance(point(o),pos)<limit).sort((a,b)=>distance(point(a),pos)-distance(point(b),pos))[0]
   if(!v&&zone===current()&&distance(pos,vehicleStop)<62)return locate('vehicle')
   const target=(v?closest(d.places,bay,80):closest(d.people,o=>o,54)||d.people.find(o=>o.id==='wang'&&Math.abs(o.x-pos.x)<40&&Math.abs(o.y-60-pos.y)<40))||
-   closest(d.places,o=>o,62)||d.places.find(o=>inBuilding(o,pos.x,pos.y)||
+   closest(v?d.places:walkDoors(d),o=>o,62)||(v?d.places:walkDoors(d)).find(o=>inBuilding(o,pos.x,pos.y)||
     (Math.abs(pos.x-o.x)<134&&Math.abs(pos.y-labelY(o))<42))||
    (v&&closest(d.places,bay,Infinity))
   if(target)onPick(target)
@@ -81,7 +82,7 @@ function bindMap(c,zone,choose,v=null){
   p.fillStyle='#12182e47';p.fillRect(0,0,1536,1024)
   if(near)mapTrail(p,v||local(),v?v.path:route,t)
   p.font='bold 47px pixel,sans-serif';p.textAlign='center'
-  for(const o of d.places){
+  for(const o of v?d.places:walkDoors(d)){
    const active=o.id===goal,w=Math.max(156,46*o.name.length+40)
    const y=labelY(o)
    p.fillStyle=active?sunny:navy;p.fillRect(o.x-w/2,y-39,w,68)

@@ -17,7 +17,7 @@ const dayFrom=n=>Number(new Date(n*86400000).toISOString().slice(0,10).replaceAl
 const yearsFrom=d=>Math.floor((date()-d)/10000)
 const priceTag=n=>'¥'+fmt(n,Number.isInteger(n)?0:2)
 function startChronicle(legacy=false){
- if(s.life)return
+ if(s.life){startBlock();return}
  const base=worth()
  s.life={since:date(),legacy,base,baseProfit:s.profit,index:quote(0).price,fees:0,first:null,
   jobs:paths.map(()=>({shifts:0,wages:0,owner:0,returns:0})),wages:0,returns:0,vault:0,split:0,
@@ -25,7 +25,7 @@ function startChronicle(legacy=false){
   friends:{},posts:[],interviews:{},dates:{},family:{support:false,partner:null,married:0,child:0},
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
- makeResidents()
+ makeResidents();startBlock()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
 function note(text,kind='生活'){
@@ -73,6 +73,7 @@ function marketFeeling(){
 function trackLifeOrder(id,sell,qty,price,cost,f){
  const l=s.life
  l.fees=round2(l.fees+f)
+ if(!sell)brokenWord()
  if(!sell&&!l.first)l.first={id,day:date(),price,qty,cost}
  if(sell)journey().records.at(-1).net=cost
  marketFeeling()
@@ -86,6 +87,10 @@ function settleChronicle(){
  if(l.lowDays>=2)temperament(-Math.min(6,l.lowDays),'连续 '+l.lowDays+' 个交易日亏损')
  const event=headlines.find(a=>a[0]===date())
  if(event)note('沪上晚报 · '+event[1],'市场')
+ const F=l.family
+ if(F.partner&&!F.pact&&!F.broken&&!F.loss&&!F.lossDiscussed&&s.exposure&&s.pnl<=-Math.max(500,s.exposure*.03)){
+  F.loss=true;note('收盘后，'+here(F.partner).name+'问你今晚能不能一起聊聊。')
+ }
  settleResidents()
 }
 function vaultMove(n){
@@ -134,7 +139,7 @@ function acquireAsset(type,id,plan){
  if(plan.vault)vaultMove(-plan.vault)
  if(plan.principal)l.loans[type]={balance:plan.principal,principal:plan.principal,left:plan.term,term:plan.term,next:dayNumber()+30}
  else delete l.loans[type]
- if(id)l.assets[type]={id,since:date(),km:0,revenue:0,receipt:plan}
+ if(id)l.assets[type]={id,since:date(),km:0,revenue:0,receipt:plan,savedRent:0}
  else delete l.assets[type]
  if(l.goal?.type===type&&l.goal.id===id){note('攒钱计划达成！'+(type==='car'?cars:homes)[id][0]+' 到手。','成就');l.goal=null}
 }
@@ -159,6 +164,7 @@ function newCalendarDay(session){
  if(l.mind<32)adjust(-12,0,-2)
  temperament(l.mind<55?3:l.mind<70?1:0,'睡了一觉')
  if(session)distributeResidents()
+ blockDay()
  for(const [key,loan] of Object.entries(l.loans)){
   if(loan.next===n+1)note((key==='car'?'车贷':'房贷')+'明天扣款，记得留现金。','账户')
   if(loan.next<=n)repay(key)
@@ -181,9 +187,10 @@ function newCalendarDay(session){
  }
  if(F.appointment&&n>F.appointment){
   const r=l.dates[F.partner]
-  r.affinity=Math.max(0,r.affinity-10);F.appointment=0
+  r.affinity=Math.max(0,r.affinity-10);F.appointment=0;F.missed=true
   temperament(-5,'错过约定');note('你错过了晚上的约定。对方留了一句“下次记得说一声”。')
  }
+ houseDay()
  if(eraId(date())!==eraId(dayFrom(n-1)))note('新年代 · '+eras[eraId(date())][1])
 }
 // One shift per calendar day. The normal clock handles all intermediate prices and stops.

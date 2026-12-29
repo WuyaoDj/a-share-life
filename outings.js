@@ -81,7 +81,7 @@ function souvenirView(p,f,t){
  if(!streetArt[1].naturalWidth)return
  p.drawImage(streetArt[1],0,0,1536,864,0,0,384,216)
  drawMotor(p,f.car,224,171,coachwork[f.car]?2.8:4)
- heroAt(p,{x:coachwork[f.car]?95:139,y:181,dir:0},t,f.age,.9)
+ heroAt(p,{x:coachwork[f.car]?95:139,y:181,dir:0},t,f.age,.9,f.look||defaultLook)
  p.strokeStyle='#fff2cb';p.lineWidth=7;p.strokeRect(0,0,384,216)
  p.font='12px pixel';p.fillStyle='#ffe6a9';p.fillText(dateStr(f.date),302,204)
 }

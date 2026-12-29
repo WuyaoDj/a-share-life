@@ -81,7 +81,14 @@ function showNewDay(wasReady){
  // Expire the order before accepting a price from another session.
  if($('quantity'))dismiss()
  render()
- if(modal.open)refreshMarketDialog()
+ if(modal.open){
+  // Replace stale shop tickets when a calendar jump changes the price list.
+  if($('roomStrip')&&content.querySelector('[data-act^="goods:"]'))shopView()
+  else if(content.querySelector('[data-act="meal:0"]'))visit('noodle')
+  else if(content.querySelector('[data-act^="outingDate:"]')){
+   lovePage(content.querySelector('[data-act^="outingDate:"]').dataset.act.split(':')[1])
+  }else refreshMarketDialog()
+ }
  if(s.ended)ending()
  else if(s.event!==null)lifeEvent()
  else if(!wasReady&&s.reviewReady&&!modal.open)toast('90 天消费回顾已送达，打开人生相册查看。')

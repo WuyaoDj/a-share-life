@@ -3,15 +3,15 @@ function mission(){
  const a=local()
  if(a.parcel)return ['跑腿 · '+a.parcel.fee+' 元','送给'+here(a.parcel.to).name,a.parcel.to]
  switch(a.stage){
-  case 0:return ['街头奇遇 · 风声','找营业部门前的爷叔','uncle']
+  case 0:return ['街头奇遇 · 风声','找爷叔 · '+itinerary(here('uncle')).task,'uncle']
   case 1:return ['爷叔的心愿','去上海面馆取葱油拌面','noodle']
   case 2:return ['趁热吃','把拌面送给爷叔','uncle']
   case 3:return ['神秘的内部消息','听爷叔把话说完','uncle']
-  case 4:return ['找人求证','去面馆旁找 K姐','k']
+  case 4:return ['找人求证','找 K姐问个明白','k']
   case 5:return ['纸上对赌 · '+stocks[a.hint.id].name,'还剩 '+(a.hint.end-s.day)+' 个交易日，去营业部','hall']
   case 6:return ['消息揭晓','找爷叔对答案','uncle']
   case 7:return ['高手过招','找老王挑战 K 线擂台','wang']
-  case 8:return ['一杯咖啡的交情','到咖啡馆找小林','lin']
+  case 8:return ['一杯咖啡的交情','找小林喝杯咖啡','lin']
   case 9:return ['小林的委托','从驿站接一单，亲自送货','station']
   case 10:return ['城市的另一面','找小林领礼物','lin']
   default:return ['沪上见闻 · 第 '+(a.round+1)+' 回','找爷叔听新的传闻','uncle']
@@ -26,7 +26,7 @@ function journal(){
 function chat(id,text,options){
  const o=here(id),a=local()
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
- show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
+ show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  const p=$('portrait').getContext('2d')
  p.fillStyle='#425275';p.fillRect(0,0,92,92);p.translate(-16,-14);p.scale(1.36,1.36)
  drawPerson(p,{...o,x:46,y:100,dir:0,walk:false},260)
@@ -34,7 +34,7 @@ function chat(id,text,options){
  const rideLine=s.car===4?'新电驴不错，今天又跑了几单？':s.car===5?'保时捷都开上了，最近抓了几个涨停？':s.car===6?'车停贵宾位，来喝杯好茶。':s.car?'新车蛮精神的，路上慢点开。':''
  const comment=id==='uncle'&&rideLine&&a.seenCar!==s.car
  if(comment){a.seenCar=s.car;save()}
- node.textContent=(comment?rideLine+' ':'')+text
+ node.textContent=(comment?rideLine+' ':noticeLook(id))+text
  if(!reduce.matches)node.animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:180})
 }
 const talkBtn=(step,label)=>btn('story:'+step,label)
@@ -47,6 +47,7 @@ function updateTown(){
 function visit(id){
  resetMove()
  if(id==='vehicle')return drive()
+ if(id==='tailor')return fittingRoom()
  const a=local(),o=here(id)
  if(o.role)a.dir=a.x<o.x?1:-1
  if(romances[id]){meetPartner(id);save();return lovePage(id)}
@@ -66,7 +67,7 @@ function visit(id){
   if(a.stage===1)return chat(id,'葱油拌面，细面，少放葱。报我的名字，账已经结了。',[btn('locate:noodle','去面馆取餐')])
   if(a.stage===2)return story('give')
   if(a.stage===3)return story('whisper')
-  if(a.stage===4)return chat(id,'怎么，还不信我？K姐就在面馆边上。你去问问她，别说是我说的。',[btn('locate:k','找 K姐核实'),talkBtn('whisper','再讲一遍')])
+  if(a.stage===4)return chat(id,'怎么，还不信我？K姐今天也在街上。你去问问她，别说是我说的。',[btn('locate:k','找 K姐核实'),talkBtn('whisper','再讲一遍')])
   if(a.stage===5)return chat(id,'我的茶还没凉，你就来问结果了？等到 '+dateStr(calendar[a.hint.end])+' 再说。',[btn('visit:hall','去营业部看看'),btn('close','好，回头见')])
   if(a.stage===6)return story('truth')
   if(a.stage>=11)return chat(id,'哎，老熟人！我这儿又听到一个消息。还是老规矩，记在小本子上，过几天来见分晓。',[talkBtn('repeat','又是哪只股票？'),btn('journal','翻翻之前的记录')])
@@ -74,7 +75,7 @@ function visit(id){
  }
  if(id==='noodle'){
   if(a.stage===1)return show('上海面馆 · 取餐','<p>老板娘从后厨探出头来。“爷叔的面？说好少放葱，他倒好，回回来讨一把葱花。给，带上。”</p>'+talkBtn('take','接过热腾腾的葱油拌面'))
-  return show(icon('ramen')+'上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5','¥18',s.cash<18)+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5','¥58',s.cash<58))
+  return show(icon('ramen')+'上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
  }
  if(id==='k'){
   if(a.stage===4)return story('verify')

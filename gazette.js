@@ -74,3 +74,37 @@ function lifeTitle(){
  const l=s.life
  return l.returns>=100000?'弄堂实业家':l.family.child&&l.family.married?'有家有牵挂':s.profit>=s.fund?'穿越牛熊':s.profit<0&&l.wages>-s.profit?'补仓劳动模范':l.jobs.some(c=>c.owner)?'自己的老板':s.house&&s.car?'安家上海':s.trades>90?'手续费贡献者':s.trades?'股海浮沉':'空仓观察员'
 }
+
+// Fictional living costs for each era. Historical quotes never use these multipliers.
+const expensesByEra=[
+ {rent:30,food:18,scale:.55,meals:[8,26]},
+ {rent:42,food:24,scale:.75,meals:[12,38]},
+ {rent:55,food:32,scale:1,meals:[18,58]},
+ {rent:75,food:40,scale:1.25,meals:[24,72]}
+]
+const streetPrices=()=>expensesByEra[Math.max(0,eraId(date()))]
+const priceToday=base=>Math.round(base*streetPrices().scale)
+function eraAlmanac(i=eraId(date())){
+ if(!eras[i]||i>eraId(date()))return
+ const cost=expensesByEra[i]
+ const menu=eras.map(([since,label],j)=>btn('almanac:'+j,label,j===i?'primary':'btn',j>eraId(date()))).join('')
+ lifeShow(icon('calendar')+'街头变迁 · '+eras[i][1],
+  '<canvas id="windowShop" width="384" height="165" style="width:100%;image-rendering:pixelated"></canvas>'+
+  '<div class="lifePair">'+menu+'</div>'+
+  lifeCard('<h3>'+String(eras[i][0]).slice(0,4)+' 年起 · '+eras[i][1]+'</h3><p>'+eras[i][2]+'</p>'+
+   line('房租 / 日常生活费 · 每天',priceTag(cost.rent)+' / '+priceTag(cost.food))+
+   line('葱油拌面 / 黄鱼面',cost.meals.map(priceTag).join(' / '))+
+   line('本地工作',eras[i][3]+' · '+eras[i][4]))+
+  '<small>物价为游戏设定。跨年代后按新价格结算，已经购买的东西不会补差价。</small>'+
+  lifePair(btn('paper','返回晚报'),btn('locate:tailor','去裁缝铺')))
+ stageLoop($('windowShop'),(p,t)=>{
+  const [b]=brushes(p)
+  skylineView(p,0,0,384,146,i===0?1:i===3?3:2,t)
+  b(0,140,384,25,'#977875');b(0,146,384,2,'#d9ae89')
+  p.save();p.translate(192-tailorDoor.x,146-tailorDoor.y+18)
+  storefront(p,t,i,600);p.restore()
+  drawQiang(p,89,156,1.6,{...defaultLook,coat:[6,2,1,4][i]},t,1)
+  roomCat(p,294,151,t,0)
+  return reduce.matches
+ })
+}

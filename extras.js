@@ -33,7 +33,7 @@ function closet(){
  const j=journey()
  show(icon('kitty')+'橘子的衣柜',line('已收集 '+$('collection').textContent,'摸猫 '+j.cats+' 次')+
  wardrobe.map(([name,desc,unlocked],i)=>btn('wear:'+i,icon(hats[i])+'<span>'+name+'<small>'+desc+'</small></span><b>'+(i===j.hat?'穿戴中':unlocked(j)?'戴上':'未解锁')+'</b>','row hat',!unlocked(j))).join('')+
- btn('cat',s.cat?'今天已经摸过啦':'摸摸橘子','primary',s.cat))
+ btn('dressing',icon('shirt')+'阿强的衣柜')+btn('cat',s.cat?'今天已经摸过啦':'摸摸橘子','primary',s.cat))
 }
 function putOn(id){
  if(!wardrobe[id]?.[2](journey()))return

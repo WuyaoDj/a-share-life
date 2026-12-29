@@ -111,7 +111,7 @@ function drawJob(t){
  if(j===2||j===4){
   box(0,0,216,84,base);box(4,4,208,60,j===2?'#ffc595':'#675587')
   for(let k=0;k<4;k++)for(let i=0;i<19;i++){box(8+i*11,12+13*k,8,10,[teal,base,sun,coral][(i+k)%4]);box(5,20+13*k,206,3,ink)}
-  sprite('face',78,22+bob,2)
+  drawQiang(p,93,88,1.6,wearing(),t,0,false,age()>=42)
   box(0,61,216,23,ink);box(0,63,216,7,'#b57255')
   box(107,39,48,24,base);box(110,42,42,18,ink)
   for(let i=0;i<4;i++)box(113,45+i*4,Math.abs(Math.sin(i+t/600))*32+2,2,teal)
@@ -120,7 +120,7 @@ function drawJob(t){
   box(0,60,216,24,'#996955')
   for(let k=0;k<4;k++)for(let i=0;i<4;i++)box(5+15*k,41+i*9,14,8,coral)
   const x=66+Math.abs(120-t/19%240)
-  box(x+5,50,10,14,ink);sprite('face',x,33+bob,1);box(x,31+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
+  drawQiang(p,x+10,65,.9,{...wearing(),cap:8},t,1,true,age()>=42);box(x,28+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
  }
 }
 let period=-1

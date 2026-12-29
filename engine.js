@@ -180,6 +180,7 @@ function work(id,quiet=false){
 }
 function shop(id){
  let [name,cost,e,h,m,f]=goods[id]
+ if(s.life)cost=priceToday(cost)
  if(s.cash<cost)return '现金不够，先去打工吧'
  if(id===5&&s.course)return '已学会编程'
  if(id===5)s.course=true
@@ -282,7 +283,9 @@ function advance(count=1,auto=false,singleDay=false){
   }
   s.cash=round2(s.cash+distribution)
   s.pnl=round2(marketValue()-old+distribution);pnl+=s.pnl;s.profit=round2(s.profit+s.pnl)
-  const charge=(s.food?0:32)+(s.house?0:55)+upkeep[s.car]
+  const {rent,food}=s.life?streetPrices():{rent:55,food:32}
+  const charge=(s.food?0:food)+(s.house?0:rent)+upkeep[s.car]
+  if(s.life?.assets.house)s.life.assets.house.savedRent+=rent
   if(s.food)s.food--
   cost+=charge;spend(charge)
   if(s.intraday)s.exposure=old

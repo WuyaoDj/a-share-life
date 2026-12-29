@@ -48,7 +48,7 @@ function render(){
  $('day').textContent='第 '+civilDays()+' 天'
  $('weekday').textContent='周'+'日一二三四五六'[new Date(dateStr(date()).replaceAll('.','-')).getUTCDay()]
  drawClock()
- updateLifeHUD()
+ updateLifeHUD();updatePortraits()
  $('sound').innerHTML=icon(sound?'sound':'mute')
  $('sound').setAttribute('aria-pressed',String(sound))
  $('place').textContent='上海 · '+homes[s.house][0]
@@ -125,7 +125,7 @@ function trading(sell){
   return
  }
  const action=sell?'卖出':'买入'
- show(action+' · '+name,(s.life.mind<36?'<small class="gold">心态紧绷 · 先核对数量，也可以出去走走。</small>':'')+`${line('模拟现价','<b id="orderPrice"></b> 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
+ show(action+' · '+name,(!sell&&s.life.family.pact?'<small class="gold">约好在 '+dateStr(dayFrom(s.life.family.pact))+' 前不买入。成交将违约，亲密 −12。</small>':'')+(s.life.mind<36?'<small class="gold">心态紧绷 · 先核对数量，也可以出去走走。</small>':'')+`${line('模拟现价','<b id="orderPrice"></b> 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
  <label for="quantity">交易数量（股）</label><div class="num">${btn('minus','−','')}<input id="quantity" inputmode="numeric" type="number" min="1" max="${max}" value="${Math.min(max,100)}">${btn('plus','＋','')}</div>
  <div class="tabs">${['1/4','1/2','全部'].map((n,i)=>btn('ratio:'+[4,2,1][i],n,'')).join('')}</div>
  <div id="estimate" class="stack"></div>
@@ -163,14 +163,14 @@ function positionBody(){
  return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
- show(icon('face')+'阿强 · '+age()+' 岁',btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
+ show(icon('face')+'阿强 · '+age()+' 岁',lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
 }
 function estate(type='house'){
  const car=type==='car',items=car?cars:homes,ids=car?carOrder:homes.map((_,i)=>i)
  const cards=ids.map(i=>{
   const [name,cost,bonus]=items[i],current=s[type]===i
   const desc=car?!i?'免费骑行 · 无养护费':(i===4?'外卖每单 +60':(i>=3?'商务专车':'网约车')+'每单 +'+bonus)+' 元 · 养护 '+upkeep[i]+' 元/天':
-    homeFeatures[i]+(i?' · 每晚精力 +'+bonus*3:' · 租金 55 元/天')
+    homeFeatures[i]+(i?' · 每晚精力 +'+bonus*3:' · 租金 '+streetPrices().rent+' 元/天')
   return menuCard('asset:'+type+':'+i,(car?carIcons:houseIcons)[i],name,desc,current?'当前':cost?'¥'+fmt(cost,0):'卖出现有',current)
  }).join('')
  show(icon(car?'sedan':'house')+'买房买车',
@@ -222,10 +222,11 @@ function jobCards(arcade=false){
 function shopView(){
  const stats=menuStats('coins','现金 ¥'+fmt(s.cash),'supplies','存粮 '+s.food+' 天')
  const items=goods.map(([name,cost,,,,,desc],id)=>{
+  cost=priceToday(cost)
   const done=id===5&&s.course
   return menuCard('goods:'+id,goodsIcons[id],name,desc,done?'已学习':'¥'+fmt(cost,0),done||s.cash<cost)
  }).join('')
- show(icon('cart')+'生活商店',stats+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 32 元的生活用品和食物，囤货可抵扣。</small>')
+ show(icon('cart')+'生活商店',stats+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function workView(){
  show(icon('case')+'打工补仓',btn('career',icon('cup')+'职业生涯 · 晋升 / 排班 / 创业')+btn('arcade',icon('stick')+'街机打工 · 亲自上阵赚奖金','primary arcadeEntry')+

@@ -12,7 +12,7 @@ function motorSound(id){
  g.gain.exponentialRampToValueAtTime(.001,t+.78)
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.8)
 }
-function showroom(p,id,t,k,years=age(),reveal=false){
+function showroom(p,id,t,k,years=age(),reveal=false,look=wearing()){
  const [b,edge,light,dot]=brushes(p)
  b(0,0,384,216,'#17152e')
  skylineView(p,12,9,360,110,4,t)
@@ -39,7 +39,7 @@ function showroom(p,id,t,k,years=age(),reveal=false){
   }
   p.restore()
  }
- if(k>.7&&(!reveal||k<1||!coachwork[id]))heroAt(p,{x:48,y:162,dir:1},t,years,.87)
+ if(k>.7&&(!reveal||k<1||!coachwork[id]))heroAt(p,{x:48,y:162,dir:1},t,years,.87,look)
  roomCat(p,333,164,t,0)
  roomLight(p,t,false,true)
 }

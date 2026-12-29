@@ -241,6 +241,19 @@ const HISTORY=[benchmark,...STOCK_CATALOG.map(([code,name])=>[code,name,[]])];
 ;
 // Original low-resolution sprites. Each cell is one pixel.
 const sprites={
+shirt:`
+....kkk..kkk....
+..kktcwkkwctkk..
+.ktttccwwcctttk.
+ktttcttwwttctttk
+kttkcttwwyyckttk
+kcckcttwwttckcck
+kwwkcttwwttckwwk
+.kkkcttwwttckkk.
+...kcttwwttck...
+...kcctwwtcck...
+...kcccwwccck...
+...kkkkkkkkkk...`,
 bell:`
 .....kk.....
 ....kyyk....
@@ -1153,6 +1166,7 @@ function work(id,quiet=false){
 }
 function shop(id){
  let [name,cost,e,h,m,f]=goods[id]
+ if(s.life)cost=priceToday(cost)
  if(s.cash<cost)return '现金不够，先去打工吧'
  if(id===5&&s.course)return '已学会编程'
  if(id===5)s.course=true
@@ -1255,7 +1269,9 @@ function advance(count=1,auto=false,singleDay=false){
   }
   s.cash=round2(s.cash+distribution)
   s.pnl=round2(marketValue()-old+distribution);pnl+=s.pnl;s.profit=round2(s.profit+s.pnl)
-  const charge=(s.food?0:32)+(s.house?0:55)+upkeep[s.car]
+  const {rent,food}=s.life?streetPrices():{rent:55,food:32}
+  const charge=(s.food?0:food)+(s.house?0:rent)+upkeep[s.car]
+  if(s.life?.assets.house)s.life.assets.house.savedRent+=rent
   if(s.food)s.food--
   cost+=charge;spend(charge)
   if(s.intraday)s.exposure=old
@@ -1559,7 +1575,7 @@ function homeFrame(){
  const flat=roomState()
  return {house:s.house,car:s.car,date:date(),age:age(),cash:s.cash,worth:worth(),days:civilDays(),jobs:s.worked,
   minute:s.intraday?minuteOfDay():null,withId:s.life?.family.partner,married:s.life?.family.married,child:s.life?.family.child,
-  hat:journey().hat,weather:interior(),green:quote(0).change<0,owned:Object.values(flat.owned).map(o=>({...o})),
+  look:s.life?wearing():undefined,hat:journey().hat,weather:interior(),green:quote(0).change<0,owned:Object.values(flat.owned).map(o=>({...o})),
   x:flat.x,y:flat.y,dir:flat.dir}
 }
 function memory(title,note,tag='',kind='home'){
@@ -1927,7 +1943,7 @@ function drawJob(t){
  if(j===2||j===4){
   box(0,0,216,84,base);box(4,4,208,60,j===2?'#ffc595':'#675587')
   for(let k=0;k<4;k++)for(let i=0;i<19;i++){box(8+i*11,12+13*k,8,10,[teal,base,sun,coral][(i+k)%4]);box(5,20+13*k,206,3,ink)}
-  sprite('face',78,22+bob,2)
+  drawQiang(p,93,88,1.6,wearing(),t,0,false,age()>=42)
   box(0,61,216,23,ink);box(0,63,216,7,'#b57255')
   box(107,39,48,24,base);box(110,42,42,18,ink)
   for(let i=0;i<4;i++)box(113,45+i*4,Math.abs(Math.sin(i+t/600))*32+2,2,teal)
@@ -1936,7 +1952,7 @@ function drawJob(t){
   box(0,60,216,24,'#996955')
   for(let k=0;k<4;k++)for(let i=0;i<4;i++)box(5+15*k,41+i*9,14,8,coral)
   const x=66+Math.abs(120-t/19%240)
-  box(x+5,50,10,14,ink);sprite('face',x,33+bob,1);box(x,31+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
+  drawQiang(p,x+10,65,.9,{...wearing(),cap:8},t,1,true,age()>=42);box(x,28+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
  }
 }
 let period=-1
@@ -2202,7 +2218,7 @@ function render(){
  $('day').textContent='第 '+civilDays()+' 天'
  $('weekday').textContent='周'+'日一二三四五六'[new Date(dateStr(date()).replaceAll('.','-')).getUTCDay()]
  drawClock()
- updateLifeHUD()
+ updateLifeHUD();updatePortraits()
  $('sound').innerHTML=icon(sound?'sound':'mute')
  $('sound').setAttribute('aria-pressed',String(sound))
  $('place').textContent='上海 · '+homes[s.house][0]
@@ -2279,7 +2295,7 @@ function trading(sell){
   return
  }
  const action=sell?'卖出':'买入'
- show(action+' · '+name,(s.life.mind<36?'<small class="gold">心态紧绷 · 先核对数量，也可以出去走走。</small>':'')+`${line('模拟现价','<b id="orderPrice"></b> 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
+ show(action+' · '+name,(!sell&&s.life.family.pact?'<small class="gold">约好在 '+dateStr(dayFrom(s.life.family.pact))+' 前不买入。成交将违约，亲密 −12。</small>':'')+(s.life.mind<36?'<small class="gold">心态紧绷 · 先核对数量，也可以出去走走。</small>':'')+`${line('模拟现价','<b id="orderPrice"></b> 元 / 股')}${line(sell?'可卖数量':'可用现金',sell?max+' 股':fmt(s.cash)+' 元')}
  <label for="quantity">交易数量（股）</label><div class="num">${btn('minus','−','')}<input id="quantity" inputmode="numeric" type="number" min="1" max="${max}" value="${Math.min(max,100)}">${btn('plus','＋','')}</div>
  <div class="tabs">${['1/4','1/2','全部'].map((n,i)=>btn('ratio:'+[4,2,1][i],n,'')).join('')}</div>
  <div id="estimate" class="stack"></div>
@@ -2317,14 +2333,14 @@ function positionBody(){
  return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
- show(icon('face')+'阿强 · '+age()+' 岁',btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
+ show(icon('face')+'阿强 · '+age()+' 岁',lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
 }
 function estate(type='house'){
  const car=type==='car',items=car?cars:homes,ids=car?carOrder:homes.map((_,i)=>i)
  const cards=ids.map(i=>{
   const [name,cost,bonus]=items[i],current=s[type]===i
   const desc=car?!i?'免费骑行 · 无养护费':(i===4?'外卖每单 +60':(i>=3?'商务专车':'网约车')+'每单 +'+bonus)+' 元 · 养护 '+upkeep[i]+' 元/天':
-    homeFeatures[i]+(i?' · 每晚精力 +'+bonus*3:' · 租金 55 元/天')
+    homeFeatures[i]+(i?' · 每晚精力 +'+bonus*3:' · 租金 '+streetPrices().rent+' 元/天')
   return menuCard('asset:'+type+':'+i,(car?carIcons:houseIcons)[i],name,desc,current?'当前':cost?'¥'+fmt(cost,0):'卖出现有',current)
  }).join('')
  show(icon(car?'sedan':'house')+'买房买车',
@@ -2376,10 +2392,11 @@ function jobCards(arcade=false){
 function shopView(){
  const stats=menuStats('coins','现金 ¥'+fmt(s.cash),'supplies','存粮 '+s.food+' 天')
  const items=goods.map(([name,cost,,,,,desc],id)=>{
+  cost=priceToday(cost)
   const done=id===5&&s.course
   return menuCard('goods:'+id,goodsIcons[id],name,desc,done?'已学习':'¥'+fmt(cost,0),done||s.cash<cost)
  }).join('')
- show(icon('cart')+'生活商店',stats+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 32 元的生活用品和食物，囤货可抵扣。</small>')
+ show(icon('cart')+'生活商店',stats+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function workView(){
  show(icon('case')+'打工补仓',btn('career',icon('cup')+'职业生涯 · 晋升 / 排班 / 创业')+btn('arcade',icon('stick')+'街机打工 · 亲自上阵赚奖金','primary arcadeEntry')+
@@ -2431,7 +2448,7 @@ function closet(){
  const j=journey()
  show(icon('kitty')+'橘子的衣柜',line('已收集 '+$('collection').textContent,'摸猫 '+j.cats+' 次')+
  wardrobe.map(([name,desc,unlocked],i)=>btn('wear:'+i,icon(hats[i])+'<span>'+name+'<small>'+desc+'</small></span><b>'+(i===j.hat?'穿戴中':unlocked(j)?'戴上':'未解锁')+'</b>','row hat',!unlocked(j))).join('')+
- btn('cat',s.cat?'今天已经摸过啦':'摸摸橘子','primary',s.cat))
+ btn('dressing',icon('shirt')+'阿强的衣柜')+btn('cat',s.cat?'今天已经摸过啦':'摸摸橘子','primary',s.cat))
 }
 function putOn(id){
  if(!wardrobe[id]?.[2](journey()))return
@@ -2787,6 +2804,9 @@ districts.forEach((d,zone)=>{
  d.people=d.people.map(([id,name,role,x,y,color,hair],i)=>({id,name,role,x,y,base:x,color,hair,i,zone}))
  d.stops=[...d.people,...d.places]
 })
+const tailorDoor={id:'tailor',name:'梧桐裁缝铺',icon:'shirt',zone:0,x:476,y:405,x1:408,y1:224,x2:544,y2:391}
+districts[0].stops.push(tailorDoor)
+const walkDoors=d=>d===districts[0]?[...d.places,tailorDoor]:d.places
 const stops=districts.flatMap(d=>d.stops)
 const people=districts.flatMap(d=>d.people)
 const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
@@ -2896,7 +2916,7 @@ function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
 }
 function planDrive(v,o){
  if(!zoneOpen(o.zone))return
- v.target=o.role?nearestBay(o):o
+ v.target=o.role||o===tailorDoor?nearestBay(o):o
  const d=districts[v.zone],to=v.target
  v.crossing=to.zone!==v.zone
  const x=to.zone>v.zone?1430:110
@@ -2980,6 +3000,7 @@ function syncTown(){
  const outdoorsNow=outdoors()
  if(s!==oldLife){
   resetMove();oldLife=s;hoverTarget=null
+  for(const d of districts)planRounds(d,d===district()?vehicleBounds(vehicleStop):null,true)
   // Pre-upgrade saves placed the player 86 or 87 units from the car centre.
   const a=local()
   if(canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
@@ -3079,6 +3100,7 @@ function move(dt){
 function hitObject(x,y){
  const person=district().people.find(o=>Math.abs(o.x-x)<44&&y>o.y-128&&y<o.y+10)
  if(person)return person
+ if(!zoneId()&&(inBuilding(tailorDoor,x,y)||Math.hypot(x-tailorDoor.x,y-tailorDoor.y)<34))return tailorDoor
  if(hitParkedCar(x,y))return vehicleStop
  return district().places.find(o=>inBuilding(o,x,y)||Math.hypot(x-o.x,y-o.y)<40)
 }
@@ -3145,7 +3167,12 @@ function stamp(p,name,x,y,z=1,colors={}){
 }
 function drawPerson(p,o,t){
  const a=local(),hero=o===a||o.hero,walk=o===a?walking:o.walk
- const step=walk?Math.round(Math.sin((o===a?stepTime:t*.001)*18)*3):0
+ if(hero){
+  p.save();p.fillStyle='#45253966';p.beginPath();p.ellipse(o.x,o.y-3,21,6,0,0,Math.PI*2);p.fill();p.restore()
+  const clock=reduce.matches?0:o===a&&walk?stepTime*1000:t
+  return drawQiang(p,o.x,o.y,2,wearing(),clock,o.dir,walk,age()>=42)
+ }
+ const step=walk?Math.round(Math.sin(t*.018)*3):0
  const x=Math.round(o.x),y=Math.round(o.y),back=o.dir===2
  const dir=o.dir===-1?-1:1,coat=o.color||'#1584bb',hair=o.hair||'#27213d'
  const skin=o.id==='uncle'?'#f4bc87':'#ffd099',girl=['k','analyst','rain','lan','landlord'].includes(o.id),dark='#221930'
@@ -3169,75 +3196,77 @@ function drawPerson(p,o,t){
   rect(k,-13+bob/3,4,6,dark);rect(k+1,-12+bob/3,2,3,coat)
   rect(k+1,-9+bob/3,2,2,skin)
  }
- if(hero&&back){rect(-5,-15,10,8,dark);rect(-4,-14,8,6,'#c58846');rect(-2,-12,4,1,'#ffde88')}
  if(girl&&o.id!=='lan'){rect(-8,-21,16,10,dark);rect(-7,-20,14,9,hair)}
- if(hero&&!back){
-  stamp(p,'face',-10,-27,1,(o.older??(age()>=42))?{b:'#777489',d:'#c5c4ce'}:{})
- }else{
-  rect(-7,-26,14,2,dark);rect(-9,-24,18,10,dark)
-  rect(-8,-15,16,2,dark);rect(-5,-14,10,2,dark)
-  rect(-6,-25,12,2,hair);rect(-8,-23,16,8,hair);rect(-6,-24,6,1,'#ffffff42')
-  if(!back){
-   const look=o.dir===1?1:0
-   rect(-6,-20,13,6,skin);rect(-4,-14,9,1,skin);rect(-5,-21,9,1,skin)
-   rect(-7,-21,4,2,hair);rect(5,-21,2,2,hair)
-   if(!hero){
-    rect(-8,-21,1,4,hair);rect(7,-21,1,4,hair)
-    rect(-5,-22,4,2,hair);rect(1,-22,3,2,hair)
-    rect(-6,-17,1,3,'#df895a');rect(-5,-14,2,1,'#df895a')
-    rect(-6,-20,2,1,'#f3ac70');rect(-4,-16,2,1,'#ed9b73')
-    rect(-7,-25,3,2,hair);rect(-4,-26,6,2,hair);rect(-5,-27,5,1,dark)
-    rect(-6,-24,3,1,'#ffffff45');rect(-4,-25,2,1,'#ffffff55')
-    rect(-4,-21,1,2,hair);rect(4,-22,2,1,hair)
-   }
-   if(o.id==='uncle'||o.id==='wang'){
-    rect(-6+look,-19,12,3,dark);rect(-5+look,-18,3,1,'#8889b6');rect(2+look,-18,3,1,'#8889b6')
-   }else for(let side of [-1,1])rect(look+side*3,-18,1,2,dark)
-   rect(-1,-15,3,1,'#a44942')
-   if(o.id==='wang'){
-    stamp(p,'wang',-9,-27,1)
-    rect(-4,-10,3,1,'#435884');rect(0,-10,1,2,'#ef5a46')
-   }
-   if(o.id==='uncle'){
-    rect(-3,-16,7,1,'#f9edd5');rect(-3,-14,7,2,'#fff5df');rect(-2,-12,5,1,hair)
-    rect(-9,-24,18,2,dark);rect(-6,-27,12,3,'#49394d');rect(-6,-25,12,1,'#c09c6e')
-    rect(-5,-12,5,1,'#ffce41')
-    rect(-9,-23,17,1,'#6a4639');rect(-9,-24,18,1,'#332338')
-    rect(-8,-21,2,4,'#efe2d4');rect(7,-20,1,3,'#efe2d4')
-    rect(-5+look,-18,2,1,'#b3cbda');rect(2+look,-18,2,1,'#b3cbda')
-    rect(0,-17,1,2,'#fcc286');rect(-4,-15,2,2,'#f6f0de')
-    rect(2,-15,2,2,'#f6f0de');rect(-2,-12,4,1,'#fff7de')
-    rect(-1,-11,3,2,'#a13525');rect(-3,-12,7,1,'#b93627')
-    rect(7,-10,1,9,'#6d331e');rect(6,-10,3,1,'#ffda50')
-   }
-   if(o.id==='zhou')stamp(p,'helmet',-9,-29,1.3)
-   if(o.id==='lan'){
-    rect(-9,-26,18,4,'#f4f2d1');rect(-6,-28,13,3,'#ffeec4')
-    rect(-9,-23,18,1,'#e89d56');rect(-6,-25,4,1,'#fff')
-    rect(-4,-11,8,4,'#ffeecc');rect(-2,-10,4,2,'#d9a25a')
-   }else if(o.id==='rain'){
-    rect(-7,-22,2,9,hair);rect(5,-21,2,8,hair)
-    rect(-8,-24,3,3,'#ff717f');rect(-6,-24,2,2,'#ffd576')
-    rect(-4,-11,8,4,dark);rect(-3,-12,3,1,'#eee6d4')
-    rect(-1,-11,3,3,'#a5d5e8');rect(0,-10,1,1,'#533c60')
-   }else if(o.id==='landlord'){
-    rect(2,-29,5,5,hair);rect(1,-26,7,1,'#d8bb89')
-    rect(-6,-19,5,2,dark);rect(1,-19,5,2,dark);rect(-1,-19,2,1,dark)
-    rect(-5,-19,2,1,'#f5ca95');rect(2,-19,2,1,'#f5ca95')
-   }else if(girl){rect(-7,-23,1,9,hair);rect(-4,-21,7,1,hair);rect(-2,-20,3,1,hair);rect(-6,-11,12,3,'#9252bf');rect(-6,-8,12,1,'#5d346b');rect(-7,-25,3,4,'#ff8dae');rect(-8,-24,5,2,'#ffedd9');rect(4,-16,2,1,'#ff9c7a')}
-   if(o.id==='chen'){
-    rect(-4,-11,8,4,'#f9e1c0');rect(-1,-11,2,4,'#bc394c')
-    rect(-7,-20,14,3,'#201930');rect(-5,-19,3,1,'#6a87a2');rect(2,-19,3,1,'#6a87a2')
-   }
-   if(o.id==='lin'){rect(-9,-20,2,5,'#82e7ff');rect(7,-20,2,5,'#82e7ff')}
+ rect(-7,-26,14,2,dark);rect(-9,-24,18,10,dark)
+ rect(-8,-15,16,2,dark);rect(-5,-14,10,2,dark)
+ rect(-6,-25,12,2,hair);rect(-8,-23,16,8,hair);rect(-6,-24,6,1,'#ffffff42')
+ if(!back){
+  const look=o.dir===1?1:0
+  rect(-6,-20,13,6,skin);rect(-4,-14,9,1,skin);rect(-5,-21,9,1,skin)
+  rect(-7,-21,4,2,hair);rect(5,-21,2,2,hair)
+  rect(-8,-21,1,4,hair);rect(7,-21,1,4,hair)
+  rect(-5,-22,4,2,hair);rect(1,-22,3,2,hair)
+  rect(-6,-17,1,3,'#df895a');rect(-5,-14,2,1,'#df895a')
+  rect(-6,-20,2,1,'#f3ac70');rect(-4,-16,2,1,'#ed9b73')
+  rect(-7,-25,3,2,hair);rect(-4,-26,6,2,hair);rect(-5,-27,5,1,dark)
+  rect(-6,-24,3,1,'#ffffff45');rect(-4,-25,2,1,'#ffffff55')
+  rect(-4,-21,1,2,hair);rect(4,-22,2,1,hair)
+  if(o.id==='uncle'||o.id==='wang'){
+   rect(-6+look,-19,12,3,dark);rect(-5+look,-18,3,1,'#8889b6');rect(2+look,-18,3,1,'#8889b6')
+  }else for(let side of [-1,1])rect(look+side*3,-18,1,2,dark)
+  rect(-1,-15,3,1,'#a44942')
+  if(o.id==='wang'){
+   stamp(p,'wang',-9,-27,1)
+   rect(-4,-10,3,1,'#435884');rect(0,-10,1,2,'#ef5a46')
   }
+  if(o.id==='uncle'){
+   rect(-3,-16,7,1,'#f9edd5');rect(-3,-14,7,2,'#fff5df');rect(-2,-12,5,1,hair)
+   rect(-9,-24,18,2,dark);rect(-6,-27,12,3,'#49394d');rect(-6,-25,12,1,'#c09c6e')
+   rect(-5,-12,5,1,'#ffce41')
+   rect(-9,-23,17,1,'#6a4639');rect(-9,-24,18,1,'#332338')
+   rect(-8,-21,2,4,'#efe2d4');rect(7,-20,1,3,'#efe2d4')
+   rect(-5+look,-18,2,1,'#b3cbda');rect(2+look,-18,2,1,'#b3cbda')
+   rect(0,-17,1,2,'#fcc286');rect(-4,-15,2,2,'#f6f0de')
+   rect(2,-15,2,2,'#f6f0de');rect(-2,-12,4,1,'#fff7de')
+   rect(-1,-11,3,2,'#a13525');rect(-3,-12,7,1,'#b93627')
+   rect(7,-10,1,9,'#6d331e');rect(6,-10,3,1,'#ffda50')
+  }
+  if(o.id==='zhou')stamp(p,'helmet',-9,-29,1.3)
+  if(o.id==='lan'){
+   rect(-9,-26,18,4,'#f4f2d1');rect(-6,-28,13,3,'#ffeec4')
+   rect(-9,-23,18,1,'#e89d56');rect(-6,-25,4,1,'#fff')
+   rect(-4,-11,8,4,'#ffeecc');rect(-2,-10,4,2,'#d9a25a')
+  }else if(o.id==='rain'){
+   rect(-7,-22,2,9,hair);rect(5,-21,2,8,hair)
+   rect(-8,-24,3,3,'#ff717f');rect(-6,-24,2,2,'#ffd576')
+   rect(-4,-11,8,4,dark);rect(-3,-12,3,1,'#eee6d4')
+   rect(-1,-11,3,3,'#a5d5e8');rect(0,-10,1,1,'#533c60')
+  }else if(o.id==='landlord'){
+   rect(2,-29,5,5,hair);rect(1,-26,7,1,'#d8bb89')
+   rect(-6,-19,5,2,dark);rect(1,-19,5,2,dark);rect(-1,-19,2,1,dark)
+   rect(-5,-19,2,1,'#f5ca95');rect(2,-19,2,1,'#f5ca95')
+  }else if(girl){rect(-7,-23,1,9,hair);rect(-4,-21,7,1,hair);rect(-2,-20,3,1,hair);rect(-6,-11,12,3,'#9252bf');rect(-6,-8,12,1,'#5d346b');rect(-7,-25,3,4,'#ff8dae');rect(-8,-24,5,2,'#ffedd9');rect(4,-16,2,1,'#ff9c7a')}
+  if(o.id==='mom'){
+   rect(-6,-21,2,5,hair);rect(-5,-21,4,1,hair);rect(2,-21,3,2,hair)
+   rect(-8,-22,1,4,'#cfb9ba');rect(6,-23,1,4,'#cfb9ba')
+   rect(-4,-15,2,1,'#ef9376');rect(3,-15,2,1,'#ef9376')
+   rect(-5,-12,10,2,'#efb07a');rect(1,-11,2,4,'#fcd296')
+  }
+  if(o.id==='chen'){
+   rect(-4,-11,8,4,'#f9e1c0');rect(-1,-11,2,4,'#bc394c')
+   rect(-7,-20,14,3,'#201930');rect(-5,-19,3,1,'#6a87a2');rect(2,-19,3,1,'#6a87a2')
+  }
+  if(o.id==='lin'){rect(-9,-20,2,5,'#82e7ff');rect(7,-20,2,5,'#82e7ff')}
  }
  p.restore()
 }
 function nameplate(o,t,tracked){
  const p=ctx,hero=o===local(),name=hero?'阿强':o.name,tag=tracked===o.id
  const color=hero?'#92e6ff':tag?'#ffdf4c':'#fff8df'
- p.save();p.translate(Math.round(o.x),Math.round(o.y)-99*actorScale(o))
+ // Keep the player's label off the face of someone standing just behind.
+ const crowded=hero&&district().people.some(n=>Math.abs(n.x-o.x)<56&&n.y<o.y&&o.y-n.y<131)
+ const y=crowded?o.y+23*actorScale(o):o.y-(hero?112:99)*actorScale(o)
+ p.save();p.translate(Math.round(o.x),Math.round(y))
  p.scale(Math.max(.88,1/view.z),Math.max(.88,1/view.z))
  p.font='16px pixel,sans-serif';p.textAlign='center'
  const w=Math.ceil(p.measureText(name).width/2)+8
@@ -3271,6 +3300,7 @@ function streetScene(p,zone,t){
    else if(x<460||x>1040)p.fillRect(x,(i*53+t/37)%730,5,3)
   }
  }
+ if(!zone)storefront(p,t,eraId(date()),p===ctx?view.x+view.w/2:768)
  if(p===ctx&&s.life)dayStreet(p,zone,t)
  if(s.life?cityWeather()==='雨':raining()){
   p.fillStyle='#16275d44';p.fillRect(0,0,1536,1024)
@@ -3308,16 +3338,7 @@ function townLoop(t){
  const dt=Math.min(.05,Math.max(0,(t-lastFrame)/1000));lastFrame=t
  if(modal.open){held.clear();stick=null;walking=false;requestAnimationFrame(townLoop);return}
  else{
-  const box=vehicleBounds(vehicleStop)
-  for(const o of district().people){
-   const x=o.x
-   if(!reduce.matches&&o!==destination&&distance(o,local())>120){
-    o.x+=Math.max(-dt*27,Math.min(dt*27,dailyPlace(o,t)-o.x))
-   }
-   o.x=sidewalkX(o,o.x,box)
-   o.walk=Math.abs(o.x-x)>.06
-   o.dir=o.walk?Math.sign(o.x-x):0
-  }
+  walkRounds(dt)
   move(dt);camera()
  }
  const v=view,p=ctx,k=v.dpr*v.z
@@ -3332,7 +3353,7 @@ function townLoop(t){
    for(const [rx,ry] of route)p.lineTo(rx,ry)
    p.stroke();p.setLineDash([]);p.beginPath();p.ellipse(x,y,12,6,0,0,Math.PI*2);p.stroke()
   }
-  for(const o of district().places){
+  for(const o of walkDoors(district())){
    const active=o.id===goal||hoverTarget===o
    const x=o.x,y=o.y-14+Math.round(reduce.matches?0:Math.sin(t/380)*3)
    p.fillStyle=active?'#ffcd37':'#fffae0'
@@ -3357,15 +3378,15 @@ function mission(){
  const a=local()
  if(a.parcel)return ['跑腿 · '+a.parcel.fee+' 元','送给'+here(a.parcel.to).name,a.parcel.to]
  switch(a.stage){
-  case 0:return ['街头奇遇 · 风声','找营业部门前的爷叔','uncle']
+  case 0:return ['街头奇遇 · 风声','找爷叔 · '+itinerary(here('uncle')).task,'uncle']
   case 1:return ['爷叔的心愿','去上海面馆取葱油拌面','noodle']
   case 2:return ['趁热吃','把拌面送给爷叔','uncle']
   case 3:return ['神秘的内部消息','听爷叔把话说完','uncle']
-  case 4:return ['找人求证','去面馆旁找 K姐','k']
+  case 4:return ['找人求证','找 K姐问个明白','k']
   case 5:return ['纸上对赌 · '+stocks[a.hint.id].name,'还剩 '+(a.hint.end-s.day)+' 个交易日，去营业部','hall']
   case 6:return ['消息揭晓','找爷叔对答案','uncle']
   case 7:return ['高手过招','找老王挑战 K 线擂台','wang']
-  case 8:return ['一杯咖啡的交情','到咖啡馆找小林','lin']
+  case 8:return ['一杯咖啡的交情','找小林喝杯咖啡','lin']
   case 9:return ['小林的委托','从驿站接一单，亲自送货','station']
   case 10:return ['城市的另一面','找小林领礼物','lin']
   default:return ['沪上见闻 · 第 '+(a.round+1)+' 回','找爷叔听新的传闻','uncle']
@@ -3380,7 +3401,7 @@ function journal(){
 function chat(id,text,options){
  const o=here(id),a=local()
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
- show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
+ show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  const p=$('portrait').getContext('2d')
  p.fillStyle='#425275';p.fillRect(0,0,92,92);p.translate(-16,-14);p.scale(1.36,1.36)
  drawPerson(p,{...o,x:46,y:100,dir:0,walk:false},260)
@@ -3388,7 +3409,7 @@ function chat(id,text,options){
  const rideLine=s.car===4?'新电驴不错，今天又跑了几单？':s.car===5?'保时捷都开上了，最近抓了几个涨停？':s.car===6?'车停贵宾位，来喝杯好茶。':s.car?'新车蛮精神的，路上慢点开。':''
  const comment=id==='uncle'&&rideLine&&a.seenCar!==s.car
  if(comment){a.seenCar=s.car;save()}
- node.textContent=(comment?rideLine+' ':'')+text
+ node.textContent=(comment?rideLine+' ':noticeLook(id))+text
  if(!reduce.matches)node.animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:180})
 }
 const talkBtn=(step,label)=>btn('story:'+step,label)
@@ -3401,6 +3422,7 @@ function updateTown(){
 function visit(id){
  resetMove()
  if(id==='vehicle')return drive()
+ if(id==='tailor')return fittingRoom()
  const a=local(),o=here(id)
  if(o.role)a.dir=a.x<o.x?1:-1
  if(romances[id]){meetPartner(id);save();return lovePage(id)}
@@ -3420,7 +3442,7 @@ function visit(id){
   if(a.stage===1)return chat(id,'葱油拌面，细面，少放葱。报我的名字，账已经结了。',[btn('locate:noodle','去面馆取餐')])
   if(a.stage===2)return story('give')
   if(a.stage===3)return story('whisper')
-  if(a.stage===4)return chat(id,'怎么，还不信我？K姐就在面馆边上。你去问问她，别说是我说的。',[btn('locate:k','找 K姐核实'),talkBtn('whisper','再讲一遍')])
+  if(a.stage===4)return chat(id,'怎么，还不信我？K姐今天也在街上。你去问问她，别说是我说的。',[btn('locate:k','找 K姐核实'),talkBtn('whisper','再讲一遍')])
   if(a.stage===5)return chat(id,'我的茶还没凉，你就来问结果了？等到 '+dateStr(calendar[a.hint.end])+' 再说。',[btn('visit:hall','去营业部看看'),btn('close','好，回头见')])
   if(a.stage===6)return story('truth')
   if(a.stage>=11)return chat(id,'哎，老熟人！我这儿又听到一个消息。还是老规矩，记在小本子上，过几天来见分晓。',[talkBtn('repeat','又是哪只股票？'),btn('journal','翻翻之前的记录')])
@@ -3428,7 +3450,7 @@ function visit(id){
  }
  if(id==='noodle'){
   if(a.stage===1)return show('上海面馆 · 取餐','<p>老板娘从后厨探出头来。“爷叔的面？说好少放葱，他倒好，回回来讨一把葱花。给，带上。”</p>'+talkBtn('take','接过热腾腾的葱油拌面'))
-  return show(icon('ramen')+'上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5','¥18',s.cash<18)+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5','¥58',s.cash<58))
+  return show(icon('ramen')+'上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
  }
  if(id==='k'){
   if(a.stage===4)return story('verify')
@@ -3628,7 +3650,14 @@ function showNewDay(wasReady){
  // Expire the order before accepting a price from another session.
  if($('quantity'))dismiss()
  render()
- if(modal.open)refreshMarketDialog()
+ if(modal.open){
+  // Replace stale shop tickets when a calendar jump changes the price list.
+  if($('roomStrip')&&content.querySelector('[data-act^="goods:"]'))shopView()
+  else if(content.querySelector('[data-act="meal:0"]'))visit('noodle')
+  else if(content.querySelector('[data-act^="outingDate:"]')){
+   lovePage(content.querySelector('[data-act^="outingDate:"]').dataset.act.split(':')[1])
+  }else refreshMarketDialog()
+ }
  if(s.ended)ending()
  else if(s.event!==null)lifeEvent()
  else if(!wasReady&&s.reviewReady&&!modal.open)toast('90 天消费回顾已送达，打开人生相册查看。')
@@ -4130,15 +4159,14 @@ function roomCat(p,x,y,t,hat){
 }
 // Draw at native pixel size first, so the character never gets subpixel seams.
 const heroTile=document.createElement('canvas')
-heroTile.width=26;heroTile.height=32
-function heroAt(p,o,t,years,scale=.54){
+heroTile.width=32;heroTile.height=48
+function heroAt(p,o,t,years,scale=.54,look=wearing()){
  const q=heroTile.getContext('2d')
- q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,26,32)
- q.translate(13,30);q.scale(1/3,1/3)
- drawPerson(q,{x:0,y:0,dir:o.dir,hero:true,walk:o.walk,older:years>=42},t)
- const z=scale>.7?3:2
+ q.clearRect(0,0,32,48)
+ drawQiang(q,16,48,1,look,t,o.dir,o.walk,years>=42)
+ const w=scale>.7?60:40
  p.save();p.imageSmoothingEnabled=false
- p.drawImage(heroTile,Math.round(o.x)-13*z,Math.round(o.y)-30*z,26*z,32*z);p.restore()
+ p.drawImage(heroTile,Math.round(o.x)-w/2,Math.round(o.y)-w*1.5,w,w*1.5);p.restore()
 }
 function paintHome(p,f,t,hero=f,edit=null,enter=1){
  drawSuite(p,f,t)
@@ -4162,7 +4190,7 @@ function paintHome(p,f,t,hero=f,edit=null,enter=1){
  if(enter>=0)objects.push({y:enter<1?kitty.y+2:(tree?.y||110)+1,cat:true})
  objects.sort((a,b)=>a.y-b.y)
  for(const o of objects){
-  if(o.hero)heroAt(p,hero,t,f.age)
+  if(o.hero)heroAt(p,hero,t,f.age,.54,f.look||defaultLook)
   else if(o.person)personalSprite(p,o.person,o.x,o.y,t,o.scale)
   else if(o.cat)roomCat(p,kitty.x,kitty.y,t,f.hat)
   else drawItem(p,o,t,f.green)
@@ -4202,7 +4230,7 @@ function drawAnnex(p,f,t,hero=f,action=false){
   for(let i=0;i<4;i++)edge(269,78+i*5,89,6,'#9f94bc')
   drawMotor(p,f.car,313,132,coachwork[f.car]?1:2,1,t)
   if(action){
-   stamp(p,'face',66+Math.sin(t*.004)*14,110)
+   sleepingHead(p,76+Math.sin(t*.004)*14,124,f.look||defaultLook,f.age)
    for(let i=0;i<12;i++)b(57+i*6,124+Math.sin(t*.004+i)*3,6,2,'#a3f8ff')
   }
  }else if(n===1){
@@ -4234,10 +4262,10 @@ function drawAnnex(p,f,t,hero=f,action=false){
   drawItem(p,{id:7,x:313,y:129,rot:0},t)
  }
  drawItem(p,{id:-3,x:20,y:176,w:28,h:14},t)
- if(!action||n!==5)heroAt(p,hero,t,f.age)
+ if(!action||n!==5)heroAt(p,hero,t,f.age,.54,f.look||defaultLook)
  roomCat(p,238,149,t,f.hat)
  roomLight(p,t,n===4)
- if(action&&n===4)movieSky(p,t,f.age)
+ if(action&&n===4)movieSky(p,t,f.age,.54,f.look||defaultLook)
 }
 
 ;
@@ -4348,7 +4376,7 @@ function openFlat(message='',mode='walk',item=null){
  const tools=annex?`<div class="inline">${btn('flat','返回客厅')+btn('useNear','靠近互动','primary')+btn('album','相册')}</div>`:moving?`<div class="flatNav editTools">${btn('turnDecor','旋转 R')+btn('packDecor:'+item.id,'收纳')+btn('resell:'+item.id,'二手出售')+btn('placeDecor','放在这里','primary')}</div>${btn('layoutHome','取消移动')}`:
  edit?`<div class="inventory">${choices||'<small>还没添置家具，去家具店挑一件吧。</small>'}</div><div class="inline">${btn('decor','去买家具')+btn('flat','完成布置','primary')}</div>`:
  `<div class="inline">${btn('layoutHome','布置房间')+btn('useNear','靠近互动','primary')+btn('decor','家具店')}</div>
- <div class="flatNav">${btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
+ <div class="flatNav">${btn('dressing',icon('shirt')+'我的衣柜')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
  show(icon('house')+(annex?annexNames[s.house]:homes[s.house][0]),
   ribbon(annex?objects.slice(1).map(x=>x.label).join('　·　'):s.house&&!edit?btn('annex',annexNames[s.house]+' ›','gold'):homeFeatures[s.house],'¥'+fmt(s.cash,0))+stage('flatStage','房间，可点击走动或使用方向键')+
   '<div id="flatHint" class="flatHint" role="status"></div>'+tools,true)
@@ -4406,6 +4434,10 @@ function openFlat(message='',mode='walk',item=null){
    item.x=Math.round(point.x/6)*6;item.y=Math.round(point.y/6)*6
    position();return
   }
+  if(!annex&&!edit&&scene.married&&Math.abs(point.x-(hero.x>195?135:243))<23&&point.y>91&&point.y<=163){
+   const key=talkList()[0]
+   return key&&key!=='call'?dinnerScene(key):familyPage()
+  }
   if(!annex&&!edit&&!placed(1)&&distance(point,{x:36,y:96})<12){
    target={id:-4,x:36,y:110,w:56,h:24};route=roomPath(objects,hero,target);hint.textContent='去摸摸橘子';return
   }
@@ -4448,9 +4480,10 @@ function openFlat(message='',mode='walk',item=null){
   if(annex){drawAnnex(p,scene,now,hero,active);return}
   const sleeping=active&&[-1,3,5].includes(active.id)
   paintHome(p,scene,now,sleeping?{...hero,y:300}:hero,item)
+  if(!edit&&scene.married&&!sleeping)stamp(p,'heart',hero.x>195?128:236,88+Math.round(Math.sin(now*.004)),.9)
   if(active){
    if(sleeping){
-    stamp(p,'face',active.x-10,active.y-23)
+    sleepingHead(p,active.x,active.y-9,scene.look,scene.age)
     p.fillStyle='#fff5df';p.font='10px pixel';p.fillText('Z z',active.x,active.y-25-Math.round(now/150)%8)
    }else if(active.id===6)movieSky(p,now)
    else for(let j=0;j<3;j++)stamp(p,active.id===0?'down':'heart',active.x-14+j*10,active.y-30-(now/90+j*3)%14,.6,{w:'#61dafa'})
@@ -4503,10 +4536,16 @@ function decorConfirm(id,sell){
 }
 
 function photoView(p,f,t){
- if(f.kind==='together'||f.kind==='news')storyPicture(p,f,t)
+ if(f.kind==='look'){
+  fittingScene(p,t,f.look,0,false,f.age)
+  p.fillStyle='#252137';p.fillRect(0,160,384,56)
+  p.fillStyle='#ffe096';p.font='16px pixel,sans-serif';p.fillText(f.title+' · '+dateStr(f.date),14,182)
+  p.fillStyle='#f1ede6';p.font='12px pixel,sans-serif';p.fillText(f.note,14,203,356)
+ }
+ else if(f.kind==='together'||f.kind==='news')storyPicture(p,f,t)
  else if(f.kind==='outing')souvenirView(p,f,t)
  else if(f.kind==='annex')drawAnnex(p,f,t,f,true)
- else if(f.kind==='car')showroom(p,f.car,t,1,f.age)
+ else if(f.kind==='car')showroom(p,f.car,t,1,f.age,false,f.look||defaultLook)
  else paintHome(p,f,t)
 }
 function ribbonKey(p,x,y){
@@ -4758,6 +4797,15 @@ function streetActor(p,o,t){
  const b=castTile.getContext('2d'),z=actorScale(o),x=Math.round(o.x),y=Math.round(o.y)
  b.clearRect(0,0,96,132);b.save();b.translate(48-x,112-y);drawPerson(b,o,t);b.restore()
  p.save();p.translate(x,y);p.scale(z,z)
+ if(cityWeather()==='雨'){
+  // Ripple a mirrored silhouette across wet paving, fading away from the feet.
+  for(let i=0;i<11;i++){
+   p.globalAlpha=.25-i*.021
+   const drift=Math.round(Math.sin(t/260+i*1.7+x)*i*.35)
+   p.drawImage(castTile,0,102-i*9,96,9,-48+drift,1+i*4,96,4)
+  }
+  p.globalAlpha=1
+ }
  p.save();p.transform(1,0,(x-780)*-.00065,-.35,0,0)
  p.globalAlpha=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-48,-112);p.restore()
  if(o===local()){
@@ -4874,6 +4922,7 @@ function drawRadar(t){
  else simpleStreet(p,zoneId())
  p.fillStyle='#080f29a0';p.beginPath();p.rect(0,0,1536,1024);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
  p.strokeStyle='#faefd4';p.lineWidth=14;p.strokeRect(view.x,view.y,view.w,view.h)
+ if(!zoneId())marker(p,tailorDoor,'#ffb18c',25,true)
  mapTrail(p,local(),route,reduce.matches?0:t)
  const goal=here(mission()[2])
  if(goal.zone===zoneId())marker(p,goal,sunny,34)
@@ -4885,7 +4934,7 @@ function mapPanel(driving=false){
  <div class="flatBar"><span id="mapLocation"></span><span id="mapInfo"></span></div>
  <div class="atlasGrid"><canvas class="mapCanvas" width="1536" height="1024" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas><div id="mapStops"></div></div>`
 }
-const labelY=o=>o.id==='kiosk'?815:o.id==='fishing'?856:o.y-104
+const labelY=o=>o===tailorDoor?196:o.id==='kiosk'?815:o.id==='fishing'?856:o.y-104
 function bindMap(c,zone,choose,v=null){
  const tabs=content.querySelectorAll('[data-zone]'),list=$('mapStops')
  const current=()=>v?v.zone:zoneId()
@@ -4904,7 +4953,7 @@ function bindMap(c,zone,choose,v=null){
    const rival=o.id==='wang'
    return `<button class="btn${rival?' rival':''}" data-point="${o.id}" ${open?'':'disabled'}>${icon(rival?'cup':o.icon||'face')}${rival?'老王·擂台':o.name}</button>`
   }
-  list.innerHTML=d.places.map(point).join('')+(v?'':d.people.map(point).join(''))+
+  list.innerHTML=(v?d.places:walkDoors(d)).map(point).join('')+(v?'':d.people.map(point).join(''))+
    (open?'':btn('estateTab:car',icon('sedan')+'去车行','primary'))
   for(const button of list.querySelectorAll('[data-point]'))button.onclick=()=>onPick(here(button.dataset.point))
  }
@@ -4915,7 +4964,7 @@ function bindMap(c,zone,choose,v=null){
   const closest=(objects,point,limit)=>objects.filter(o=>distance(point(o),pos)<limit).sort((a,b)=>distance(point(a),pos)-distance(point(b),pos))[0]
   if(!v&&zone===current()&&distance(pos,vehicleStop)<62)return locate('vehicle')
   const target=(v?closest(d.places,bay,80):closest(d.people,o=>o,54)||d.people.find(o=>o.id==='wang'&&Math.abs(o.x-pos.x)<40&&Math.abs(o.y-60-pos.y)<40))||
-   closest(d.places,o=>o,62)||d.places.find(o=>inBuilding(o,pos.x,pos.y)||
+   closest(v?d.places:walkDoors(d),o=>o,62)||(v?d.places:walkDoors(d)).find(o=>inBuilding(o,pos.x,pos.y)||
     (Math.abs(pos.x-o.x)<134&&Math.abs(pos.y-labelY(o))<42))||
    (v&&closest(d.places,bay,Infinity))
   if(target)onPick(target)
@@ -4929,7 +4978,7 @@ function bindMap(c,zone,choose,v=null){
   p.fillStyle='#12182e47';p.fillRect(0,0,1536,1024)
   if(near)mapTrail(p,v||local(),v?v.path:route,t)
   p.font='bold 47px pixel,sans-serif';p.textAlign='center'
-  for(const o of d.places){
+  for(const o of v?d.places:walkDoors(d)){
    const active=o.id===goal,w=Math.max(156,46*o.name.length+40)
    const y=labelY(o)
    p.fillStyle=active?sunny:navy;p.fillRect(o.x-w/2,y-39,w,68)
@@ -5225,7 +5274,7 @@ function motorSound(id){
  g.gain.exponentialRampToValueAtTime(.001,t+.78)
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.8)
 }
-function showroom(p,id,t,k,years=age(),reveal=false){
+function showroom(p,id,t,k,years=age(),reveal=false,look=wearing()){
  const [b,edge,light,dot]=brushes(p)
  b(0,0,384,216,'#17152e')
  skylineView(p,12,9,360,110,4,t)
@@ -5252,7 +5301,7 @@ function showroom(p,id,t,k,years=age(),reveal=false){
   }
   p.restore()
  }
- if(k>.7&&(!reveal||k<1||!coachwork[id]))heroAt(p,{x:48,y:162,dir:1},t,years,.87)
+ if(k>.7&&(!reveal||k<1||!coachwork[id]))heroAt(p,{x:48,y:162,dir:1},t,years,.87,look)
  roomCat(p,333,164,t,0)
  roomLight(p,t,false,true)
 }
@@ -5432,7 +5481,7 @@ function souvenirView(p,f,t){
  if(!streetArt[1].naturalWidth)return
  p.drawImage(streetArt[1],0,0,1536,864,0,0,384,216)
  drawMotor(p,f.car,224,171,coachwork[f.car]?2.8:4)
- heroAt(p,{x:coachwork[f.car]?95:139,y:181,dir:0},t,f.age,.9)
+ heroAt(p,{x:coachwork[f.car]?95:139,y:181,dir:0},t,f.age,.9,f.look||defaultLook)
  p.strokeStyle='#fff2cb';p.lineWidth=7;p.strokeRect(0,0,384,216)
  p.font='12px pixel';p.fillStyle='#ffe6a9';p.fillText(dateStr(f.date),302,204)
 }
@@ -5682,7 +5731,7 @@ const dayFrom=n=>Number(new Date(n*86400000).toISOString().slice(0,10).replaceAl
 const yearsFrom=d=>Math.floor((date()-d)/10000)
 const priceTag=n=>'¥'+fmt(n,Number.isInteger(n)?0:2)
 function startChronicle(legacy=false){
- if(s.life)return
+ if(s.life){startBlock();return}
  const base=worth()
  s.life={since:date(),legacy,base,baseProfit:s.profit,index:quote(0).price,fees:0,first:null,
   jobs:paths.map(()=>({shifts:0,wages:0,owner:0,returns:0})),wages:0,returns:0,vault:0,split:0,
@@ -5690,7 +5739,7 @@ function startChronicle(legacy=false){
   friends:{},posts:[],interviews:{},dates:{},family:{support:false,partner:null,married:0,child:0},
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
- makeResidents()
+ makeResidents();startBlock()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
 function note(text,kind='生活'){
@@ -5738,6 +5787,7 @@ function marketFeeling(){
 function trackLifeOrder(id,sell,qty,price,cost,f){
  const l=s.life
  l.fees=round2(l.fees+f)
+ if(!sell)brokenWord()
  if(!sell&&!l.first)l.first={id,day:date(),price,qty,cost}
  if(sell)journey().records.at(-1).net=cost
  marketFeeling()
@@ -5751,6 +5801,10 @@ function settleChronicle(){
  if(l.lowDays>=2)temperament(-Math.min(6,l.lowDays),'连续 '+l.lowDays+' 个交易日亏损')
  const event=headlines.find(a=>a[0]===date())
  if(event)note('沪上晚报 · '+event[1],'市场')
+ const F=l.family
+ if(F.partner&&!F.pact&&!F.broken&&!F.loss&&!F.lossDiscussed&&s.exposure&&s.pnl<=-Math.max(500,s.exposure*.03)){
+  F.loss=true;note('收盘后，'+here(F.partner).name+'问你今晚能不能一起聊聊。')
+ }
  settleResidents()
 }
 function vaultMove(n){
@@ -5799,7 +5853,7 @@ function acquireAsset(type,id,plan){
  if(plan.vault)vaultMove(-plan.vault)
  if(plan.principal)l.loans[type]={balance:plan.principal,principal:plan.principal,left:plan.term,term:plan.term,next:dayNumber()+30}
  else delete l.loans[type]
- if(id)l.assets[type]={id,since:date(),km:0,revenue:0,receipt:plan}
+ if(id)l.assets[type]={id,since:date(),km:0,revenue:0,receipt:plan,savedRent:0}
  else delete l.assets[type]
  if(l.goal?.type===type&&l.goal.id===id){note('攒钱计划达成！'+(type==='car'?cars:homes)[id][0]+' 到手。','成就');l.goal=null}
 }
@@ -5824,6 +5878,7 @@ function newCalendarDay(session){
  if(l.mind<32)adjust(-12,0,-2)
  temperament(l.mind<55?3:l.mind<70?1:0,'睡了一觉')
  if(session)distributeResidents()
+ blockDay()
  for(const [key,loan] of Object.entries(l.loans)){
   if(loan.next===n+1)note((key==='car'?'车贷':'房贷')+'明天扣款，记得留现金。','账户')
   if(loan.next<=n)repay(key)
@@ -5846,9 +5901,10 @@ function newCalendarDay(session){
  }
  if(F.appointment&&n>F.appointment){
   const r=l.dates[F.partner]
-  r.affinity=Math.max(0,r.affinity-10);F.appointment=0
+  r.affinity=Math.max(0,r.affinity-10);F.appointment=0;F.missed=true
   temperament(-5,'错过约定');note('你错过了晚上的约定。对方留了一句“下次记得说一声”。')
  }
+ houseDay()
  if(eraId(date())!==eraId(dayFrom(n-1)))note('新年代 · '+eras[eraId(date())][1])
 }
 // One shift per calendar day. The normal clock handles all intermediate prices and stops.
@@ -5950,6 +6006,7 @@ function settleResidents(){
 function helpNeighbor(id){
  const r=s.life.friends[id]
  if(!r||r.helpDay===date()||s.energy<9)return false
+ if(r.street.stage<2&&!r.street.rebuilding)r.street.saved+=r.street.daily/2
  r.helpDay=date();adjust(-9,0,6);bond(id);temperament(3,'陪'+here(id).name+'聊了一会儿')
  if(id==='zhou')s.food+=2
  else if(id==='landlord')earn(55)
@@ -5963,9 +6020,9 @@ const romances={
  rain:['小雨','银行职员，周末扛着旧相机找老上海。','我最喜欢傍晚六点，街灯亮了，窗户也亮了。','我想留一笔不碰股票的钱。你会怎么做？','每份工资先存一点','先赚够钱再说',0],
  lan:['阿岚','面馆主厨，正在试第十九种葱油配方。','赶早市买菜，收摊了才有时间看看江。','我想试着开自己的小店。你会选哪条街？','选租金最贵的那条','去老街摆几天摊试试',1]
 }
-const outingsTogether=[
+const outingsTogether=()=>[
  ['沿街散步',0,8,8,'等红灯的时候，我们约好不看手机。','pin'],
- ['分享一碗黄鱼面',58,8,13,'面端上来的时候，多了一双筷子。','ramen'],
+ ['分享一碗黄鱼面',streetPrices().meals[1],8,13,'面端上来的时候，多了一双筷子。','ramen'],
  ['滨江路看日落',96,12,16,'我们坐在堤岸上，一直等到最后一班船。','sedan'],
  ['在家看场电影',28,4,13,'片子放到一半，橘子已经睡在中间了。','house']
 ]
@@ -5979,7 +6036,7 @@ function meetPartner(id){
  return dates[id]
 }
 function together(id,k){
- const r=s.life.dates[id],F=s.life.family,option=outingsTogether[k]
+ const r=s.life.dates[id],F=s.life.family,option=outingsTogether()[k]
  if(!r||!option||r.last===date()||F.partner&&F.partner!==id)return '今天不方便，再约个时间吧。'
  const [title,cost,energy,points,text]=option
  if(cost>s.cash&&cost>0||s.energy<energy)return '现金或精力不够，试试散步。'
@@ -5989,7 +6046,11 @@ function together(id,k){
  spend(cost);adjust(-energy,0,12);temperament(6,'和'+here(id).name+title)
  r.last=date();r.count++;bond(id)
  r.affinity=clamp(r.affinity+points+(id==='rain'&&k===2||id==='lan'&&k===1?4:0)+(kept?10:0))
- if(kept)F.appointment=0
+ if(kept){F.appointment=0;F.missed=false}
+ if(F.dream?.left){
+  F.dream.left--
+  if(!F.dream.left)dreamOpens()
+ }
  const pic=memory((kept?'如约而至 · ':'')+title,text,'','together')
  pic.withId=id;pic.scene=k
  log('生活',here(id).name+' · '+title+'，亲密度 '+r.affinity)
@@ -6123,6 +6184,40 @@ function lifeTitle(){
  return l.returns>=100000?'弄堂实业家':l.family.child&&l.family.married?'有家有牵挂':s.profit>=s.fund?'穿越牛熊':s.profit<0&&l.wages>-s.profit?'补仓劳动模范':l.jobs.some(c=>c.owner)?'自己的老板':s.house&&s.car?'安家上海':s.trades>90?'手续费贡献者':s.trades?'股海浮沉':'空仓观察员'
 }
 
+// Fictional living costs for each era. Historical quotes never use these multipliers.
+const expensesByEra=[
+ {rent:30,food:18,scale:.55,meals:[8,26]},
+ {rent:42,food:24,scale:.75,meals:[12,38]},
+ {rent:55,food:32,scale:1,meals:[18,58]},
+ {rent:75,food:40,scale:1.25,meals:[24,72]}
+]
+const streetPrices=()=>expensesByEra[Math.max(0,eraId(date()))]
+const priceToday=base=>Math.round(base*streetPrices().scale)
+function eraAlmanac(i=eraId(date())){
+ if(!eras[i]||i>eraId(date()))return
+ const cost=expensesByEra[i]
+ const menu=eras.map(([since,label],j)=>btn('almanac:'+j,label,j===i?'primary':'btn',j>eraId(date()))).join('')
+ lifeShow(icon('calendar')+'街头变迁 · '+eras[i][1],
+  '<canvas id="windowShop" width="384" height="165" style="width:100%;image-rendering:pixelated"></canvas>'+
+  '<div class="lifePair">'+menu+'</div>'+
+  lifeCard('<h3>'+String(eras[i][0]).slice(0,4)+' 年起 · '+eras[i][1]+'</h3><p>'+eras[i][2]+'</p>'+
+   line('房租 / 日常生活费 · 每天',priceTag(cost.rent)+' / '+priceTag(cost.food))+
+   line('葱油拌面 / 黄鱼面',cost.meals.map(priceTag).join(' / '))+
+   line('本地工作',eras[i][3]+' · '+eras[i][4]))+
+  '<small>物价为游戏设定。跨年代后按新价格结算，已经购买的东西不会补差价。</small>'+
+  lifePair(btn('paper','返回晚报'),btn('locate:tailor','去裁缝铺')))
+ stageLoop($('windowShop'),(p,t)=>{
+  const [b]=brushes(p)
+  skylineView(p,0,0,384,146,i===0?1:i===3?3:2,t)
+  b(0,140,384,25,'#977875');b(0,146,384,2,'#d9ae89')
+  p.save();p.translate(192-tailorDoor.x,146-tailorDoor.y+18)
+  storefront(p,t,i,600);p.restore()
+  drawQiang(p,89,156,1.6,{...defaultLook,coat:[6,2,1,4][i]},t,1)
+  roomCat(p,294,151,t,0)
+  return reduce.matches
+ })
+}
+
 ;
 'use strict'
 // World-space detail, with the same clock, camera and depth order as the player.
@@ -6152,7 +6247,7 @@ function drawBrolly(p,x,y,color){
  p.restore()
 }
 function dayStreet(p,zone,t){
- const hour=minuteOfDay()/60,weather=cityWeather(),sun=dayLight(),year=eraId(date())
+ const hour=minuteOfDay()/60,weather=cityWeather(),sun=dayLight(),year=Math.max(0,eraId(date()))
  p.save()
  const g=p.createLinearGradient(0,0,0,900)
  const night=1-sun
@@ -6198,19 +6293,23 @@ function dayStreet(p,zone,t){
   const dir=i%2?1:-1,speed=30+(i*17)%51
   const progress=(i*293+t*speed/1000)%1756
   const x=dir===1?progress-110:1646-progress,y=(zone===0?407:zone===1?464:476)+(i%3)*7
+  if(p===ctx&&zone===zoneId()&&Math.abs(local().x-x)<62&&Math.abs(local().y-y)<125)continue
   if(!pass(x,y,zone)||districts[zone].people.some(o=>Math.abs(o.x-x)<55&&Math.abs(o.y-y)<80))continue
   p.save();p.translate(Math.round(x),y);p.scale(.68,.68)
   const coat=['#936785','#596783','#3d766f','#a46a44','#a49779'][i%5]
-  drawPerson(p,{x:0,y:0,i,dir,walk:true,color:coat,hair:i%3?'#40283d':'#554751'},t)
+  if(i%2){
+   const styles=[[6,3,7],[2,0,3],[1,5,0],[4,2,1]][year]
+   drawQiang(p,0,0,1.85,{coat:styles[i%3],cap:year>1&&i===3?10:8,eyes:13},t,dir,true,i===5)
+  }else drawPerson(p,{x:0,y:0,i,dir,walk:true,color:coat,hair:i%3?'#40283d':'#554751'},t)
   if(weather==='雨'){p.scale(2.65,2.65);drawBrolly(p,0,0,i%2?'#405885':'#c5634a')}
   p.restore()
  }
  if(zone){
   const dir=(dayNumber()+zone)%2?1:-1,period=year<2?14500:9500
   const progress=(t+zone*3137)%period/period
-  const id=year<2?1:[2,3,5,1][(Math.floor((t+zone*3137)/period)+dayNumber())%4]
+  const id=year<2?1:(year===3?[5,6,3,5]:[2,3,2,1])[(Math.floor((t+zone*3137)/period)+dayNumber())%4]
   const x=dir>0?progress*2440-210:1740-progress*2440
-  const y=vehicleStop.y>=600?district().road[0]:district().road[1]
+  const y=vehicleStop.y>=600?districts[zone].road[0]:districts[zone].road[1]
   if(x>-130&&x<1666)drawMotor(p,id,x,y,2.36,dir,t,true,t>0)
  }else{
   const x=(t*.135+dayNumber()*61)%2450-100
@@ -6253,7 +6352,8 @@ function streetMood(p,o,t){
  p.restore()
 }
 function personalSprite(p,id,x,y,t,scale=.64){
- const person=id==='kid'?{id:'kid',hair:'#523344',color:'#f6a637'}:here(id)
+ const person=id==='kid'?{id:'kid',hair:'#523344',color:'#f6a637'}:
+  id==='mom'?{id:'mom',hair:'#71595a',color:'#ab526a'}:here(id)
  if(!person)return
  p.save();p.translate(x,y);p.scale(scale,scale)
  drawPerson(p,{...person,x:0,y:0,dir:0,walk:false},t)
@@ -6263,7 +6363,7 @@ function personalSprite(p,id,x,y,t,scale=.64){
 function lifeSky(p,t,f=homeFrame()){
  drawHarbor(p,t,f.minute??minuteOfDay(),f.date)
  if(f.car)drawMotor(p,f.car,f.child?313:290,121,coachwork[f.car]?1.75:2,1,t)
- heroAt(p,{x:164,y:121,dir:1},t,f.age)
+ heroAt(p,{x:164,y:121,dir:1},t,f.age,.54,f.look||defaultLook)
  roomCat(p,130,122,t,f.hat)
  if(f.withId)personalSprite(p,f.withId,199,121,t)
  if(f.child)personalSprite(p,'kid',237,122,t,Math.min(.56,.32+Math.floor((f.date-f.child)/10000)*.015))
@@ -6276,13 +6376,6 @@ function storyPicture(p,f,t){
  p.font='12px pixel,sans-serif';p.fillStyle='#e2bd9f';p.fillText(dateStr(f.date)+'   ·   '+f.age+' 岁',19,197)
 }
 
-// Keep errands on the same walkable pavement so map pins and navigation agree.
-function dailyPlace(o,t){
- const m=minuteOfDay(),dir=o.i%2?-1:1
- const shift=m<430||m>=1200?0:m<690?dir*59:m<840?-dir*92:m<1030?dir*36:-dir*53
- const x=o.base+shift+Math.sin(t/3600+o.i*5)*(shift?27:8)
- return pass(x,o.y,o.zone)?x:o.base
-}
 function roomStrip(p,name,t){
  const hall=name==='上海证券营业部',shop=name==='生活商店',cafe=name==='紫藤咖啡馆'
  const [b,edge,glow,disc]=brushes(p)
@@ -6350,7 +6443,7 @@ function dateBackdrop(p,f,t){
   p.drawImage(block,855,152,681,285,0,0,384,139)
   b(0,0,384,139,'#47225244')
   for(const x of [60,319])glow(x,63,67,'#ffbd578c')
-  heroAt(p,{x:164,y:127,dir:1,walk:true},t,f.age)
+  heroAt(p,{x:164,y:127,dir:1,walk:true},t,f.age,.54,f.look||defaultLook)
   personalSprite(p,f.withId,212,127,t);roomCat(p,122,127,t,f.hat)
   for(let i=0;i<30;i++)b((i*53+t/65)%384,(i*163+t/51)%139,3,2,'#ffcec6ba')
  }else if(f.scene===1){
@@ -6369,7 +6462,7 @@ function dateBackdrop(p,f,t){
   }
   b(0,95,384,44,'#a15a40')
   for(let i=0;i<4;i++)b(0,99+i*11,384,1,'#723541')
-  heroAt(p,{x:134,y:113,dir:1},t,f.age)
+  heroAt(p,{x:134,y:113,dir:1},t,f.age,.54,f.look||defaultLook)
   personalSprite(p,f.withId,244,113,t,.68)
   edge(85,91,213,38,'#cc804d');b(87,93,209,4,'#ffb865');b(87,120,209,7,'#81473b')
   for(const x of [148,234]){
@@ -6389,7 +6482,7 @@ function dateBackdrop(p,f,t){
   glow(194,63,114,'#9baffc6e')
   b(0,102,384,37,'#48344d')
   edge(67,65,252,60,'#533c66');edge(76,96,234,29,'#885573')
-  heroAt(p,{x:151,y:118,dir:1},t,f.age)
+  heroAt(p,{x:151,y:118,dir:1},t,f.age,.54,f.look||defaultLook)
   personalSprite(p,f.withId,225,118,t,.65)
   roomCat(p,186,111,t,f.hat)
   edge(263,87,17,17,'#eb5352')
@@ -6406,6 +6499,706 @@ function dateBackdrop(p,f,t){
    glow(x,y,35,'#ff8b685c')
   }
  }
+}
+
+;
+'use strict'
+// Wardrobe purchases count as expenses. Photos keep a separate outfit snapshot.
+const threads=[
+ // Name, slot, ticket price, description, fabric (light, midtone, shade, trim, trousers)
+ ['晴空夹克','coat',0,'刚来上海那天穿的，口袋里还有一张车票。','#86e7fa','#329bd7','#275689','#fff1cc','#364467'],
+ ['橘子卫衣','coat',168,'宽松连帽衫，胸前绣着一只小橘猫。','#ffcd70','#f88939','#b34436','#fff2cd','#33435d'],
+ ['绿茵校队','coat',268,'拼袖棒球衫，背号 08。','#73dbb5','#258882','#184861','#ffefcd','#364776'],
+ ['弄堂侦探','coat',580,'双排扣长风衣，腰带里藏着一张小纸条。','#ffdf9b','#cf8d50','#884439','#732f39','#49394b'],
+ ['晚风骑士','coat',880,'机车皮衣、银拉链，还有一条会飘的红围巾。','#8096ab','#3b4761','#252236','#fc4744','#374866'],
+ ['陆家嘴精英','coat',1680,'修身三件套，配酒红领带和漆皮鞋。','#6477a0','#34446c','#222543','#b52b4c','#313655'],
+ ['江南月白','coat',2180,'月白色长衫，青瓷盘扣，墨色云纹。','#fffce5','#c5e0df','#7194ac','#186278','#245269'],
+ ['开门红','coat',3888,'绛红唐装，金线滚边，背后一枚如意结。','#ff9e68','#cd3847','#812442','#ffe17b','#402e48'],
+ ['自然黑发','cap',0,'吹一吹弄堂里的晚风。'],
+ ['旧报童帽','cap',88,'焦糖色软呢，侧面一粒铜扣。','#ffcf89','#b87346','#703b33'],
+ ['海盐球帽','cap',128,'藏蓝帽檐，一颗柠檬黄小星星。','#88beeb','#365787','#263458'],
+ ['草莓毛帽','cap',258,'粗针织的翻边，头顶一颗绒球。','#ffad8c','#e44b56','#982e52'],
+ ['金丝边镜','eyes',0,'细镜框，镜片上有一点天光。'],
+ ['摘下眼镜','eyes',0,'换上隐形眼镜，轻装出门。'],
+ ['外滩墨镜','eyes',188,'就算今天跌停，也没人看得见你的眼神。']
+]
+const slots={coat:'套装',cap:'帽子',eyes:'眼镜'}
+const defaultLook={coat:0,cap:8,eyes:12}
+function dresser(){
+ return s.life.dresser??={...defaultLook,owned:[0,8,12,13]}
+}
+function wearing(){
+ if(!s.life)return defaultLook
+ const {coat,cap,eyes}=dresser()
+ return {coat,cap,eyes}
+}
+function dressUp(id){
+ const item=threads[id]
+ if(!Number.isInteger(id)||!item||s.ended)return false
+ const d=dresser(),[name,slot,tag]=item,price=priceToday(tag)
+ if(d[slot]===id)return false
+ if(!d.owned.includes(id)){
+  if(s.cash<price)return false
+  spend(price);d.owned.push(id);adjust(0,0,4)
+  log('生活','梧桐裁缝铺 · '+name+'，花了 '+priceTag(price)+'，心情 +4。')
+ }
+ d[slot]=id
+ if(item[2]&&!s.photos?.some(p=>p.tag==='firstSuit'))memory('第一件新衣','穿着'+name+'在橱窗前多站了一会儿。','firstSuit','look')
+ return true
+}
+
+// 32 × 46 native pixel rig. The feet are the origin in every pose.
+// Draw integer pixels before scaling so collars and glasses stay sharp on small screens.
+function drawQiang(p,x,y,z,look,t,dir=0,walk=false,older=false){
+ const {coat,cap,eyes}=look
+ const [,,,,hi,base,lo,trim,pants]=threads[coat]
+ const side=Math.abs(dir)===1,back=dir===2,ink='#181833',skin='#ffcf99',shade='#db795e',milk='#fff4d9'
+ const dark=older?'#504969':'#262442',hair=older?'#8f8c9f':'#383852',shine=older?'#d4ccd0':'#626484'
+ const stride=walk?Math.sin(t*.016):0,bob=walk?Math.round(Math.abs(stride)*1.6):Number(t>0&&Math.cos(t*.003)>.55)
+ const long=coat===3||coat===6,zip=side?3:0
+ const r=(u,v,w,h,c)=>{p.fillStyle=c;p.fillRect(u,v,w,h)}
+ p.save();p.translate(Math.round(x),Math.round(y));p.scale(dir===-1?-z:z,z)
+ // The foot stays on the ground through the support half of a stride.
+ function leg(i){
+  const lift=walk?Math.max(0,Math.cos(t*.016)*i):0,h=Math.round(lift*3)
+  const hip=side?i-3:i>0?0:-6
+  const ankle=side?Math.round(i*stride*5)-3+i:hip
+  const knee=Math.round((hip+ankle)/2+(side?lift*2:0))
+  const top=-13-bob,bottom=-4-h
+  for(let v=top;v<=bottom;v++){
+   const k=(v-top)/(bottom-top),u=Math.round(k<.5?hip+2*k*(knee-hip):knee+(2*k-1)*(ankle-knee))
+   r(u,v,6,1,ink);r(u+1,v,4,1,side&&i>0?'#2d3047':pants)
+   if(v<bottom-1)r(u+1,v,1,1,'#ffffff26')
+   if(k>.57&&k<.74)r(u+2,v,2,1,'#11133366')
+  }
+  const k=ankle+(side?0:i<0?-1:0)
+  r(k,-4-h,6,4,ink);r(k+(back?0:1),-3-h,6,3,ink)
+  r(k+1,-3-h,4,1,coat===5?'#7a4f46':lo)
+  r(k+1,-2-h,5,1,coat===5?'#c89167':milk)
+  if(!back&&coat!==5)r(k+4,-3-h,1,1,milk)
+ }
+ leg(1);leg(-1)
+ p.translate(0,-bob)
+ if(coat===4){
+  const u=side?-10:-8,v=-22+Math.round(Math.sin(t*.008))
+  r(u,-23,6,6,ink);r(u+1,-22,4,4,'#a21f3f')
+  r(u-5,v,7,4,ink);r(u-4,v+1,6,2,trim)
+ }
+ function arm(i){
+  // A continuous sleeve follows the elbow, with the near arm opposite the near leg.
+  const shoulder=side?(i<0?-5:2):i<0?-9:4
+  const cuff=shoulder+(side?-Math.round(i*stride*4):i)
+  const end=-14-(side?Math.round(Math.abs(stride)*2):Math.round(i*stride))
+  const fabric=coat===2?trim:base
+  for(let v=-22;v<=end;v++){
+   const k=(v+22)/(end+22)
+   const u=Math.round(shoulder+(cuff-shoulder)*k+(side?-1:i)*Math.sin(k*Math.PI))
+   r(u,v,5,1,ink)
+   if(v===-22)continue
+   r(u+1,v,3,1,v===end?(coat===7?trim:lo):fabric)
+   if(v<end-1)r(u+1,v,v===-21?3:1,1,hi)
+   if(v<end&&v>-20)r(u+3,v,1,1,'#25153033')
+  }
+  r(cuff,end+1,5,3,ink);r(cuff+1,end+3,3,1,ink)
+  r(cuff+1,end+1,3,2,skin);r(cuff+1,end+2,1,1,shade)
+  if(!side){r(i>0?4:-7,-22,3,2,fabric);r(i>0?4:-7,-22,3,1,hi)}
+ }
+ if(side)arm(1)
+ const w=side?6:7,end=long?-7:-11
+ r(-w,-23,w*2,23+end,ink);r(1-w,-22,w*2-2,21+end,base)
+ r(1-w,-20,2,19+end,lo);r(w-2,-21,1,20+end,hi)
+ r(1-w,end-2,w*2-2,1,coat===7?trim:lo)
+ if(long){r(-w-1,-12,w*2+2,5,ink);r(-w,-12,2*w,4,base);r(-w,-9,2*w,1,lo)}
+ if(back){
+  if(coat===0||coat===3){
+   r(-5,-22,10,10,ink);r(-4,-21,8,8,'#ad5031');r(-4,-21,8,4,'#ed9047');r(-1,-18,2,2,'#ffec94');r(-3,-15,6,1,'#f3ae64')
+  }else if(coat===2){
+   r(-4,-20,3,5,trim);r(-3,-19,1,3,base);r(0,-20,3,5,trim);r(1,-19,1,1,base);r(1,-17,1,1,base)
+  }else if(coat===7){
+   for(const i of [-1,1])for(const j of [-1,1])r(i*2-1,-18+2*j,3,1,trim)
+   r(-1,-19,2,6,trim)
+  }else{r(-5,-22,10,4,lo);r(-4,-22,8,3,coat===4?trim:hi)}
+ }else{
+  r(zip-2,-24,4,4,shade);r(zip-1,-23,3,3,skin)
+  if(coat===0||coat===5||coat===4){
+   r(zip-2,-21,side?3:5,8,milk)
+   for(let j=0;j<3;j++){
+    r(zip-4+j,-22+j,2,3,hi)
+    if(!side)r(3-j,-22+j,2,3,lo)
+   }
+   if(coat===5){r(zip,-20,1,6,trim);r(zip-1,-20,3,1,trim);r(-5,-18,2,1,milk)}
+   if(coat===4){r(-6,-23,12,3,trim);r(-5,-21,6,1,'#a21f3f');r(zip-2,-18,1,6,'#b8c7df')}
+   if(!coat){r(-5,-16,2,1,hi);r(-5,-21,1,7,'#ad5031')}
+  }else if(coat===1){
+   r(-6,-23,12,3,lo);r(-5,-23,10,2,hi)
+   r(zip-3,-18,5,4,trim);r(zip-3,-19,1,1,trim);r(zip+1,-19,1,1,trim)
+   r(zip-2,-17,1,1,ink);r(zip,-17,1,1,ink)
+  }else{
+   r(zip,-21,1,long?12:8,coat===2?trim:lo)
+   for(let j=-20;j<-12;j+=3){
+    r(zip-2,j,coat===6||coat===7?4:1,1,trim)
+    if(coat===3&&!side)r(zip+2,j,1,1,trim)
+   }
+   if(coat===3){r(-w+1,-15,w*2-2,2,lo);r(zip-1,-15,2,2,hi)}
+   if(coat===6){r(-5,-11,3,1,trim);r(-4,-12,1,1,trim);r(-2,-10,3,1,trim)}
+   if(coat===2)r(-5,-19,2,3,trim)
+  }
+ }
+ if(side&&(coat===0||coat===3)){
+  r(-9,-22,5,10,ink);r(-8,-21,3,8,'#ad5031');r(-8,-21,3,4,'#ec9752')
+  r(-8,-16,1,2,'#ffd789')
+ }
+ if(coat===1&&back){
+  r(-5,-22,10,5,lo);r(-4,-21,8,3,hi);r(-3,-17,6,1,lo)
+  r(-5,-14,10,1,'#ffc067')
+ }
+ if(!side)arm(1)
+ arm(-1)
+ // Jaw, sideburns and separate front, profile and rear hair silhouettes.
+ r(-7,-40,14,17,ink);r(-10,-37,20,10,ink);r(-9,-38,18,13,ink)
+ r(-6,-41,11,2,ink);r(-5,-24,11,1,ink)
+ r(-9,-36,18,9,dark);r(-7,-38,14,13,dark)
+ r(-4,-40,8,2,dark);r(-8,-38,15,5,hair);r(-6,-39,12,4,hair)
+ r(-10,-34,3,6,dark);r(-10,-36,3,5,hair)
+ if(!back){
+  const left=side?-2:-7
+  r(left,-35,8-left,10,shade);r(left+1,-34,7-left,9,skin)
+  r(side?-1:-4,-25,side?8:9,3,ink)
+  r(side?0:-5,-26,side?8:11,2,shade);r(side?1:-4,-26,side?7:10,2,skin)
+  if(side){r(8,-34,2,9,ink);r(8,-33,1,7,skin);r(9,-30,2,3,ink);r(9,-29,1,1,skin)}
+  const ear=side?-4:-9
+  r(ear,-30,3,4,shade);r(ear,-30,2,3,skin);r(ear+1,-29,1,2,shade)
+  r(left-1,-34,2,5,dark)
+  r(-8,-37,16,3,hair);r(-7,-35,4,3,dark);r(-4,-36,4,3,dark)
+  r(-6,-33,2,2,dark);r(0,-36,3,2,dark);r(4,-36,4,2,dark);r(6,-35,3,2,dark)
+  r(-5,-36,4,2,hair);r(1,-36,2,2,hair)
+  const blink=t>0&&t%3900>3730
+  if(eyes!==13)r(side?-1:-7,-31,side?12:16,1,ink)
+  for(const u of side?[3]:[-6,2]){
+   if(eyes!==13){
+    r(u,-31,6,4,ink);r(u+1,-27,4,1,ink)
+    r(u+1,-30,4,3,eyes===14?'#334269':'#ffdfb6')
+    r(u+1,-30,2,1,eyes===14?'#6ac6e7':'#fffceb')
+    r(u,-31,2,1,'#b27b41');r(u+1,-27,4,1,eyes===14?ink:'#7d4b43')
+   }
+   if(eyes!==14){
+    r(u+(side?3:2),blink?-28:-30,2,blink?1:3,ink)
+    if(!blink)r(u+(side?3:2),-30,1,1,'#fffaf3')
+    r(u+2,-33,3,1,'#6d3839')
+   }
+   r(u,-26,2,1,'#f99474')
+  }
+  r(side?6:-1,-25,3,1,'#9d4643')
+ }else{
+  r(-8,-31,16,6,dark);r(-6,-27,12,3,dark)
+  r(-7,-25,3,2,ink);r(3,-25,3,2,ink);r(-3,-23,6,1,shade)
+  for(const u of [-7,-3,0,4])r(u,-34,2,4,hair)
+ }
+ r(-8,-37,3,1,shine);r(-6,-38,5,1,shine);r(-7,-36,2,1,shine)
+ r(-3,-37,4,1,shine);r(5,-37,2,1,shine)
+ r(-9,-35,2,1,shine);r(-7,-39,1,1,ink);r(-5,-40,3,1,shine)
+ if(!back){
+  r(-4,-35,2,3,hair);r(-3,-34,1,3,dark);r(0,-36,3,1,shine)
+  r(2,-35,2,2,dark);r(3,-34,1,2,hair);r(5,-37,2,1,dark)
+ }
+ r(-5,-42,3,3,ink);r(-6,-43,2,1,ink);r(-4,-41,2,2,hair)
+ r(-2,-41,4,2,hair);r(1,-42,3,1,ink);r(-11,-34,2,1,ink)
+ if(cap!==8){
+  const [,,,,bright,fabric,shadow]=threads[cap]
+  r(-8,-41,16,7,ink);r(-10,-39,20,6,ink);r(-5,-42,10,6,ink)
+  r(-9,-38,18,4,fabric);r(-7,-40,14,5,fabric);r(-4,-41,8,2,fabric)
+  r(-7,-39,5,1,bright);r(-5,-40,3,1,bright)
+  if(cap===11){
+   r(-3,-45,6,4,ink);r(-2,-45,4,3,milk)
+   r(-10,-36,20,3,bright);for(let i=-9;i<10;i+=3)r(i,-36,1,3,fabric)
+  }else{
+   r(-9,-35,18,1,shadow)
+   if(!back){
+    r(side?2:-7,-35,side?12:16,3,ink);r(side?3:-6,-35,side?10:14,2,shadow)
+    r(side?4:-5,-35,6,1,bright);r(side?6:0,-39,2,3,'#ffdf7c')
+   }
+  }
+ }
+ p.restore()
+}
+
+function fittingScene(p,t,outfit,dir,walk,years=age()){
+ const [b,edge,glow,disc]=brushes(p)
+ b(0,0,384,160,'#472638')
+ for(let x=0;x<384;x+=9)b(x,0,8,130,x%2?'#703842':'#814341')
+ for(const x of [17,263]){
+  edge(x,13,104,100,'#e4a261')
+  skylineView(p,x+4,17,96,92,2,t)
+  b(x+48,14,4,97,'#63303a');b(x,51,102,3,'#63303a')
+ }
+ for(let i=0;i<6;i++){
+  b(0,118+8*i,384,8,i%2?'#a55940':'#b96948')
+  for(let j=0;j<7;j++)b(j*68+(i%2)*32,118+8*i,1,8,'#653344')
+ }
+ edge(125,4,134,134,'#ae663a');edge(130,8,124,126,'#ffdb87')
+ const g=p.createLinearGradient(148,12,220,126)
+ g.addColorStop(0,'#392841');g.addColorStop(1,'#956557')
+ edge(135,12,114,117,g)
+ for(const side of [-1,1]){
+  const x=192+side*61
+  for(let y=17;y<128;y+=17){
+   disc(x,y,3,'#ffdda2');disc(x,y,2,'#fffade');glow(x,y,10,'#ffd3748f')
+  }
+  for(let i=0;i<6;i++){
+   const u=192+side*(65+i*4)
+   b(u,0,5,82-i*10,i%2?'#89324b':'#a93e53')
+   b(u,82-i*10,5,3,'#f5b661')
+  }
+  b(192+side*138,0,2,22,'#25192d')
+  disc(193+side*138,24,8,'#ffe496')
+  b(181+side*138,17,23,8,'#2a6869')
+  b(178+side*138,23,29,3,'#f6bb62')
+  glow(193+side*138,28,43,'#ffd06a9c')
+ }
+ edge(12,107,96,30,'#743846')
+ for(const xx of [18,63]){edge(xx,113,40,17,'#a85c41');b(xx+15,118,8,3,'#ffc773')}
+ for(let i=0;i<2;i++)b(23+i*70,56,3,52,'#442634')
+ edge(18,51,84,6,'#d8995c')
+ for(let i=0;i<5;i++){
+  const [, , , ,h,c,d]=threads[[2,3,1,5,7][i]],x=25+13*i
+  edge(x+6,53,4,12,'#f1b974');edge(x,63,20,35,c);b(x+2,64,12,2,h)
+  edge(x-3,67,8,25,d);b(x-2,68,5,14,c);b(x-2,68,2,9,h)
+ }
+ edge(274,111,95,26,'#4a273a');b(277,112,90,3,'#d78855')
+ for(let i=0;i<4;i++){
+  edge(321+i%2*3,103-i*8,37,9,['#285a74','#ffd887','#bc5255','#ffb378'][i])
+  b(325+i%2*3,104-i*8,22,2,'#fffed456')
+ }
+ roomCat(p,295,109,t,0)
+ const oval=(w,h,c)=>{p.fillStyle=c;p.beginPath();p.ellipse(192,141,w,h,0,0,Math.PI*2);p.fill()}
+ oval(96,15,'#522333');oval(93,14,'#f7b465');oval(89,12,'#ad3644');oval(80,10,'#d2514a')
+ glow(192,86,95,'#ffca6161');oval(34,6,'#471b38a1')
+ drawQiang(p,192,142,3,outfit,t,dir,walk,years>=42)
+ for(let i=0;i<7;i++){
+  const x=145+(i*37)%93,y=28+(i*29)%94
+  if(Math.sin(t*.003+i*7)<.6||Math.abs(x-192)<30)continue
+  b(x-2,y,5,1,'#fff8b4');b(x,y-3,1,7,'#fffadd')
+ }
+}
+function sleepingHead(p,x,y,look,years){
+ p.save();p.beginPath();p.rect(x-12,y-23,24,23);p.clip()
+ drawQiang(p,x,y+22,1,look,3800,0,false,years>=42)
+ p.restore()
+}
+function updatePortraits(){
+ const look=wearing(),key=Object.values(look).join('.')+'.'+age()
+ for(const el of document.querySelectorAll('[data-act="profile"] i[data-i="face"]')){
+  if(el.dataset.look===key)continue
+  el.dataset.look=key
+  const c=document.createElement('canvas')
+  c.width=c.height=30
+  drawQiang(c.getContext('2d'),15,46,1,look,0,0,false,age()>=42)
+  el.replaceChildren(c)
+ }
+}
+function noticeLook(id){
+ const d=dresser(),seen=d.seen??={}
+ const lines={
+  uncle:['','橘子也有这么一件吗？','这背号好，球场和股市都讨个彩头。','小伙子，穿这么严实，来查我的消息源啊？','围巾不错，就盼着屏幕也这么红。','一身西装，差点把你认成营业部经理。','这盘扣，我年轻时也穿过。','好一个开门红！这件衣服借爷叔穿一日可好？'],
+  k:['','这只小猫能当我下期的封面吗？','今天穿队服，是来踢馆的？','风衣配上这条街，封面不用愁了。','等一等，围巾飘起来那一帧，我要拍！','今天是你来主持收盘直播？','这衣服真上镜。','这一身红，我的直播间都亮了。'],
+  rain:['','这只绣上去的猫，跟你家的好像。','转过去让我拍一下背号。','这件风衣很适合雨天的老上海。','走慢一点，我想拍你围巾飞起来的样子。','别动，领带有点歪，我来。','穿这件去江边，照片一定好看。','街灯一亮，这抹红就更好看了。'],
+  lan:['','袖口卷起来，别蘸到汤。','今天踢球了吗？给你多加一勺面。','口袋里是不是藏了我的菜单？','红围巾跟今天的辣油很配。','领带收好，今天的汤汁多。','白衣服？我给你拿条围裙。','穿这么喜庆，今晚给你加个荷包蛋。']
+ }
+ const cue=lines[id]?.[d.coat]
+ if(!cue||seen[id]===d.coat)return ''
+ seen[id]=d.coat;save()
+ return cue+' '
+}
+function outfitPhoto(){
+ const d=dresser()
+ if(d.photoDay===date())return toast('今天已经拍过穿搭照了')
+ d.photoDay=date()
+ memory('今天穿这身',Object.values(wearing()).map(i=>threads[i][0]).join(' · '),'','look')
+ save();album()
+}
+function fittingRoom(ownedOnly=false){
+ const d=dresser()
+ let slot='coat',id=ownedOnly?d.coat:threads.findIndex((a,i)=>a[1]==='coat'&&!d.owned.includes(i))
+ if(id===-1)id=d.coat
+ let dir=0,walk=false
+ const preview=()=>({...wearing(),[slot]:id})
+ lifeShow(icon('shirt')+(ownedOnly?'阿强的衣柜':'梧桐裁缝铺'),
+  '<div class="tailorStage"><canvas width="384" height="160" id="mirror" aria-label="全身试衣镜"></canvas>'+
+  btn('rotateLeft','◀','turn left')+btn('rotateRight','▶','turn right')+btn('pose','走两步','pose')+'</div>'+
+  '<div id="tryInfo" aria-live="polite"></div><div id="rail"></div><div id="rack"></div>'+
+  (ownedOnly?btn('lookPhoto','拍照'):'')+
+  lifePair(btn(ownedOnly?'tailor':'dressing',icon('shirt')+(ownedOnly?'去买衣服':'我的衣柜')),btn(ownedOnly?'flat':'shop',ownedOnly?'回到家里':'生活商店')),true)
+ modal.classList.add('tailor')
+ const c=$('mirror')
+ function paint(p,t){fittingScene(p,t,preview(),dir,walk)}
+ const redraw=()=>paint(c.getContext('2d'),0)
+ const turn=n=>{const dirs=[0,1,2,-1];dir=dirs[(dirs.indexOf(dir)+n+4)%4];redraw()}
+ const find=a=>content.querySelector('[data-act="'+a+'"]')
+ find('rotateLeft').onclick=()=>turn(-1);find('rotateRight').onclick=()=>turn(1)
+ find('rotateLeft').ariaLabel='向左转';find('rotateRight').ariaLabel='向右转'
+ find('pose').onclick=()=>{walk=!walk;find('pose').textContent=walk?'站好':'走两步';redraw()}
+ c.onclick=()=>turn(1)
+ function refresh(){
+  const [name,,tag,desc]=threads[id],cost=priceToday(tag),have=d.owned.includes(id),on=d[slot]===id,poor=!have&&s.cash<cost
+  if(ownedOnly){
+   find('lookPhoto').disabled=!on||d.photoDay===date()
+   find('lookPhoto').innerHTML=icon('book')+(d.photoDay===date()?'今天已拍穿搭照':on?'把身上的穿搭拍进相册':'先换上这件再拍照')
+  }
+  const action=on?'穿戴中':have?'换上这件':poor?'还差 '+priceTag(round2(cost-s.cash)):'买下并穿上 '+priceTag(cost)
+  $('tryInfo').innerHTML='<div><strong>'+name+'</strong>　<small>现金 '+priceTag(s.cash)+'</small><small>'+desc+'</small></div>'+btn('takeLook',action,'primary',on||poor)
+  find('takeLook').onclick=e=>{
+   e.stopPropagation()
+   if(priceToday(tag)!==cost){refresh();toast('跨年了，价签已更新');return}
+   if(!dressUp(id)){refresh();return}
+   check();render()
+   if(s.ended)return ending()
+   refresh()
+   if(!have){celebrate();beep(1)}
+   toast(have?'换上了'+name:name+' 已放进衣柜 · 心情 +4')
+  }
+  $('rail').innerHTML=Object.entries(slots).map(([key,title])=>btn('rack:'+key,title,key===slot?'picked':'')).join('')
+  for(const el of $('rail').children)el.onclick=()=>{slot=el.dataset.act.split(':')[1];id=d[slot];refresh()}
+  $('rack').innerHTML=threads.map(([title,type,price],i)=>{
+   const own=d.owned.includes(i)
+   if(type!==slot||ownedOnly&&!own)return ''
+   return btn('try:'+i,'<canvas width="40" height="50"></canvas>'+title+'<small>'+(d[type]===i?'穿戴中':own?'已拥有':priceTag(priceToday(price)))+'</small>',id===i?'picked':'')
+  }).join('')
+  for(const el of $('rack').children){
+   const i=Number(el.dataset.act.split(':')[1])
+   el.onclick=()=>{id=i;refresh()}
+   drawQiang(el.firstChild.getContext('2d'),20,47,1,{...wearing(),[slot]:i},0,0,false,age()>=42)
+  }
+  redraw()
+  if(modal.scrollTop>0)modal.scrollTop=Math.min(modal.scrollTop,c.offsetTop)
+ }
+ refresh()
+ let lastCash=s.cash,lastDay=date()
+ stageLoop(c,(p,t)=>{
+  if(s.cash!==lastCash||lastDay!==date()){
+   lastCash=s.cash;lastDay=date();refresh()
+  }
+  if(!reduce.matches||walk)paint(p,t)
+ })
+}
+
+;
+'use strict'
+// The pop-up occupies the gap between existing buildings, sharing the home car park.
+// Project shallow shop solids onto the street with the camera centred on the player.
+function storefront(p,t,year=eraId(date()),eye=view.x+view.w/2){
+ const {x,y}=tailorDoor
+ const [paint,dark,glint]=[
+  ['#a04232','#5a2831','#f4be6c'],['#246461','#193444','#f1ce80'],
+  ['#9c354a','#53253c','#ffd497'],['#30466c','#24233f','#8ff3df']
+ ][year]
+ const [b,edge,glow]=brushes(p)
+ const shadow='#281b33',cream='#fff0cd',lean=Math.max(-.39,Math.min(.39,(eye-x)/1000))
+ const project=([u,h,d])=>[Math.round(u+(lean-u/1100)*d),Math.round(-h-d*(.42-h/1650))]
+ function face(vertices,color){
+  p.beginPath();for(const a of vertices)p.lineTo(...project(a))
+  p.closePath();p.fillStyle=color;p.fill()
+ }
+ function prism(u,h,w,height,depth,front,top,side){
+  const v=u+w,H=h+height,e=lean>0?v:u
+  face([[e,h,0],[e,H,0],[e,H,depth],[e,h,depth]],side)
+  face([[u,H,0],[v,H,0],[v,H,depth],[u,H,depth]],top)
+  b(u,-H,w,height,front)
+ }
+ p.save();p.translate(x,y-18)
+ p.fillStyle='#26162b70';p.beginPath();p.ellipse(0,1,75,11,0,0,Math.PI*2);p.fill()
+ prism(-62,0,124,137,38,dark,paint,shadow)
+ prism(-67,-3,134,9,42,'#593845','#d19871','#55384a')
+ edge(-57,-111,114,107,paint)
+ for(let i=-51;i<=54;i+=6)b(i,-104,2,98,dark)
+ edge(-52,-95,61,67,glint)
+ edge(-50,-92,57,61,'#6a3d42')
+ for(let i=0;i<3;i++){
+  const a=-46+i*17
+  b(a,-87,16,52,i%2?'#f89f59':'#ffa954')
+  b(a,-77,19,2,dark);b(a+6,-77,2,6,dark)
+  const [,,,,hi,mid,lo]=threads[[[6,3,7],[3,2,4],[1,2,5],[4,7,1]][year][i]]
+  edge(a+2,-71,13,29,mid);b(a+4,-70,8,3,hi)
+  edge(a,-67,5,19,lo);b(a+1,-66,2,14,mid);b(a+9,-65,2,20,lo)
+  b(a+4,-47,8,2,hi)
+ }
+ glow(-23,-68,63,'#ffbb544a')
+ b(-55,-31,66,5,glint);b(-52,-26,61,3,dark)
+ edge(13,-97,41,93,glint);edge(16,-94,35,90,'#422b3c')
+ edge(19,-92,29,58,'#eb9355');b(21,-90,7,53,'#ffc16d')
+ b(33,-91,3,56,dark);b(20,-67,28,3,dark)
+ b(22,-29,4,4,glint);b(23,-29,2,12,glint)
+ edge(-68,-139,136,33,dark);edge(-65,-136,130,27,paint,glint)
+ p.textAlign='center';p.font='bold 19px pixel,sans-serif'
+ p.fillStyle=shadow;p.fillText('梧桐裁缝铺',1,-114,115)
+ p.fillStyle=cream;p.fillText('梧桐裁缝铺',0,-116,115)
+ prism(-70,139,140,5,44,dark,paint,shadow)
+ for(let i=0;i<12;i++){
+  const u=-66+i*11,col=i%2?paint:cream
+  face([[u,94,-13],[u+11,94,-13],[u+11,104,0],[u,104,0]],col)
+  b(u,-89,11,6,i%2?dark:'#e0aa79');b(u+1,-83,9,2,i%2?dark:'#e0aa79')
+ }
+ if(year>0){
+  edge(-52,-22,60,15,year===3?'#133457':dark,glint)
+  p.font='11px pixel,sans-serif';p.fillStyle=glint
+  p.fillText(['','量体定制','扫码支付','直播上新'][year],-22,-11)
+ }
+ if(year===3)for(let i=0;i<14;i++)b(-60+i*9,-142,4,2,(i+Math.floor(t/550))%3?glint:paint)
+ if(year<2){
+  b(55,-121,26,4,dark);b(76,-119,2,14,shadow)
+  edge(65,-107,24,35,'#b43732',glint);stamp(p,'shirt',69,-96)
+ }
+ glow(32,-34,55,'#ffe28144')
+ p.restore()
+}
+
+;
+'use strict'
+// Feet coordinates are shared with the player's route solver and the map.
+// Slots start at midnight, 06:00, 09:00, noon, 14:00, 18:00 and 22:00.
+const bells=[0,6,9,12,14,18,22]
+const rounds={
+ uncle:['220 410 回家听戏','610 410 营业部泡茶','700 410 看大屏','1170 410 排队买面','650 410 找股友','620 580 长椅下棋','220 410 回家听戏'],
+ k:['1380 930 剪视频','1260 520 拍早市','900 410 拍开盘','1340 510 吃午饭','780 580 录盘中点评','1180 950 直播复盘','1380 930 剪视频'],
+ wang:['870 590 想明天的盘','900 590 练擂台','880 590 守擂','1220 570 饭后散步','910 590 守擂','850 590 摆夜擂','870 590 收摊'],
+ zhou:['380 940 清点退件','380 940 分拣快递','690 940 送货','400 950 回站吃饭','150 420 送快递','370 940 晚班交接','380 940 清点退件'],
+ lin:['1080 950 通宵修程序','1070 950 买咖啡','1200 950 远程办公','830 940 买盒饭','1130 950 写程序','720 930 顺路买菜','1080 950 通宵修程序'],
+ rain:['350 420 收相机','950 950 拍晨光','350 420 网点上班','1030 580 拍老街','350 420 网点值班','1360 940 洗照片','350 420 收相机'],
+ lan:['1200 410 试新菜','1170 410 开火熬汤','1330 410 备料','1320 410 午市出餐','820 930 买调味料','1210 410 晚市出餐','1200 410 试新菜'],
+ landlord:['130 420 守夜','150 420 晒被子','160 580 巡水表','160 410 做午饭','280 580 择菜','180 420 等房客','130 420 守夜'],
+ captain:['400 700 巡夜','350 470 开早班船','480 700 收缆绳','670 460 吃江鲜','360 470 查船票','900 730 看潮水','400 700 巡夜'],
+ analyst:['1200 460 校对讲稿','630 460 布置会场','890 460 主持路演','310 680 约人喝咖啡','690 470 开会','870 960 广场散步','1200 460 校对讲稿'],
+ chen:['380 480 看海外市场','940 960 晨跑','360 480 开晨会','1190 460 见客户','940 480 听路演','320 470 开复盘会','380 480 看海外市场']
+}
+const projects={
+ uncle:['修好旧收音机','办弄堂戏曲夜'],k:['攒到第一台相机','租下直播间'],wang:['给擂台换屏幕','搬到离擂台近的弄堂'],
+ zhou:['买到二手面包车','和青梅竹马阿敏结婚'],lin:['搬出合租房','开了自己的工作室'],rain:['攒到一支定焦镜头','办老街摄影展'],
+ lan:['换了一口铸铁锅','支起深夜小面摊'],landlord:['修好漏雨的屋顶','翻新整排老房子'],
+ captain:['带老伴坐游轮','搬到江边养老'],analyst:['考下证书','和同学小陆结婚'],chen:['还清房贷','办了一所夜校']
+}
+function cycleSlot(m=minuteOfDay()){
+ for(let i=bells.length-1;i>0;i--)if(m>=bells[i]*60)return i
+ return 0
+}
+function itinerary(o,k=cycleSlot()){
+ const r=s.life.friends[o.id].street
+ let slot=rounds[o.id][k]
+ if(r.rebuilding&&k===5)slot=['420 960 驿站兼职','860 460 小馆兼职','1190 960 地铁口兼职'][o.zone]
+ else if(r.stage===2&&[0,5,6].includes(k)){
+  slot=({zhou:'110 580 回家陪阿敏',lin:'340 580 回新家',lan:'1350 520 深夜面摊',captain:'1160 720 江边新家',wang:'500 590 新家楼下',analyst:'370 480 陪小陆散步'})[o.id]||slot
+ }
+ const [x,y,task]=slot.split(' ')
+ return {x:+x,y:+y,task}
+}
+function startBlock(){
+ for(const o of people){
+  const daily=80+o.i*8+o.zone*22
+  s.life.friends[o.id].street??={stage:0,daily,saved:0,goal:(o.i+2+o.zone*3)*daily,diary:[]}
+ }
+ const a=s.life.assets.house
+ if(a)a.savedRent??=Math.max(0,dayNumber()-Math.floor(utcDate(a.since)/dayMs))*55
+}
+function streetPost(o,text){
+ const l=s.life,r=l.friends[o.id].street
+ r.diary.unshift({day:date(),text});r.diary.length=Math.min(r.diary.length,4)
+ l.posts.unshift({id:o.id,day:date(),text});l.posts.length=Math.min(l.posts.length,45)
+ if(r.stage===2&&!r.rebuilding)note(o.name+' · '+text,'际遇')
+}
+function blockDay(){
+ for(const o of people){
+  const r=s.life.friends[o.id],a=r.street
+  const stress=residentValue(r)<r.base*.6
+  if(stress&&!a.rebuilding){
+   a.rebuilding=true
+   streetPost(o,'账户跌破本金六成，先把计划放一放。今晚开始接夜班。')
+  }else if(!stress&&a.rebuilding){
+   a.rebuilding=false;streetPost(o,'终于不用再接夜班了，可以继续攒钱了。')
+  }
+  if(a.rebuilding||a.stage===2)continue
+  a.saved+=a.daily
+  if(a.saved<a.goal)continue
+  a.saved-=a.goal
+  const text=projects[o.id][a.stage++]
+  a.goal=a.daily*(18+o.i*2)
+  streetPost(o,text+'。'+(a.stage===1?'下一件事想请你搭把手。':'想想刚搬来上海的那天，像做梦一样。'))
+ }
+}
+function blockCard(o){
+ const a=s.life.friends[o.id].street,k=cycleSlot(),next=(k+1)%bells.length
+ const history=a.diary.map(x=>entry([x.day,'生活',x.text])).join('')
+ return lifeCard(line(districts[o.zone].name+' · '+itinerary(o).task,bells[next]+':00 '+itinerary(o,next).task)+
+  (a.stage<2?line('目标 · '+projects[o.id][a.stage],a.rebuilding?'暂缓':priceTag(a.saved)+' / '+priceTag(a.goal))+lifeBar(100*a.saved/a.goal)+
+   '<small>每天结余 '+priceTag(a.daily)+'，帮忙一次多攒半天。生活费与投资账户分开。</small>':'<small>心愿都实现了。</small>')+history)
+}
+const errands=new WeakMap()
+function planRounds(d,box,instant=false){
+ const busy=[],slot=cycleSlot(),day=date()
+ for(const o of d.people){
+  const goal=itinerary(o,slot)
+  // Find a nearby unoccupied tile, including when the player parks on the usual spot.
+  const free=(x,y)=>pass(x,y,o.zone)&&(!box||Math.abs(y-box.y)>110||Math.abs(x-box.x)>box.half+45)&&
+   (o.zone!==0||Math.abs(y-tailorDoor.y)>100||Math.abs(x-tailorDoor.x)>92)&&
+   busy.every(n=>Math.abs(n.x-x)>80||Math.abs(n.y-y)>100)
+  outer:for(let radius=0;radius<=400;radius+=10)for(const side of [1,-1]){
+   const x=goal.x+side*radius
+   if(free(x,goal.y)){goal.x=x;break outer}
+  }
+  busy.push(goal)
+  const old=errands.get(o)
+  if(instant||!old||old.day!==day){
+   Object.assign(o,{x:goal.x,y:goal.y,walk:false,dir:0})
+  }
+  errands.set(o,{day,slot,path:pathTo(goal.x,goal.y,o,o.zone),parking:box?.x,car:s.car})
+ }
+}
+function walkRounds(dt){
+ const d=district(),e=errands.get(d.people[0])
+ if(!e||e.slot!==cycleSlot()||e.day!==date()||e.parking!==vehicleStop.x||e.car!==s.car)planRounds(d,vehicleBounds(vehicleStop),reduce.matches)
+ for(const o of d.people){
+  const {path}=errands.get(o)
+  o.walk=false
+  if(!path.length||destination===o||distance(o,local())<84){o.dir=0;continue}
+  const [x,y]=path[0],dx=x-o.x,dy=y-o.y,r=Math.hypot(dx,dy),step=dt*(85+o.i*4)
+  o.dir=Math.abs(dx)>Math.abs(dy)?Math.sign(dx):dy>0?0:2
+  if(r<=step){o.x=x;o.y=y;path.shift()}
+  else{o.x+=dx*step/r;o.y+=dy*step/r}
+  o.walk=true
+ }
+}
+
+;
+'use strict'
+// Conversations stay pending until the player makes a choice. A promise is only
+// broken by a filled buy, never by an order preview, a sale or a failed order.
+const dreamTitle=F=>F.partner==='rain'?'弄堂暗房':'周末面摊'
+function dinnerSubjects(F=s.life.family){
+ const rain=F.partner==='rain'
+ const subjects={
+  call:['回家陪爸妈吃饭','“衣服穿暖和了没？上回你说手头紧，这个月就别给家里寄东西了。”',
+   ['寄两件保暖衣','¥160 · 心态 +6'],['讲讲今天的事','心态 +2']],
+  missed:['那碗凉掉的面','“等到店打烊，我才想明白。我想听你说一声，哪怕就一句今天来不了。”',
+   ['明天六点，我等你','重新约会 · 亲密 +4'],['我先把碗洗了','不另约时间 · 亲密 +1']],
+  loss:['睡前还在看盘','“你说再买一点就能回本。我们这几天先过好日子，好吗？”',
+   ['到第三个早晨之前不买入','守约亲密 +8 · 违约 −12'],['给家里先存一笔','转存 ¥500 · 亲密 +4']],
+  broken:['一张新的交割单','“我看到成交提醒了。难过的是你答应我以后，又一个人做了决定。”',
+   ['一起把账算清楚','精力 −8 · 亲密 +6'],['让我冷静一下','亲密 −2']],
+  budget:['桌上的还款单','“月供快到了，手里的现金只够撑几天。要不要动一动存款？”',
+   ['转回一部分存款','最多 ¥1,000 · 亲密 +3'],['这几天我去接活','暂停自动存钱 · 亲密 +1']],
+  dream:[rain?'窗帘背后的红灯泡':'写了十九遍的菜单',rain?'“我想给老街坊洗照片。借来的放大机周末就到，咱们一起弄间暗房吧。”':'“我试了十九种葱油，想在周末摆摊试试。你能陪我去挑口锅吗？”',
+   ['买好设备，今天开张','¥1,200 · 每周收入 ¥180'],['用家里现成的，慢慢做','再约会 3 次开张 · 每周收入 ¥120']],
+  child:['小禾抓周','“我把小木勺和画笔摆在一起，小禾偏偏抱住了橘子。我们给孩子留点什么？”',
+   ['存一笔成长金','转存 ¥800 · 亲密 +5'],['录一段睡前故事','心态 +5 · 亲密 +3']]
+ }
+ return subjects
+}
+function talkList(){
+ const l=s.life,F=l.family,active=[]
+ if(F.partner){
+  if(F.broken)active.push('broken')
+  if(F.missed&&!F.appointment)active.push('missed')
+  if(F.loss&&!F.pact)active.push('loss')
+  if(F.married){
+   if(!F.reserve&&Object.values(l.loans).some(a=>a.next-dayNumber()<=3&&s.cash<a.balance/a.left+a.balance*.003+300))active.push('budget')
+   if(!F.dream)active.push('dream')
+   if(F.child&&!F.keepsake)active.push('child')
+  }
+ }
+ if(!F.call)active.push('call')
+ return active
+}
+function dreamOpens(){
+ const F=s.life.family,D=F.dream
+ D.next=dayNumber()+7
+ note(dreamTitle(F)+'开张了，每周能给家里添 '+priceTag(D.proceeds)+'。','成就')
+ memory(dreamTitle(F)+'的第一位客人','街坊带来的第一份礼物，是一盆能养得活的绿萝。','opened','together')
+}
+function houseDay(){
+ const l=s.life,F=l.family,n=dayNumber()
+ if(!F.partner)return
+ if(F.pact&&n>=F.pact){
+  F.pact=0
+  const r=l.dates[F.partner]
+  r.affinity=clamp(r.affinity+8)
+  temperament(6,'做到了答应的事')
+  note('三天没买入。'+here(F.partner).name+'在冰箱上贴了一颗小红星。')
+  memory('贴在冰箱上的星星','第一次，等待也变成了两个人的事。','keptWord','together')
+ }
+ const D=F.dream
+ if(D?.next&&n>=D.next){
+  earn(D.proceeds);D.total+=D.proceeds;D.next=n+7
+  log('生活',dreamTitle(F)+'这周赚了 '+priceTag(D.proceeds)+'。')
+ }
+}
+function brokenWord(){
+ const l=s.life,F=l.family
+ if(!F.pact)return
+ F.pact=0;F.broken=true
+ const r=l.dates[F.partner]
+ r.affinity=clamp(r.affinity-12)
+ temperament(-6,'没守住承诺')
+ note('买入后，'+here(F.partner).name+'想和你谈谈。亲密 −12。')
+}
+function answerDinner(subject,i){
+ const l=s.life,F=l.family,r=l.dates[F.partner]
+ if(!talkList().includes(subject)||![0,1].includes(i))return false
+ let points=0
+ const [title,,a,b]=dinnerSubjects()[subject]
+ if(subject==='call'){
+  if(!i&&s.cash<160)return false
+  if(!i)spend(160)
+  F.call=true;temperament(i?2:6,'爸妈的电话')
+ }else if(subject==='missed'){
+  if(!i&&!familyChoice('plan'))return false
+  F.missed=false;points=i?1:4
+ }else if(subject==='loss'){
+  if(i&&!vaultMove(500))return false
+  if(i)points=4
+  else F.pact=dayNumber()+3
+  F.loss=false;F.lossDiscussed=true
+ }else if(subject==='broken'){
+  if(!i&&s.energy<8)return false
+  if(!i)adjust(-8)
+  points=i?-2:6;F.broken=false
+ }else if(subject==='budget'){
+  if(!i&&!vaultMove(-Math.min(1000,savings())))return false
+  if(i)F.budget='time'
+  F.reserve=true;points=i?1:3
+ }else if(subject==='dream'){
+  if(!i&&s.cash<1200)return false
+  F.dream={left:i?3:0,proceeds:i?120:180,total:0}
+  if(!i){spend(1200);dreamOpens()}
+ }else if(subject==='child'){
+  if(!i&&!vaultMove(800))return false
+  F.keepsake=i?'睡前故事':'成长金'
+  if(i)temperament(5,'一起录了一段睡前故事')
+  points=i?3:5
+  memory('小禾的'+F.keepsake,'你长大以后，还会记得橘子吗？','keepsake','together')
+ }
+ if(r)r.affinity=clamp(r.affinity+points)
+ F.lastTalk=title+' · '+(i?b:a)[0]
+ log('生活',F.lastTalk)
+ return true
+}
+function dinnerMenu(){
+ const F=s.life.family,D=F.dream
+ return talkList().map(key=>btn('dinner:'+key,icon(key==='call'?'house':'heart')+'饭桌上的事 · '+dinnerSubjects()[key][0]+' ›','primary')).join('')+
+  (F.pact?lifeCard('<b>我们的约定</b><p>到 '+dateStr(dayFrom(F.pact))+' 早上之前不买入，可以卖出。守约亲密 +8，违约 −12。</p>'):'')+
+  (D?lifeCard(line(dreamTitle(F),D.left?'再约会 '+D.left+' 次开张':'赚了 '+priceTag(D.total))+
+   (D.left?btn('love:'+F.partner,'约会，一起筹备'):'<small>下次结算 '+dateStr(dayFrom(D.next))+' · '+priceTag(D.proceeds)+'</small>')):'')+
+  (F.lastTalk?'<small>上次谈话 · '+F.lastTalk+'</small>':'')
+}
+function dinnerScene(key){
+ if(!talkList().includes(key))return familyPage()
+ const F=s.life.family,[title,lineText,...options]=dinnerSubjects()[key]
+ const disabled={call:[s.cash<160],loss:[false,s.cash<500],broken:[s.energy<8],budget:[savings()<=0],dream:[s.cash<1200],child:[s.cash<800]}
+ lifeShow(icon('heart')+title,'<canvas id="dinnerStage" width="384" height="139" style="width:100%;image-rendering:pixelated"></canvas>'+
+  lifeCard('<b>'+(key==='call'?'妈妈':here(F.partner).name)+'</b><p>'+lineText+'</p>')+
+  line('现金 '+priceTag(s.cash),'家庭存款 '+priceTag(savings()))+
+  options.map(([name,desc],i)=>row('answerDinner:'+key+':'+i,name,desc,'›',!!disabled[key]?.[i])).join('')+
+  btn('family','稍后再谈'))
+ const f=homeFrame()
+ f.withId=key==='call'?'mom':F.partner
+ f.scene=1
+ stageLoop($('dinnerStage'),(p,t)=>{dateBackdrop(p,f,t);return reduce.matches})
 }
 
 ;
@@ -6463,7 +7256,7 @@ function chapters(){
  l.read=0;updateLifeHUD();save()
  const options=[
   ['friends','pin','街坊动态',l.posts[0]?here(l.posts[0].id).name+'更新了近况':'去见见街坊'],
-  ['family','heart','爱情与家庭',F.partner?here(F.partner).name+(F.appointment?' · 有约':' · 亲密 '+l.dates[F.partner].affinity):'相遇与陪伴'],
+  ['family','heart','爱情与家庭',talkList().length?'有 '+talkList().length+' 件事想聊聊':F.partner?here(F.partner).name+(F.appointment?' · 有约':' · 亲密 '+l.dates[F.partner].affinity):'相遇与陪伴'],
   ['career','case','职业生涯',l.jobs.some(c=>c.owner)?'今日营业中':best?'已晋升 '+best+' 级':'从第一份工作开始'],
   ['assets','house','安家计划',l.goal?assetName(l.goal.type,l.goal.id):'存钱 · 买房买车'],
   ['paper','calendar','时代剪报',era()[1]+' · '+unlockedNews().length+' 期'],
@@ -6491,7 +7284,7 @@ function friendsPage(){
  const l=s.life
  const cards=people.map(o=>{
   const r=l.friends[o.id]
-  return row('friend:'+o.id,o.name+' · '+o.role,neighbors[o.id][0]+'　'+districts[o.zone].name,colorNum((residentValue(r)-r.personal-r.base)*100/r.base,'%'))
+  return row('friend:'+o.id,o.name+' · '+o.role,districts[o.zone].name+' · '+itinerary(o).task,colorNum((residentValue(r)-r.personal-r.base)*100/r.base,'%'))
  }).join('')
  lifeShow(lifeIcon('pin','街坊动态'),'<small>每位街坊都用自己的模拟账户买卖，收盘后写下近况。收益率已扣除兼职补贴。</small>'+
   (l.posts.length?lifeCard(l.posts.slice(0,3).map(a=>entry([a.day,'际遇',here(a.id).name+'　'+a.text])).join('')):'')+
@@ -6510,7 +7303,7 @@ function seePal(id){
 function residentPage(id){
  const o=here(id),prefs=neighbors[id],r=s.life.friends[id]
  const near=outdoors()&&zoneId()===o.zone&&distance(local(),o)<130
- lifeShow(o.name+' · '+prefs[0],friendCard(id,prefs[3])+line('日常',residentStatus(r))+
+ lifeShow(o.name+' · '+prefs[0],friendCard(id,prefs[3])+blockCard(o)+line('日常',residentStatus(r))+
   line('账户 / 本金',priceTag(residentValue(r))+' / '+priceTag(r.base))+
   line('持仓',r.stock?stocks[r.stock].name+'　'+r.qty+' 股':'空仓')+
   line('交易盈亏',colorNum(round2(residentValue(r)-r.personal-r.base)))+
@@ -6528,7 +7321,7 @@ function appointmentBar(){
 }
 function familyPage(){
  const l=s.life,F=l.family,r=l.dates[F.partner]
- let body=F.appointment?appointmentBar():''
+ let body=(F.appointment?appointmentBar():'')+dinnerMenu()
  if(F.partner){
   const name=here(F.partner).name
   body+=row('love:'+F.partner,name+' · '+(F.married?'结婚':'恋爱')+'第 '+(dayNumber()-Math.floor(utcDate(F.married||F.started)/dayMs)+1)+' 天','一起走过 '+r.count+' 次约会　·　去约会、看纪念照','♥ '+r.affinity)
@@ -6556,7 +7349,7 @@ function lovePage(id){
  const l=s.life,r=l.dates[id],F=l.family,lines=romances[id],partner=F.partner===id
  if(!r)return locate(id)
  const taken=F.partner&&!partner,answer=r.count&&r.answer===null&&!taken
- let body=friendCard(id,answer?lines[3]:lines[2])+line('亲密度 '+r.affinity+' / 100','约会 '+r.count+' 次')+lifeBar(r.affinity,'#ff8c9b')
+ let body=friendCard(id,answer?lines[3]:noticeLook(id)+lines[2])+line('亲密度 '+r.affinity+' / 100','约会 '+r.count+' 次')+lifeBar(r.affinity,'#ff8c9b')
  if(answer)body+=lifePair(btn('answerHeart:'+id+':0',lines[4]),btn('answerHeart:'+id+':1',lines[5]))
  if(taken)body+='<small>你已经有伴侣了。可以继续做街坊，聊近况。</small>'
  else{
@@ -6564,7 +7357,7 @@ function lovePage(id){
   else if(!F.married)body+=btn('wedding','结婚 · 需要亲密度 75 和 5 次约会','primary',r.affinity<75||r.count<5)
   if(F.appointment)body+=F.appointment===dayNumber()&&minuteOfDay()>=1080?'<small class="gold">赶上约定了！选一种方式共度今晚，亲密额外 +10。</small>':appointmentBar()
   if(r.last===date())body+=btn('tomorrow:'+id,icon('moon')+'今天已经见过了 · 睡到明早')
-  else if(F.appointment!==dayNumber()||minuteOfDay()>=1080)body+=outingsTogether.map(([title,cost,energy,points,text,ico],k)=>{
+  else if(F.appointment!==dayNumber()||minuteOfDay()>=1080)body+=outingsTogether().map(([title,cost,energy,points,text,ico],k)=>{
    const problem=k===2&&!s.car?'需要车':k===3&&!s.house&&!placed(6)?'需要住房或家庭影院':cost>0&&cost>s.cash?'现金不足':s.energy<energy?'精力不足':''
    return row('outingDate:'+id+':'+k,lifeIcon(ico,title),'精力 −'+energy+'　亲密 +'+points+' 起',problem||priceTag(cost),!!problem)
   }).join('')
@@ -6639,7 +7432,7 @@ function plaque(type){
  const next=loan?round2((loan.left===1?loan.balance:round2(loan.principal/loan.term))+round2(loan.balance*.003)):0
  return lifeCard('<h3>'+lifeIcon(type==='car'?'sedan':'house',assetName(type,a.id))+'</h3>'+
   line(dateStr(a.since)+(a.legacy?' 起记录':' 入手'),'相伴 '+(days+1)+' 天')+
-  (type==='car'?line('开过 '+fmt(a.km,1)+' 公里','接单收入 '+priceTag(a.revenue)):earnedLine('已省租金',days*55))+
+  (type==='car'?line('开过 '+fmt(a.km,1)+' 公里','接单收入 '+priceTag(a.revenue)):earnedLine('已省租金',a.savedRent))+
   (a.receipt?receiptText(a.receipt):'')+
   (loan?line('剩余本金 '+priceTag(loan.balance),loan.left+' 期')+
    line(dateStr(dayFrom(loan.next))+' 扣款',priceTag(next))+
@@ -6661,6 +7454,7 @@ function paperPage(){
  lifeShow(lifeIcon('calendar','时代剪报'),
   '<section class="newsprint"><strong>沪 上 晚 报</strong><small>'+dateStr(date())+'　·　'+era()[1]+'</small><p>'+era()[2]+'</p>'+
   (completedDay()?'<small>'+dateStr(completedDay())+' 收市</small><p>'+indexNews(completedDay())+'</p>':'<p>首期行情等待收市。</p>')+'</section>'+
+  btn('almanac:'+eraId(date()),icon('store')+'街头变迁 · 看店铺和物价')+
   '<small>历史大事在当日收盘后解锁。行情取自游戏内的历史日线。街访和人物故事为虚构。</small>'+
   (list.map(([day,title])=>row('news:'+day,title,dateStr(day),s.life.interviews[day]!=null?'已参与':'读报 ›')).join('')||'<small>报摊在等第一份大事剪报。</small>')+lifeBack())
 }
@@ -6727,6 +7521,7 @@ function lifeAction(a,v,u){
  const id=Number(v),k=Number(u),F=l.family
  const run=(ok,next,msg='')=>ok?lifeResult(next,msg):toast('条件未满足，请刷新后重试。')
  switch(a){
+  case 'almanac':eraAlmanac(id);break
   case 'life':chapters();break
   case 'mind':mindPage();break
   case 'friends':friendsPage();break
@@ -6737,6 +7532,8 @@ function lifeAction(a,v,u){
    break
   }
   case 'family':familyPage();break
+  case 'dinner':dinnerScene(v);break
+  case 'answerDinner':run(answerDinner(v,k),familyPage,F.lastTalk);break
   case 'love':lovePage(v);break
   case 'answerHeart':run(heartAnswer(v,k),()=>lovePage(v),k===romances[v][6]?'聊得很投缘 · 亲密 +12':'想法不同也可以慢慢了解 · 亲密 +4');break
   case 'outingDate':{
@@ -6823,7 +7620,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。排班会让时间往前走，遇到际遇或约会会停下。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 8 点，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像查看身家和成就。</p><p>房租每天 55 元，生活费每天 32 元，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。排班会让时间往前走，遇到际遇或约会会停下。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 8 点，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -6850,7 +7647,10 @@ function actions(act){
   case 'visit':visit(v);break
   case 'story':story(v);break
   case 'tipstock':marketUI.tab='stock';s.stock=local().hint.id;travel(false);break
-  case 'meal':if(s.cash>=(id?58:18)){spend(id?58:18);adjust(id?50:30,id?5:0,id?15:5);log('生活',id?'吃了碗黄鱼面。':'吃了碗葱油拌面。');finish('吃饱了，再去逛逛！')}break
+  case 'meal':if(s.cash>=streetPrices().meals[id]){spend(streetPrices().meals[id]);adjust(id?50:30,id?5:0,id?15:5);log('生活',id?'吃了碗黄鱼面。':'吃了碗葱油拌面。');finish('吃饱了，再去逛逛！')}break
+  case 'tailor':fittingRoom();break
+  case 'lookPhoto':outfitPhoto();break
+  case 'dressing':fittingRoom(true);break
   case 'closet':closet();break
   case 'wear':putOn(id);break
   case 'ambiance':ambiance();break

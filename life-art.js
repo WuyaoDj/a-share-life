@@ -26,7 +26,7 @@ function drawBrolly(p,x,y,color){
  p.restore()
 }
 function dayStreet(p,zone,t){
- const hour=minuteOfDay()/60,weather=cityWeather(),sun=dayLight(),year=eraId(date())
+ const hour=minuteOfDay()/60,weather=cityWeather(),sun=dayLight(),year=Math.max(0,eraId(date()))
  p.save()
  const g=p.createLinearGradient(0,0,0,900)
  const night=1-sun
@@ -72,19 +72,23 @@ function dayStreet(p,zone,t){
   const dir=i%2?1:-1,speed=30+(i*17)%51
   const progress=(i*293+t*speed/1000)%1756
   const x=dir===1?progress-110:1646-progress,y=(zone===0?407:zone===1?464:476)+(i%3)*7
+  if(p===ctx&&zone===zoneId()&&Math.abs(local().x-x)<62&&Math.abs(local().y-y)<125)continue
   if(!pass(x,y,zone)||districts[zone].people.some(o=>Math.abs(o.x-x)<55&&Math.abs(o.y-y)<80))continue
   p.save();p.translate(Math.round(x),y);p.scale(.68,.68)
   const coat=['#936785','#596783','#3d766f','#a46a44','#a49779'][i%5]
-  drawPerson(p,{x:0,y:0,i,dir,walk:true,color:coat,hair:i%3?'#40283d':'#554751'},t)
+  if(i%2){
+   const styles=[[6,3,7],[2,0,3],[1,5,0],[4,2,1]][year]
+   drawQiang(p,0,0,1.85,{coat:styles[i%3],cap:year>1&&i===3?10:8,eyes:13},t,dir,true,i===5)
+  }else drawPerson(p,{x:0,y:0,i,dir,walk:true,color:coat,hair:i%3?'#40283d':'#554751'},t)
   if(weather==='雨'){p.scale(2.65,2.65);drawBrolly(p,0,0,i%2?'#405885':'#c5634a')}
   p.restore()
  }
  if(zone){
   const dir=(dayNumber()+zone)%2?1:-1,period=year<2?14500:9500
   const progress=(t+zone*3137)%period/period
-  const id=year<2?1:[2,3,5,1][(Math.floor((t+zone*3137)/period)+dayNumber())%4]
+  const id=year<2?1:(year===3?[5,6,3,5]:[2,3,2,1])[(Math.floor((t+zone*3137)/period)+dayNumber())%4]
   const x=dir>0?progress*2440-210:1740-progress*2440
-  const y=vehicleStop.y>=600?district().road[0]:district().road[1]
+  const y=vehicleStop.y>=600?districts[zone].road[0]:districts[zone].road[1]
   if(x>-130&&x<1666)drawMotor(p,id,x,y,2.36,dir,t,true,t>0)
  }else{
   const x=(t*.135+dayNumber()*61)%2450-100
@@ -127,7 +131,8 @@ function streetMood(p,o,t){
  p.restore()
 }
 function personalSprite(p,id,x,y,t,scale=.64){
- const person=id==='kid'?{id:'kid',hair:'#523344',color:'#f6a637'}:here(id)
+ const person=id==='kid'?{id:'kid',hair:'#523344',color:'#f6a637'}:
+  id==='mom'?{id:'mom',hair:'#71595a',color:'#ab526a'}:here(id)
  if(!person)return
  p.save();p.translate(x,y);p.scale(scale,scale)
  drawPerson(p,{...person,x:0,y:0,dir:0,walk:false},t)
@@ -137,7 +142,7 @@ function personalSprite(p,id,x,y,t,scale=.64){
 function lifeSky(p,t,f=homeFrame()){
  drawHarbor(p,t,f.minute??minuteOfDay(),f.date)
  if(f.car)drawMotor(p,f.car,f.child?313:290,121,coachwork[f.car]?1.75:2,1,t)
- heroAt(p,{x:164,y:121,dir:1},t,f.age)
+ heroAt(p,{x:164,y:121,dir:1},t,f.age,.54,f.look||defaultLook)
  roomCat(p,130,122,t,f.hat)
  if(f.withId)personalSprite(p,f.withId,199,121,t)
  if(f.child)personalSprite(p,'kid',237,122,t,Math.min(.56,.32+Math.floor((f.date-f.child)/10000)*.015))
@@ -150,13 +155,6 @@ function storyPicture(p,f,t){
  p.font='12px pixel,sans-serif';p.fillStyle='#e2bd9f';p.fillText(dateStr(f.date)+'   ·   '+f.age+' 岁',19,197)
 }
 
-// Keep errands on the same walkable pavement so map pins and navigation agree.
-function dailyPlace(o,t){
- const m=minuteOfDay(),dir=o.i%2?-1:1
- const shift=m<430||m>=1200?0:m<690?dir*59:m<840?-dir*92:m<1030?dir*36:-dir*53
- const x=o.base+shift+Math.sin(t/3600+o.i*5)*(shift?27:8)
- return pass(x,o.y,o.zone)?x:o.base
-}
 function roomStrip(p,name,t){
  const hall=name==='上海证券营业部',shop=name==='生活商店',cafe=name==='紫藤咖啡馆'
  const [b,edge,glow,disc]=brushes(p)
@@ -224,7 +222,7 @@ function dateBackdrop(p,f,t){
   p.drawImage(block,855,152,681,285,0,0,384,139)
   b(0,0,384,139,'#47225244')
   for(const x of [60,319])glow(x,63,67,'#ffbd578c')
-  heroAt(p,{x:164,y:127,dir:1,walk:true},t,f.age)
+  heroAt(p,{x:164,y:127,dir:1,walk:true},t,f.age,.54,f.look||defaultLook)
   personalSprite(p,f.withId,212,127,t);roomCat(p,122,127,t,f.hat)
   for(let i=0;i<30;i++)b((i*53+t/65)%384,(i*163+t/51)%139,3,2,'#ffcec6ba')
  }else if(f.scene===1){
@@ -243,7 +241,7 @@ function dateBackdrop(p,f,t){
   }
   b(0,95,384,44,'#a15a40')
   for(let i=0;i<4;i++)b(0,99+i*11,384,1,'#723541')
-  heroAt(p,{x:134,y:113,dir:1},t,f.age)
+  heroAt(p,{x:134,y:113,dir:1},t,f.age,.54,f.look||defaultLook)
   personalSprite(p,f.withId,244,113,t,.68)
   edge(85,91,213,38,'#cc804d');b(87,93,209,4,'#ffb865');b(87,120,209,7,'#81473b')
   for(const x of [148,234]){
@@ -263,7 +261,7 @@ function dateBackdrop(p,f,t){
   glow(194,63,114,'#9baffc6e')
   b(0,102,384,37,'#48344d')
   edge(67,65,252,60,'#533c66');edge(76,96,234,29,'#885573')
-  heroAt(p,{x:151,y:118,dir:1},t,f.age)
+  heroAt(p,{x:151,y:118,dir:1},t,f.age,.54,f.look||defaultLook)
   personalSprite(p,f.withId,225,118,t,.65)
   roomCat(p,186,111,t,f.hat)
   edge(263,87,17,17,'#eb5352')

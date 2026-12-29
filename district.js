@@ -48,6 +48,7 @@ function syncTown(){
  const outdoorsNow=outdoors()
  if(s!==oldLife){
   resetMove();oldLife=s;hoverTarget=null
+  for(const d of districts)planRounds(d,d===district()?vehicleBounds(vehicleStop):null,true)
   // Pre-upgrade saves placed the player 86 or 87 units from the car centre.
   const a=local()
   if(canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
@@ -147,6 +148,7 @@ function move(dt){
 function hitObject(x,y){
  const person=district().people.find(o=>Math.abs(o.x-x)<44&&y>o.y-128&&y<o.y+10)
  if(person)return person
+ if(!zoneId()&&(inBuilding(tailorDoor,x,y)||Math.hypot(x-tailorDoor.x,y-tailorDoor.y)<34))return tailorDoor
  if(hitParkedCar(x,y))return vehicleStop
  return district().places.find(o=>inBuilding(o,x,y)||Math.hypot(x-o.x,y-o.y)<40)
 }
@@ -213,7 +215,12 @@ function stamp(p,name,x,y,z=1,colors={}){
 }
 function drawPerson(p,o,t){
  const a=local(),hero=o===a||o.hero,walk=o===a?walking:o.walk
- const step=walk?Math.round(Math.sin((o===a?stepTime:t*.001)*18)*3):0
+ if(hero){
+  p.save();p.fillStyle='#45253966';p.beginPath();p.ellipse(o.x,o.y-3,21,6,0,0,Math.PI*2);p.fill();p.restore()
+  const clock=reduce.matches?0:o===a&&walk?stepTime*1000:t
+  return drawQiang(p,o.x,o.y,2,wearing(),clock,o.dir,walk,age()>=42)
+ }
+ const step=walk?Math.round(Math.sin(t*.018)*3):0
  const x=Math.round(o.x),y=Math.round(o.y),back=o.dir===2
  const dir=o.dir===-1?-1:1,coat=o.color||'#1584bb',hair=o.hair||'#27213d'
  const skin=o.id==='uncle'?'#f4bc87':'#ffd099',girl=['k','analyst','rain','lan','landlord'].includes(o.id),dark='#221930'
@@ -237,75 +244,77 @@ function drawPerson(p,o,t){
   rect(k,-13+bob/3,4,6,dark);rect(k+1,-12+bob/3,2,3,coat)
   rect(k+1,-9+bob/3,2,2,skin)
  }
- if(hero&&back){rect(-5,-15,10,8,dark);rect(-4,-14,8,6,'#c58846');rect(-2,-12,4,1,'#ffde88')}
  if(girl&&o.id!=='lan'){rect(-8,-21,16,10,dark);rect(-7,-20,14,9,hair)}
- if(hero&&!back){
-  stamp(p,'face',-10,-27,1,(o.older??(age()>=42))?{b:'#777489',d:'#c5c4ce'}:{})
- }else{
-  rect(-7,-26,14,2,dark);rect(-9,-24,18,10,dark)
-  rect(-8,-15,16,2,dark);rect(-5,-14,10,2,dark)
-  rect(-6,-25,12,2,hair);rect(-8,-23,16,8,hair);rect(-6,-24,6,1,'#ffffff42')
-  if(!back){
-   const look=o.dir===1?1:0
-   rect(-6,-20,13,6,skin);rect(-4,-14,9,1,skin);rect(-5,-21,9,1,skin)
-   rect(-7,-21,4,2,hair);rect(5,-21,2,2,hair)
-   if(!hero){
-    rect(-8,-21,1,4,hair);rect(7,-21,1,4,hair)
-    rect(-5,-22,4,2,hair);rect(1,-22,3,2,hair)
-    rect(-6,-17,1,3,'#df895a');rect(-5,-14,2,1,'#df895a')
-    rect(-6,-20,2,1,'#f3ac70');rect(-4,-16,2,1,'#ed9b73')
-    rect(-7,-25,3,2,hair);rect(-4,-26,6,2,hair);rect(-5,-27,5,1,dark)
-    rect(-6,-24,3,1,'#ffffff45');rect(-4,-25,2,1,'#ffffff55')
-    rect(-4,-21,1,2,hair);rect(4,-22,2,1,hair)
-   }
-   if(o.id==='uncle'||o.id==='wang'){
-    rect(-6+look,-19,12,3,dark);rect(-5+look,-18,3,1,'#8889b6');rect(2+look,-18,3,1,'#8889b6')
-   }else for(let side of [-1,1])rect(look+side*3,-18,1,2,dark)
-   rect(-1,-15,3,1,'#a44942')
-   if(o.id==='wang'){
-    stamp(p,'wang',-9,-27,1)
-    rect(-4,-10,3,1,'#435884');rect(0,-10,1,2,'#ef5a46')
-   }
-   if(o.id==='uncle'){
-    rect(-3,-16,7,1,'#f9edd5');rect(-3,-14,7,2,'#fff5df');rect(-2,-12,5,1,hair)
-    rect(-9,-24,18,2,dark);rect(-6,-27,12,3,'#49394d');rect(-6,-25,12,1,'#c09c6e')
-    rect(-5,-12,5,1,'#ffce41')
-    rect(-9,-23,17,1,'#6a4639');rect(-9,-24,18,1,'#332338')
-    rect(-8,-21,2,4,'#efe2d4');rect(7,-20,1,3,'#efe2d4')
-    rect(-5+look,-18,2,1,'#b3cbda');rect(2+look,-18,2,1,'#b3cbda')
-    rect(0,-17,1,2,'#fcc286');rect(-4,-15,2,2,'#f6f0de')
-    rect(2,-15,2,2,'#f6f0de');rect(-2,-12,4,1,'#fff7de')
-    rect(-1,-11,3,2,'#a13525');rect(-3,-12,7,1,'#b93627')
-    rect(7,-10,1,9,'#6d331e');rect(6,-10,3,1,'#ffda50')
-   }
-   if(o.id==='zhou')stamp(p,'helmet',-9,-29,1.3)
-   if(o.id==='lan'){
-    rect(-9,-26,18,4,'#f4f2d1');rect(-6,-28,13,3,'#ffeec4')
-    rect(-9,-23,18,1,'#e89d56');rect(-6,-25,4,1,'#fff')
-    rect(-4,-11,8,4,'#ffeecc');rect(-2,-10,4,2,'#d9a25a')
-   }else if(o.id==='rain'){
-    rect(-7,-22,2,9,hair);rect(5,-21,2,8,hair)
-    rect(-8,-24,3,3,'#ff717f');rect(-6,-24,2,2,'#ffd576')
-    rect(-4,-11,8,4,dark);rect(-3,-12,3,1,'#eee6d4')
-    rect(-1,-11,3,3,'#a5d5e8');rect(0,-10,1,1,'#533c60')
-   }else if(o.id==='landlord'){
-    rect(2,-29,5,5,hair);rect(1,-26,7,1,'#d8bb89')
-    rect(-6,-19,5,2,dark);rect(1,-19,5,2,dark);rect(-1,-19,2,1,dark)
-    rect(-5,-19,2,1,'#f5ca95');rect(2,-19,2,1,'#f5ca95')
-   }else if(girl){rect(-7,-23,1,9,hair);rect(-4,-21,7,1,hair);rect(-2,-20,3,1,hair);rect(-6,-11,12,3,'#9252bf');rect(-6,-8,12,1,'#5d346b');rect(-7,-25,3,4,'#ff8dae');rect(-8,-24,5,2,'#ffedd9');rect(4,-16,2,1,'#ff9c7a')}
-   if(o.id==='chen'){
-    rect(-4,-11,8,4,'#f9e1c0');rect(-1,-11,2,4,'#bc394c')
-    rect(-7,-20,14,3,'#201930');rect(-5,-19,3,1,'#6a87a2');rect(2,-19,3,1,'#6a87a2')
-   }
-   if(o.id==='lin'){rect(-9,-20,2,5,'#82e7ff');rect(7,-20,2,5,'#82e7ff')}
+ rect(-7,-26,14,2,dark);rect(-9,-24,18,10,dark)
+ rect(-8,-15,16,2,dark);rect(-5,-14,10,2,dark)
+ rect(-6,-25,12,2,hair);rect(-8,-23,16,8,hair);rect(-6,-24,6,1,'#ffffff42')
+ if(!back){
+  const look=o.dir===1?1:0
+  rect(-6,-20,13,6,skin);rect(-4,-14,9,1,skin);rect(-5,-21,9,1,skin)
+  rect(-7,-21,4,2,hair);rect(5,-21,2,2,hair)
+  rect(-8,-21,1,4,hair);rect(7,-21,1,4,hair)
+  rect(-5,-22,4,2,hair);rect(1,-22,3,2,hair)
+  rect(-6,-17,1,3,'#df895a');rect(-5,-14,2,1,'#df895a')
+  rect(-6,-20,2,1,'#f3ac70');rect(-4,-16,2,1,'#ed9b73')
+  rect(-7,-25,3,2,hair);rect(-4,-26,6,2,hair);rect(-5,-27,5,1,dark)
+  rect(-6,-24,3,1,'#ffffff45');rect(-4,-25,2,1,'#ffffff55')
+  rect(-4,-21,1,2,hair);rect(4,-22,2,1,hair)
+  if(o.id==='uncle'||o.id==='wang'){
+   rect(-6+look,-19,12,3,dark);rect(-5+look,-18,3,1,'#8889b6');rect(2+look,-18,3,1,'#8889b6')
+  }else for(let side of [-1,1])rect(look+side*3,-18,1,2,dark)
+  rect(-1,-15,3,1,'#a44942')
+  if(o.id==='wang'){
+   stamp(p,'wang',-9,-27,1)
+   rect(-4,-10,3,1,'#435884');rect(0,-10,1,2,'#ef5a46')
   }
+  if(o.id==='uncle'){
+   rect(-3,-16,7,1,'#f9edd5');rect(-3,-14,7,2,'#fff5df');rect(-2,-12,5,1,hair)
+   rect(-9,-24,18,2,dark);rect(-6,-27,12,3,'#49394d');rect(-6,-25,12,1,'#c09c6e')
+   rect(-5,-12,5,1,'#ffce41')
+   rect(-9,-23,17,1,'#6a4639');rect(-9,-24,18,1,'#332338')
+   rect(-8,-21,2,4,'#efe2d4');rect(7,-20,1,3,'#efe2d4')
+   rect(-5+look,-18,2,1,'#b3cbda');rect(2+look,-18,2,1,'#b3cbda')
+   rect(0,-17,1,2,'#fcc286');rect(-4,-15,2,2,'#f6f0de')
+   rect(2,-15,2,2,'#f6f0de');rect(-2,-12,4,1,'#fff7de')
+   rect(-1,-11,3,2,'#a13525');rect(-3,-12,7,1,'#b93627')
+   rect(7,-10,1,9,'#6d331e');rect(6,-10,3,1,'#ffda50')
+  }
+  if(o.id==='zhou')stamp(p,'helmet',-9,-29,1.3)
+  if(o.id==='lan'){
+   rect(-9,-26,18,4,'#f4f2d1');rect(-6,-28,13,3,'#ffeec4')
+   rect(-9,-23,18,1,'#e89d56');rect(-6,-25,4,1,'#fff')
+   rect(-4,-11,8,4,'#ffeecc');rect(-2,-10,4,2,'#d9a25a')
+  }else if(o.id==='rain'){
+   rect(-7,-22,2,9,hair);rect(5,-21,2,8,hair)
+   rect(-8,-24,3,3,'#ff717f');rect(-6,-24,2,2,'#ffd576')
+   rect(-4,-11,8,4,dark);rect(-3,-12,3,1,'#eee6d4')
+   rect(-1,-11,3,3,'#a5d5e8');rect(0,-10,1,1,'#533c60')
+  }else if(o.id==='landlord'){
+   rect(2,-29,5,5,hair);rect(1,-26,7,1,'#d8bb89')
+   rect(-6,-19,5,2,dark);rect(1,-19,5,2,dark);rect(-1,-19,2,1,dark)
+   rect(-5,-19,2,1,'#f5ca95');rect(2,-19,2,1,'#f5ca95')
+  }else if(girl){rect(-7,-23,1,9,hair);rect(-4,-21,7,1,hair);rect(-2,-20,3,1,hair);rect(-6,-11,12,3,'#9252bf');rect(-6,-8,12,1,'#5d346b');rect(-7,-25,3,4,'#ff8dae');rect(-8,-24,5,2,'#ffedd9');rect(4,-16,2,1,'#ff9c7a')}
+  if(o.id==='mom'){
+   rect(-6,-21,2,5,hair);rect(-5,-21,4,1,hair);rect(2,-21,3,2,hair)
+   rect(-8,-22,1,4,'#cfb9ba');rect(6,-23,1,4,'#cfb9ba')
+   rect(-4,-15,2,1,'#ef9376');rect(3,-15,2,1,'#ef9376')
+   rect(-5,-12,10,2,'#efb07a');rect(1,-11,2,4,'#fcd296')
+  }
+  if(o.id==='chen'){
+   rect(-4,-11,8,4,'#f9e1c0');rect(-1,-11,2,4,'#bc394c')
+   rect(-7,-20,14,3,'#201930');rect(-5,-19,3,1,'#6a87a2');rect(2,-19,3,1,'#6a87a2')
+  }
+  if(o.id==='lin'){rect(-9,-20,2,5,'#82e7ff');rect(7,-20,2,5,'#82e7ff')}
  }
  p.restore()
 }
 function nameplate(o,t,tracked){
  const p=ctx,hero=o===local(),name=hero?'阿强':o.name,tag=tracked===o.id
  const color=hero?'#92e6ff':tag?'#ffdf4c':'#fff8df'
- p.save();p.translate(Math.round(o.x),Math.round(o.y)-99*actorScale(o))
+ // Keep the player's label off the face of someone standing just behind.
+ const crowded=hero&&district().people.some(n=>Math.abs(n.x-o.x)<56&&n.y<o.y&&o.y-n.y<131)
+ const y=crowded?o.y+23*actorScale(o):o.y-(hero?112:99)*actorScale(o)
+ p.save();p.translate(Math.round(o.x),Math.round(y))
  p.scale(Math.max(.88,1/view.z),Math.max(.88,1/view.z))
  p.font='16px pixel,sans-serif';p.textAlign='center'
  const w=Math.ceil(p.measureText(name).width/2)+8
@@ -339,6 +348,7 @@ function streetScene(p,zone,t){
    else if(x<460||x>1040)p.fillRect(x,(i*53+t/37)%730,5,3)
   }
  }
+ if(!zone)storefront(p,t,eraId(date()),p===ctx?view.x+view.w/2:768)
  if(p===ctx&&s.life)dayStreet(p,zone,t)
  if(s.life?cityWeather()==='雨':raining()){
   p.fillStyle='#16275d44';p.fillRect(0,0,1536,1024)
@@ -376,16 +386,7 @@ function townLoop(t){
  const dt=Math.min(.05,Math.max(0,(t-lastFrame)/1000));lastFrame=t
  if(modal.open){held.clear();stick=null;walking=false;requestAnimationFrame(townLoop);return}
  else{
-  const box=vehicleBounds(vehicleStop)
-  for(const o of district().people){
-   const x=o.x
-   if(!reduce.matches&&o!==destination&&distance(o,local())>120){
-    o.x+=Math.max(-dt*27,Math.min(dt*27,dailyPlace(o,t)-o.x))
-   }
-   o.x=sidewalkX(o,o.x,box)
-   o.walk=Math.abs(o.x-x)>.06
-   o.dir=o.walk?Math.sign(o.x-x):0
-  }
+  walkRounds(dt)
   move(dt);camera()
  }
  const v=view,p=ctx,k=v.dpr*v.z
@@ -400,7 +401,7 @@ function townLoop(t){
    for(const [rx,ry] of route)p.lineTo(rx,ry)
    p.stroke();p.setLineDash([]);p.beginPath();p.ellipse(x,y,12,6,0,0,Math.PI*2);p.stroke()
   }
-  for(const o of district().places){
+  for(const o of walkDoors(district())){
    const active=o.id===goal||hoverTarget===o
    const x=o.x,y=o.y-14+Math.round(reduce.matches?0:Math.sin(t/380)*3)
    p.fillStyle=active?'#ffcd37':'#fffae0'

@@ -105,7 +105,7 @@ function openFlat(message='',mode='walk',item=null){
  const tools=annex?`<div class="inline">${btn('flat','返回客厅')+btn('useNear','靠近互动','primary')+btn('album','相册')}</div>`:moving?`<div class="flatNav editTools">${btn('turnDecor','旋转 R')+btn('packDecor:'+item.id,'收纳')+btn('resell:'+item.id,'二手出售')+btn('placeDecor','放在这里','primary')}</div>${btn('layoutHome','取消移动')}`:
  edit?`<div class="inventory">${choices||'<small>还没添置家具，去家具店挑一件吧。</small>'}</div><div class="inline">${btn('decor','去买家具')+btn('flat','完成布置','primary')}</div>`:
  `<div class="inline">${btn('layoutHome','布置房间')+btn('useNear','靠近互动','primary')+btn('decor','家具店')}</div>
- <div class="flatNav">${btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
+ <div class="flatNav">${btn('dressing',icon('shirt')+'我的衣柜')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
  show(icon('house')+(annex?annexNames[s.house]:homes[s.house][0]),
   ribbon(annex?objects.slice(1).map(x=>x.label).join('　·　'):s.house&&!edit?btn('annex',annexNames[s.house]+' ›','gold'):homeFeatures[s.house],'¥'+fmt(s.cash,0))+stage('flatStage','房间，可点击走动或使用方向键')+
   '<div id="flatHint" class="flatHint" role="status"></div>'+tools,true)
@@ -163,6 +163,10 @@ function openFlat(message='',mode='walk',item=null){
    item.x=Math.round(point.x/6)*6;item.y=Math.round(point.y/6)*6
    position();return
   }
+  if(!annex&&!edit&&scene.married&&Math.abs(point.x-(hero.x>195?135:243))<23&&point.y>91&&point.y<=163){
+   const key=talkList()[0]
+   return key&&key!=='call'?dinnerScene(key):familyPage()
+  }
   if(!annex&&!edit&&!placed(1)&&distance(point,{x:36,y:96})<12){
    target={id:-4,x:36,y:110,w:56,h:24};route=roomPath(objects,hero,target);hint.textContent='去摸摸橘子';return
   }
@@ -205,9 +209,10 @@ function openFlat(message='',mode='walk',item=null){
   if(annex){drawAnnex(p,scene,now,hero,active);return}
   const sleeping=active&&[-1,3,5].includes(active.id)
   paintHome(p,scene,now,sleeping?{...hero,y:300}:hero,item)
+  if(!edit&&scene.married&&!sleeping)stamp(p,'heart',hero.x>195?128:236,88+Math.round(Math.sin(now*.004)),.9)
   if(active){
    if(sleeping){
-    stamp(p,'face',active.x-10,active.y-23)
+    sleepingHead(p,active.x,active.y-9,scene.look,scene.age)
     p.fillStyle='#fff5df';p.font='10px pixel';p.fillText('Z z',active.x,active.y-25-Math.round(now/150)%8)
    }else if(active.id===6)movieSky(p,now)
    else for(let j=0;j<3;j++)stamp(p,active.id===0?'down':'heart',active.x-14+j*10,active.y-30-(now/90+j*3)%14,.6,{w:'#61dafa'})
@@ -260,10 +265,16 @@ function decorConfirm(id,sell){
 }
 
 function photoView(p,f,t){
- if(f.kind==='together'||f.kind==='news')storyPicture(p,f,t)
+ if(f.kind==='look'){
+  fittingScene(p,t,f.look,0,false,f.age)
+  p.fillStyle='#252137';p.fillRect(0,160,384,56)
+  p.fillStyle='#ffe096';p.font='16px pixel,sans-serif';p.fillText(f.title+' · '+dateStr(f.date),14,182)
+  p.fillStyle='#f1ede6';p.font='12px pixel,sans-serif';p.fillText(f.note,14,203,356)
+ }
+ else if(f.kind==='together'||f.kind==='news')storyPicture(p,f,t)
  else if(f.kind==='outing')souvenirView(p,f,t)
  else if(f.kind==='annex')drawAnnex(p,f,t,f,true)
- else if(f.kind==='car')showroom(p,f.car,t,1,f.age)
+ else if(f.kind==='car')showroom(p,f.car,t,1,f.age,false,f.look||defaultLook)
  else paintHome(p,f,t)
 }
 function ribbonKey(p,x,y){

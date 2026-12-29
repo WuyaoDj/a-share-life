@@ -1,6 +1,6 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','life-pages.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','neighborhood.js','hearth.js','life-pages.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
@@ -36,7 +36,30 @@ function regression(assert){
  assert.equal(s.photos.at(-1).kind,'news')
  assert.ok(s.life.posts.length>0)
  for(const [day] of headlines)assert.ok(calendar.includes(day),day)
- for(const o of people)for(let t=0;t<50000;t+=1000)assert.ok(pass(dailyPlace(o,t),o.y,o.zone))
+ for(const o of people)for(let k=0;k<bells.length;k++){
+  const a=itinerary(o,k),b=itinerary(o,(k+1)%bells.length)
+  assert.ok(pass(a.x,a.y,o.zone),o.id)
+  const end=pathTo(b.x,b.y,a,o.zone).at(-1)||[a.x,a.y]
+  assert.deepEqual(end,[b.x,b.y],o.id+' at '+k)
+ }
+ for(const d of districts)planRounds(d,null,true)
+ const oldMs=s.clockMs
+ for(const hour of bells){
+  s.clockMs=hour*60*minuteMs
+  for(const d of districts)for(const door of d.places){
+   planRounds(d,vehicleBounds(bay(door),6),true)
+   for(const o of d.people){
+    assert.ok(pass(o.x,o.y,o.zone))
+    assert.ok(d.people.every(other=>other===o||distance(o,other)>72),o.id+' overlaps at '+hour)
+   }
+  }
+ }
+ s.clockMs=oldMs
+ tomorrow();tomorrow()
+ assert.equal(s.life.friends.uncle.street.stage,1)
+ for(let i=0;i<40;i++)tomorrow()
+ assert.equal(s.life.friends.zhou.street.stage,2)
+ assert.equal(itinerary(here('zhou'),6).task,'回家陪阿敏')
  init()
  assert.ok(vaultMove(460000));assert.equal(s.cash,40000)
  assert.equal(loanOffer('house',1,true).payment,54000)
@@ -114,5 +137,62 @@ function regression(assert){
  init(20081231)
  assert.equal(eraId(date()),0);tomorrow();assert.equal(eraId(date()),1)
  assert.ok(s.life.notes.some(n=>n.text.includes(era()[1])))
+ // Dressing never changes the value of investments. Old photos retain their original clothes.
+ init(20150612,5000)
+ assert.deepEqual(wearing(),defaultLook)
+ assert.ok(dressUp(1));assert.equal(s.cash,4832);balanced()
+ assert.equal(dressUp(1),false)
+ const firstLook=s.photos.find(f=>f.kind==='look')
+ assert.deepEqual(firstLook.look,{coat:1,cap:8,eyes:12})
+ assert.ok(dressUp(9));assert.ok(dressUp(13))
+ const cash=s.cash
+ assert.ok(dressUp(0));assert.ok(dressUp(1));assert.equal(s.cash,cash)
+ s=JSON.parse(JSON.stringify(s));startChronicle(true)
+ assert.deepEqual(wearing(),{coat:1,cap:9,eyes:13})
+ assert.equal(s.photos.find(f=>f.kind==='look').look.cap,8)
+ assert.ok(dressUp(7));assert.equal(dressUp(5),false)
+ assert.equal(dressUp(-1),false);balanced()
+ delete s.life.dresser;delete s.life.friends.uncle.street
+ startChronicle(true);assert.deepEqual(wearing(),defaultLook)
+ assert.equal(s.life.friends.uncle.street.stage,0)
+ for(const day of [20070104,20100104,20150612,20240102]){
+  init(day)
+  const cost=streetPrices()
+  assert.equal(shop(1),undefined);assert.equal(s.expenses,priceToday(goods[1][1]))
+  const before=s.expenses
+  tomorrow();assert.equal(s.expenses-before,cost.rent+cost.food)
+  assert.equal(changeAsset('house',1),undefined)
+  tomorrow();assert.equal(s.life.assets.house.savedRent,cost.rent)
+ }
+ init()
+ assert.equal(answerDinner('call',0),true);assert.equal(answerDinner('call',0),false)
+ const f=s.life.family,partner=meetPartner('rain')
+ partner.count=5;partner.affinity=82
+ assert.ok(commitRelationship('rain'));assert.ok(marry(false))
+ assert.ok(answerDinner('dream',1));assert.equal(answerDinner('dream',0),false)
+ for(let i=0;i<3;i++){assert.equal(together('rain',0),undefined);tomorrow()}
+ assert.equal(f.dream.left,0)
+ for(let i=0;i<6;i++)tomorrow()
+ assert.equal(f.dream.total,120)
+ assert.ok(familyChoice('child'));assert.ok(answerDinner('child',0))
+ assert.equal(savings(),800)
+ assert.ok(familyChoice('plan'));tomorrow();tomorrow()
+ assert.ok(answerDinner('missed',1));balanced()
+ init()
+ const p=meetPartner('lan');p.count=5;p.affinity=82
+ assert.ok(commitRelationship('lan'));assert.ok(marry(false))
+ assert.ok(answerDinner('dream',0))
+ assert.equal(s.life.family.dream.proceeds,180)
+ s.life.family.loss=true
+ assert.ok(answerDinner('loss',0))
+ assert.ok(trade(101,false));assert.ok(s.life.family.pact)
+ const saved=JSON.stringify(s)
+ assert.equal(trade(100,false),undefined);assert.equal(p.affinity,88);balanced()
+ assert.ok(answerDinner('broken',0));assert.equal(p.affinity,94)
+ s=JSON.parse(saved);startChronicle(true)
+ tomorrow();tomorrow();tomorrow()
+ assert.equal(s.life.family.pact,0)
+ assert.ok(s.photos.find(x=>x.tag==='keptWord'));balanced()
+ console.log('Wardrobe, prices, family conversations, shared ventures and promises passed.')
  console.log('Life, resident accounts, lending, careers, marriage, child, emotions, historical gating, save and counterfactual checks passed.')
 }

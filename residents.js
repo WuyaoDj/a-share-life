@@ -79,6 +79,7 @@ function settleResidents(){
 function helpNeighbor(id){
  const r=s.life.friends[id]
  if(!r||r.helpDay===date()||s.energy<9)return false
+ if(r.street.stage<2&&!r.street.rebuilding)r.street.saved+=r.street.daily/2
  r.helpDay=date();adjust(-9,0,6);bond(id);temperament(3,'陪'+here(id).name+'聊了一会儿')
  if(id==='zhou')s.food+=2
  else if(id==='landlord')earn(55)
@@ -92,9 +93,9 @@ const romances={
  rain:['小雨','银行职员，周末扛着旧相机找老上海。','我最喜欢傍晚六点，街灯亮了，窗户也亮了。','我想留一笔不碰股票的钱。你会怎么做？','每份工资先存一点','先赚够钱再说',0],
  lan:['阿岚','面馆主厨，正在试第十九种葱油配方。','赶早市买菜，收摊了才有时间看看江。','我想试着开自己的小店。你会选哪条街？','选租金最贵的那条','去老街摆几天摊试试',1]
 }
-const outingsTogether=[
+const outingsTogether=()=>[
  ['沿街散步',0,8,8,'等红灯的时候，我们约好不看手机。','pin'],
- ['分享一碗黄鱼面',58,8,13,'面端上来的时候，多了一双筷子。','ramen'],
+ ['分享一碗黄鱼面',streetPrices().meals[1],8,13,'面端上来的时候，多了一双筷子。','ramen'],
  ['滨江路看日落',96,12,16,'我们坐在堤岸上，一直等到最后一班船。','sedan'],
  ['在家看场电影',28,4,13,'片子放到一半，橘子已经睡在中间了。','house']
 ]
@@ -108,7 +109,7 @@ function meetPartner(id){
  return dates[id]
 }
 function together(id,k){
- const r=s.life.dates[id],F=s.life.family,option=outingsTogether[k]
+ const r=s.life.dates[id],F=s.life.family,option=outingsTogether()[k]
  if(!r||!option||r.last===date()||F.partner&&F.partner!==id)return '今天不方便，再约个时间吧。'
  const [title,cost,energy,points,text]=option
  if(cost>s.cash&&cost>0||s.energy<energy)return '现金或精力不够，试试散步。'
@@ -118,7 +119,11 @@ function together(id,k){
  spend(cost);adjust(-energy,0,12);temperament(6,'和'+here(id).name+title)
  r.last=date();r.count++;bond(id)
  r.affinity=clamp(r.affinity+points+(id==='rain'&&k===2||id==='lan'&&k===1?4:0)+(kept?10:0))
- if(kept)F.appointment=0
+ if(kept){F.appointment=0;F.missed=false}
+ if(F.dream?.left){
+  F.dream.left--
+  if(!F.dream.left)dreamOpens()
+ }
  const pic=memory((kept?'如约而至 · ':'')+title,text,'','together')
  pic.withId=id;pic.scene=k
  log('生活',here(id).name+' · '+title+'，亲密度 '+r.affinity)

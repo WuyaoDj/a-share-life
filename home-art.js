@@ -257,15 +257,14 @@ function roomCat(p,x,y,t,hat){
 }
 // Draw at native pixel size first, so the character never gets subpixel seams.
 const heroTile=document.createElement('canvas')
-heroTile.width=26;heroTile.height=32
-function heroAt(p,o,t,years,scale=.54){
+heroTile.width=32;heroTile.height=48
+function heroAt(p,o,t,years,scale=.54,look=wearing()){
  const q=heroTile.getContext('2d')
- q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,26,32)
- q.translate(13,30);q.scale(1/3,1/3)
- drawPerson(q,{x:0,y:0,dir:o.dir,hero:true,walk:o.walk,older:years>=42},t)
- const z=scale>.7?3:2
+ q.clearRect(0,0,32,48)
+ drawQiang(q,16,48,1,look,t,o.dir,o.walk,years>=42)
+ const w=scale>.7?60:40
  p.save();p.imageSmoothingEnabled=false
- p.drawImage(heroTile,Math.round(o.x)-13*z,Math.round(o.y)-30*z,26*z,32*z);p.restore()
+ p.drawImage(heroTile,Math.round(o.x)-w/2,Math.round(o.y)-w*1.5,w,w*1.5);p.restore()
 }
 function paintHome(p,f,t,hero=f,edit=null,enter=1){
  drawSuite(p,f,t)
@@ -289,7 +288,7 @@ function paintHome(p,f,t,hero=f,edit=null,enter=1){
  if(enter>=0)objects.push({y:enter<1?kitty.y+2:(tree?.y||110)+1,cat:true})
  objects.sort((a,b)=>a.y-b.y)
  for(const o of objects){
-  if(o.hero)heroAt(p,hero,t,f.age)
+  if(o.hero)heroAt(p,hero,t,f.age,.54,f.look||defaultLook)
   else if(o.person)personalSprite(p,o.person,o.x,o.y,t,o.scale)
   else if(o.cat)roomCat(p,kitty.x,kitty.y,t,f.hat)
   else drawItem(p,o,t,f.green)
@@ -329,7 +328,7 @@ function drawAnnex(p,f,t,hero=f,action=false){
   for(let i=0;i<4;i++)edge(269,78+i*5,89,6,'#9f94bc')
   drawMotor(p,f.car,313,132,coachwork[f.car]?1:2,1,t)
   if(action){
-   stamp(p,'face',66+Math.sin(t*.004)*14,110)
+   sleepingHead(p,76+Math.sin(t*.004)*14,124,f.look||defaultLook,f.age)
    for(let i=0;i<12;i++)b(57+i*6,124+Math.sin(t*.004+i)*3,6,2,'#a3f8ff')
   }
  }else if(n===1){
@@ -361,8 +360,8 @@ function drawAnnex(p,f,t,hero=f,action=false){
   drawItem(p,{id:7,x:313,y:129,rot:0},t)
  }
  drawItem(p,{id:-3,x:20,y:176,w:28,h:14},t)
- if(!action||n!==5)heroAt(p,hero,t,f.age)
+ if(!action||n!==5)heroAt(p,hero,t,f.age,.54,f.look||defaultLook)
  roomCat(p,238,149,t,f.hat)
  roomLight(p,t,n===4)
- if(action&&n===4)movieSky(p,t,f.age)
+ if(action&&n===4)movieSky(p,t,f.age,.54,f.look||defaultLook)
 }
