@@ -196,7 +196,7 @@ function estate(type='house'){
   `<div class="tabs estateTabs">${btn('estateTab:house','房产中介',car?'':'active')+btn('estateTab:car','车行',car?'active':'')+btn('decor','家具店','')}</div>`+
   btn('assets',icon('coins')+'安家计划 · 存款、贷款与纪念牌')+
   line('现金 ¥'+fmt(s.cash),'折抵 ¥'+fmt(basis(type)*.85,0))+
-  (car?'<small>股友小镇、滨江路和不夜城步行可达。开汽车从滨江路上高架，可到金融街。</small>':'')+
+  (car?'<small>股友小镇、滨江路和不夜城步行可达。去金融街可从滨江路开车上高架或乘轮渡。</small>':'')+
   '<div class="menuList">'+cards+'</div><small>换购时按上次购入价的 85% 折抵。旧家具和橘子一起搬走。</small>'+
   (car?btn('pickup','去街上开车'):btn('flat','回我的家')))
 }

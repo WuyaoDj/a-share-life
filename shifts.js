@@ -54,7 +54,17 @@ function newDuty(id,trip=null){
 }
 function migrateDuty(){
  const old=s.life.duty
- if(!old||old.version===2)return
+ if(!old)return
+ if(old.version===2){
+  for(const stop of [...old.stops,old.trip,old.vehicle,old.vehicle?.target]){
+   if(!stop)continue
+   for(const key of ['to','from','transferTo','id']){
+    if(stop[key]==='metro'||stop[key]==='kiosk')stop[key]='pier'
+   }
+  }
+  if(old.trip?.to==='pier')old.trip.name=here('pier').name
+  return
+ }
  // Legacy contracts have different milestones. Preserve earned bonuses and
  // fractional progress, never hand out money when merely loading a save.
  const d=newDuty(old.id),n=[2,3,2,5,3,3][old.id]
@@ -70,7 +80,7 @@ function dutyStop(d=activeDuty()){
  if(!step)return null
  const goal=here(step.to)
  // Boarding and changing districts are physical actions, never paid steps.
- if(!d.vehicle&&(step.road||goal.zone!==zoneId()))return {to:'vehicle',act:'上车出发',pic:'taxi',board:true}
+ if(!d.vehicle&&(step.road||goal.zone!==zoneId()&&!(zoneId()===2&&!carHere())))return {to:'vehicle',act:'上车出发',pic:'taxi',board:true}
  if(d.vehicle&&!step.road)return {to:d.vehicle.transferTo,act:'停车下车',pic:'pin',park:true}
  return step
 }

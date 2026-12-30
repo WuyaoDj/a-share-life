@@ -4,7 +4,7 @@ const worldWidth=2700,worldHeight=1800
 // squares, whereas roads describe only drivable lanes and parking aprons.
 const districts=[
  {
-  name:'股友小镇',art:'cottages',icon:'house',intro:'平房区 · 石库门与梧桐巷',exits:{"1":[2660,1030]},
+  name:'股友小镇',icon:'house',intro:'平房区 · 石库门与梧桐巷',exits:{"1":[2660,1030]},
   avenue:1030,
   branches:[[[710,1030],[710,550],[320,550]],[[1780,1030],[1780,510],[2160,510]],
    [[1420,1030],[1420,1680]],[[900,1680],[1860,1680]]],
@@ -29,7 +29,7 @@ const districts=[
   ]
  },
  {
-  name:'滨江路',art:'villas',icon:'smile',intro:'洋楼区 · 江畔花园与码头',exits:{"0":[40,1030],"2":[1050,100],"3":[2660,1030]},
+  name:'滨江路',icon:'smile',intro:'洋楼区 · 江畔花园与码头',exits:{"0":[40,1030],"2":[1050,100],"3":[2660,1030]},
   avenue:1030,
   branches:[[[1370,1030],[1370,1580],[760,1580]],[[1370,1410],[2020,1410]],
    [[2040,1030],[2040,670],[1580,670]]],
@@ -44,23 +44,23 @@ const districts=[
   people:[['captain','顾船长','轮渡船长',920,1490,'#2a6da0','#ddd9d5']]
  },
  {
-  name:'金融街',art:'towers',icon:'tower',intro:'摩天大楼区 · 跨江高架',exits:{"1":[1420,1760]},
-  avenue:1140,
-  branches:[[[800,1140],[800,1550],[1950,1550],[1950,1140]]],
-  walks:[[[800,1360],[1120,1360],[1120,1550]],[[1950,1360],[1600,1360],[1600,1550]]],
+  name:'金融街',icon:'tower',intro:'证券交易所 · 跨江高架与轮渡',exits:{1:[1420,1760]},
+  avenue:1100,
+  branches:[[[760,1100],[760,1550],[1950,1550],[1950,1100]],[[760,1550],[400,1550]],[[1950,1550],[2320,1550]]],
+  walks:[[[760,1340],[1100,1340],[1100,1550]],[[1950,1340],[1610,1340],[1610,1550]],[[400,1100],[400,1230],[760,1230]]],
   bridge:[[1420,1550],[1420,1840]],
   places:[
-   ['club','股友会馆',260,1000,350,950,280,1140,0,'cup'],
-   ['conference','路演中心',1380,980,380,930,1360,1140,2,'bars'],
-   ['hotel','云顶酒店',1970,790,300,760,1890,1140,4,'taxi'],
-   ['kiosk','街角咖啡',810,760,300,730,820,1140,1,'store'],
+   ['mall','中央商场',800,940,426,586,800,1100,0,'luxBag'],
+   ['conference','证券交易所',1350,940,400,878,1350,1100,2,'bars'],
+   ['hotel','云顶公寓',1900,940,426,684,1900,1100,4,'house'],
+   ['pier','金融街码头',400,1440,380,160,400,1550,-1,'pin'],
    ['bull','金牛广场',1350,1440,260,170,1220,1550,-1,'ingot'],
-   ['metro','地铁站',2440,1010,350,950,2390,1140,5,'house']
+   ['club','股民中心',2320,1460,520,250,2320,1550,-1,'cup']
   ],
-  people:[['analyst','许经理','路演主持人',1500,980,'#5f58a1','#55303e'],['chen','陈总','基金经理',380,1000,'#3c617f','#35344a']]
+  people:[['analyst','许经理','路演主持人',1500,940,'#5f58a1','#55303e'],['chen','陈总','基金经理',680,940,'#3c617f','#35344a']]
  },
  {
-  name:'不夜城',art:'clubs',icon:'duo',intro:'高楼区 · 霓虹大道与夜市',exits:{"1":[40,1030]},
+  name:'不夜城',icon:'duo',intro:'高楼区 · 霓虹大道与夜市',exits:{"1":[40,1030]},
   avenue:1030,
   branches:[[[1340,1030],[1340,540],[1650,540]],[[1970,1030],[1970,1680],[360,1680]],[[1970,1680],[2380,1680]]],
   walks:[[[670,1030],[670,1680]],[[310,770],[670,770],[670,180],[1340,180],[1340,540]]],
@@ -122,7 +122,7 @@ const walkDoors=d=>d.doors
 const stops=districts.flatMap(d=>[...d.stops,...d.residents.filter(o=>o.venue)])
 const people=districts.flatMap(d=>d.residents)
 const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
-const zoneOpen=z=>z===3||z===0||z===1||z===2&&canRide()
+const driveAccess=z=>z===3||z===0||z===1||z===2&&canRide()
 const zoneId=()=>local().zone||0
 const district=()=>districts[zoneId()]
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -198,6 +198,12 @@ function inBuilding(o,x,y){return x>=o.x1&&x<=o.x2&&y>=o.y1&&y<=o.y2}
 function nearestBay(o){
  return districts[o.zone].places.reduce((a,b)=>distance(o,bay(a))<=distance(o,bay(b))?a:b)
 }
+function landOnFoot(zone,x,y){
+ const a=local()
+ a.parkZone=parkedZone()
+ Object.assign(a,{zone,x,y})
+ if(a.parkZone===zone)delete a.parkZone
+}
 function returnToStreet(town){
  const home=here('home')
  Object.assign(town,{zone:0,parking:0,x:home.x,y:home.y,dir:1})
@@ -212,14 +218,17 @@ function connection(zone,to){
 }
 const walkLink=(from,to)=>from!==to&&from!==2&&to!==2
 function migrateStreet(town){
- if(town.layout===4)return
+ if(town.layout===5)return
+ // The two discontinued stops now share the landing. Keep the other parking indices.
+ if((town.parkZone??town.zone)===2&&town.parking===5)town.parking=3
+ if(town.layout===4&&town.zone!==2){town.layout=5;return}
  const zone=town.zone||0,d=districts[zone],place=town.parkZone==null&&d.places[town.parking]||d.places[0]
  const v=s.life?.duty?.vehicle
  if(v){
   Object.assign(v,bay(place),{zone,path:[],crossing:false,bridge:0,at:d.places.indexOf(place)})
   Object.assign(town,bay(place))
  }else Object.assign(town,{x:place.x,y:place.y})
- town.layout=4
+ town.layout=5
 }
 const gridWidth=worldWidth/10+1,gridHeight=worldHeight/10+1
 function roadGrid(zone,motor){
@@ -283,7 +292,7 @@ function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
  return out.reverse()
 }
 function planDrive(v,o){
- if(!zoneOpen(o.zone)||v.bridge)return
+ if(!driveAccess(o.zone)||v.bridge)return
  v.target=o.role||o===tailorDoor?nearestBay(o):o
  const link=connection(v.zone,v.target.zone)
  v.crossing=!!link

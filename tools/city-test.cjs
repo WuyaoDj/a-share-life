@@ -47,7 +47,7 @@ function verify(){
  console.log('Walking, umbrella clearance and bicycle/scooter pixel bounds passed.')
  function checkAccess(car,allowed){
   s.car=car
-  assert.deepEqual(districts.map((d,i)=>zoneOpen(i)),allowed)
+  assert.deepEqual(districts.map((d,i)=>driveAccess(i)),allowed)
  }
  checkAccess(0,[true,true,false,true])
  checkAccess(4,[true,true,false,true])

@@ -1,33 +1,51 @@
 'use strict'
 const dayTrips={
- ferry:['坐一程轮渡',12,5,0,15,'汽笛一响，今天的涨跌都留在了岸上。'],
  diner:['清蒸鲈鱼套餐',68,46,6,8,'顾船长说，这条鱼比今天的分时线还活泼。'],
  photoShop:['冲印一张江畔合影',38,0,0,12,'和座驾一起留在黄昏里。照片已收入人生相册。'],
- kiosk:['双份浓缩',22,24,0,2,'苦得清醒，又能盯盘了。'],
  bull:['摸摸金牛角',0,0,0,10,'牛角磨得锃亮。大盘没听见，心情先涨了。']
 }
+const ferryPorts={ferry:'pier',pier:'ferry'}
+const ferryFare=id=>id==='pier'||usedTrip('ferry')?0:12
 const usedTrip=id=>local().visits?.[id]===date()
 function stampTrip(id){(local().visits??={})[id]=date()}
+function boardFerry(id){
+ const from=here(id),to=here(ferryPorts[id])
+ if(!to||zoneId()!==from.zone||activeDuty()?.vehicle||distance(local(),from)>110)return
+ const first=!usedTrip('ferry'),fare=ferryFare(id)
+ if(fare&&s.cash<fare)return
+ if(fare)spend(fare)
+ if(first){stampTrip('ferry');adjust(5,0,15)}
+ log('生活','乘船到'+to.name+(fare?'，船票 12 元。':'。'))
+ landOnFoot(to.zone,to.x,to.y)
+ return {from,to,first}
+}
 function visitOuting(o){
  if(o.zone===3)return nightVenue(o.id)
  const id=o.id
+ if(id==='mall')return mallView()
  if(o.role){
   const captain=id==='captain'
   const text=captain?'我年轻时也盯盘。后来发现，鱼漂一沉就提竿，股价一沉……我只能先歇会儿。去船边试一竿？':
    '今天路演的小测验有奖。先给你透个底，'+(marketSnapshot(1,false,completedDay()).sectors[0]?.name||'暂无数据')+'排在最近已收盘的板块榜首。记住了？'
   if(!usedTrip(id)){stampTrip(id);bond(id);save()}
-  return chat(id,text,[btn('locate:'+(captain?'fishing':'conference'),captain?'去亲水平台钓鱼':'去路演中心答题'),btn('close','回头见')])
+  return chat(id,text,[btn('locate:'+(captain?'fishing':'conference'),captain?'去亲水平台钓鱼':'去证券交易所答题'),btn('close','回头见')])
  }
  const title=icon(o.icon)+o.name,used=usedTrip(id)
+ if(ferryPorts[id]){
+  const to=here(ferryPorts[id]),fare=ferryFare(id)
+  return show(title,line(districts[o.zone].name+' → '+districts[to.zone].name,'客运轮渡')+
+   '<p>滨江路出发的当日票可不限次往返，回滨江路免费。每天首次乘船精力 +5、心情 +15。座驾留在原岸。</p>'+
+   menuCard('outing:'+id,'pin','乘船去'+districts[to.zone].name,to.name,fare?'当日票 ¥12':'免费乘船',s.cash<fare&&fare>0)+
+   (id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','查看地图'))
+ }
  if(dayTrips[id]){
   const [label,cost,e,h,m]=dayTrips[id]
-  const packed=id==='diner'?'bass':id==='kiosk'?'espresso':null
+  const packed=id==='diner'?'bass':null
   const stats=packed?'打包入背包 · '+foodEffect(meals[packed]):[e&&'精力 +'+e,h&&'健康 +'+h,m&&'心情 +'+m].filter(Boolean).join('，')
   return show(title,line('现金 ¥'+fmt(s.cash),'每日一次')+
    menuCard('outing:'+id,o.icon,label,stats,used?'今天已体验':cost?'¥'+cost:'免费',used||s.cash<cost)+
-   (id==='photoShop'?btn('album','查看人生相册'):id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','继续逛街'))
+   (id==='photoShop'?btn('album','查看人生相册'):'')+btn('guide','继续逛街'))
  }
- if(id==='metro')return show(title,'<p>坐地铁回股友小镇，酒店代驾会把车送回家门口。</p>'+btn('inside','返回股友小镇 · 免费','primary')+btn('close','再逛逛'))
  if(id==='club'){
   const j=journey()
   return show(title,line('街坊盲盘战绩',j.wins+' 胜 / '+j.duels+' 局')+
@@ -37,7 +55,7 @@ function visitOuting(o){
  }
  if(id==='hotel'){
   const reason=s.life.duty?'先完成手里的工作':jobProblem(1)
-  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。在酒店门口接上他，顺路取行李，再开到滨江路送客。</p>'+
+  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。在公寓门口接上他，顺路取行李，再开到滨江路送客。</p>'+
    line('占一次打工 · 精力 −'+energyCost(1),'另奖 ¥380')+btn('outing:hotel',reason||'接单 · 去取车','primary',!!reason))
  }
  if(id==='conference'){
@@ -57,6 +75,12 @@ function outing(id,choice,asOf){
   if(jobProblem(1))return toast(jobProblem(1))
   return job(1,{from:'hotel',to:'ferry',name:here('ferry').name,bonus:380})
  }
+ if(ferryPorts[id]){
+  const trip=boardFerry(id)
+  if(!trip)return toast('请在码头登船，滨江路当日票需要 12 元')
+  refreshArrival();check();render()
+  return ferryTrip(trip.from,trip.to,trip.first)
+ }
  if(usedTrip(id))return toast('今天体验过了，明天再来')
  if(id==='conference'){
   const best=marketSnapshot(1,false,Number(asOf)||completedDay()).sectors[0]
@@ -71,8 +95,8 @@ function outing(id,choice,asOf){
  }
  const [title,cost,e,h,m,note]=dayTrips[id]
  if(s.cash<cost)return toast('现金不足')
- if(id==='diner'||id==='kiosk'){
-  const key=id==='diner'?'bass':'espresso'
+ if(id==='diner'){
+  const key='bass'
   const err=packMeal(key,cost)
   if(err)return toast(err)
   stampTrip(id);render();openBag('food',key,title+'已打包')
@@ -80,7 +104,6 @@ function outing(id,choice,asOf){
  }
  stampTrip(id);spend(cost);adjust(e,h,m)
  log('生活',title+(cost?'，花费 '+cost+' 元。':'。'))
- if(id==='ferry'){check();render();return ferryTrip()}
  if(id==='photoShop'){
   memory('滨江路的黄昏',note,'','outing')
   check();render();return album()
@@ -193,12 +216,13 @@ function crossing(p,t,opening=false){
  halo(p,145,29,103,'#ffbb5873')
  p.restore()
 }
-function ferryTrip(){
- show(icon('pin')+'黄浦江 · 一程晚风',stage('ferryTrip','阿强登上轮渡，在暮色中驶过上海天际线')+
-  '<p>“看岸边那些灯。一盏一盏亮起来，总有一盏是给你留的。”</p>'+
-  line('船票 ¥12','精力 +5　心情 +15')+btn('close','回到码头','primary'),true)
+function ferryTrip(from,to,first){
+ const arrival=districts[to.zone].name
+ show(icon('pin')+districts[from.zone].name+' → '+arrival,stage('ferryTrip','阿强乘船横渡黄浦江')+
+  line('抵达'+to.name,first?'精力 +5　心情 +15':'当日船票有效')+btn('close','下船 · '+arrival,'primary'),true)
  modal.classList.add('suite')
  stageLoop($('ferryTrip'),(p,t)=>{
+  if(from.zone===2){p.translate(384,0);p.scale(-1,1)}
   crossing(p,reduce.matches?6000:t)
   return reduce.matches
  })

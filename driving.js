@@ -119,7 +119,7 @@ function drive(trip={}){
 }
 function parkVehicle(){
  const v=ride
- if(!v||v.zone!==v.preview||v.at<0||!$('driveStage')||!zoneOpen(v.zone))return
+ if(!v||v.zone!==v.preview||v.at<0||!$('driveStage')||!driveAccess(v.zone))return
  const stop=districts[v.zone].places[v.at]
  const a=local()
  const changed=zoneId()!==v.zone||parkedAt()!==stop

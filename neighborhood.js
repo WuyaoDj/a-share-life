@@ -21,7 +21,7 @@ const rounds={
  lan:['noodle 试新菜','noodle 开火熬汤','noodle 备料','noodle 午市出餐','store 买调味料','noodle 晚市出餐','noodle 试新菜'],
  landlord:['home 守夜','home 晒被子','home 巡水表','home 做午饭','home 择菜','home 等房客','home 守夜'],
  captain:['ferry 巡夜','ferry 开早班船','ferry 收缆绳','diner 吃江鲜','ferry 查船票','fishing 看潮水','ferry 巡夜'],
- analyst:['conference 校对讲稿','conference 布置会场','conference 主持路演','kiosk 约人喝咖啡','conference 开会','bull 广场散步','conference 校对讲稿'],
+ analyst:['conference 校对讲稿','conference 布置会场','conference 主持路演','club 约见股友','conference 开会','bull 广场散步','conference 校对讲稿'],
  chen:['club 看海外市场','bull 晨跑','club 开晨会','hotel 见客户','conference 听路演','club 开复盘会','club 看海外市场']
 }
 const projects={
@@ -46,7 +46,7 @@ function itinerary(o,k=cycleSlot()){
   return {x:o.x,y:o.y,task:here(o.venue).name+' · '+job}
  }
  let slot=rounds[o.id][k]
- if(r.rebuilding&&k===5)slot=['station 驿站兼职','diner 小馆兼职','metro 地铁口兼职','grill 烧烤摊帮工'][o.zone]
+ if(r.rebuilding&&k===5)slot=['station 驿站兼职','diner 小馆兼职','pier 码头兼职','grill 烧烤摊帮工'][o.zone]
  else if(r.stage===2&&[0,5,6].includes(k)){
   slot=({zhou:'home 回家陪阿敏',lin:'home 回新家',lan:'noodle 深夜面摊',captain:'fishing 江边新家',wang:'home 新家楼下',analyst:'club 陪小陆散步'})[o.id]||slot
  }

@@ -10,7 +10,7 @@ const meals={
  onion:{name:'葱油拌面',pic:'ramen',fill:46,e:30,m:5,desc:'上海面馆打包的面，葱油单独装。'},
  croaker:{name:'黄鱼面',pic:'fishBowl',fill:68,e:50,h:5,m:15,desc:'阿岚多加了个荷包蛋。'},
  bass:{name:'清蒸鲈鱼套餐',pic:'fishBowl',fill:65,e:46,h:6,m:8,desc:'来自滨江路，鱼肉还带着一点葱姜香。'},
- espresso:{name:'双份浓缩',pic:'coffee',fill:4,e:24,m:2,desc:'街角咖啡打包的浓缩，不能拿来当饭吃。'},
+ espresso:{name:'双份浓缩',pic:'coffee',fill:4,e:24,m:2,desc:'打包的浓缩咖啡，不能拿来当饭吃。'},
  porridge:{name:'街坊爱心粥',pic:'ramen',fill:32,e:8,m:4,desc:'街坊捎来的热粥。先把肚子填饱。'}
 }
 const pastimes={
@@ -153,7 +153,7 @@ function playWith(key){
 }
 
 
-const bagPages={all:'全部',food:'食物',wear:'穿戴',fun:'娱乐',assets:'家当'}
+const bagPages={all:'全部',food:'食物',wear:'穿戴',fun:'娱乐',gifts:'礼物',assets:'家当'}
 let bagTab='all',bagPick='',shopTab='food',shopQty=1,emptySlot=null
 function bagItems(){
  const list=[]
@@ -169,6 +169,9 @@ function bagItems(){
   const reason=toyProblem(k)
   add(k,'fun',toy.name,toy.pic,bagState().used[k]===date()?'用过':'每日',toy.desc,
    '心情 +'+toyBoost(k)+(toy.minutes?'　耗时 '+toy.minutes+' 分钟':'　不耗时'),reason||toy.action,!!reason&&reason!=='出门放风筝')
+ }
+ for(const [key,g] of Object.entries(luxuryGoods)){
+  if(stockCount(key)>0)add(key,'gifts',g.name,key,'×'+stockCount(key),g.desc,giftEffect(g),'赠送')
  }
  const d=dresser()
  for(const id of d.owned){
@@ -266,6 +269,7 @@ function paintBag(message=''){
  detail.innerHTML=choice?`<div class="bagArt">${itemArt(choice)}</div><div class="bagCopy"><h3>${choice.name}</h3>
   <p>${choice.desc}</p><strong>${choice.effect}</strong></div>
   ${btn('bagUse:'+choice.key,choice.action,'primary',choice.blocked)}`:
+  bagTab==='gifts'?'<div class="bagArt">'+icon('luxBag')+'</div><div class="bagCopy"><h3>还没有礼物</h3><p>金融街中央商场有售。</p></div>'+btn('locate:mall','去商场','primary'):
   '<div class="bagArt">'+icon('satchel')+'</div><div class="bagCopy"><h3>还没装东西</h3><p>下一趟出门，记得去便利店补给。</p></div>'+btn('bagShop','去逛商店','primary')
  for(const c of content.querySelectorAll('[data-look]')){
   const id=Number(c.dataset.look)
@@ -287,6 +291,7 @@ function paintBag(message=''){
 function bagUse(key){
  const items=bagItems(),item=items.find(o=>o.key===key)
  if(!item||item.blocked||s.ended||s.event!==null||bagPick!==key)return
+ if(item.group==='gifts')return pickRecipient(key)
  if(key==='duo')return openPocket()
  if(key==='home')return openFlat()
  if(key==='car'){if(!outdoors())travel(true);return locate('vehicle')}
@@ -369,7 +374,7 @@ function bagAction(a,v){
   case 'bagTab':bagTab=v;emptySlot=null;bagPick='';$('bagGrid').scrollTop=0;paintBag();break
   case 'bagItem':if(v!==bagPick)emptySlot=null;bagPick=v;paintBag();break
   case 'bagUse':bagUse(v);break
-  case 'bagShop':if(bagTab==='wear')fittingRoom();else shopView(bagTab==='fun'?'fun':bagTab==='assets'?'more':'food');break
+  case 'bagShop':if(bagTab==='gifts')mallView();else if(bagTab==='wear')fittingRoom();else shopView(bagTab==='fun'?'fun':bagTab==='assets'?'more':'food');break
   case 'autoSnack':{
    const b=bagState()
    b.auto=!b.auto

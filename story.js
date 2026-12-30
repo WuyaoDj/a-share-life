@@ -27,6 +27,7 @@ function journal(){
 function chat(id,text,options){
  const o=here(id),a=local()
  if(id==='lin'||id==='zhou')options.push(streetJob(id==='lin'?4:3))
+ if(giftRecipients.includes(id))options.push(giftButton(id))
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
  show(o.name+' · '+o.role+(o.startAge?' · '+(o.startAge+age()-s.startAge)+' 岁':''),`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  chatPortrait($('portrait'),o)
