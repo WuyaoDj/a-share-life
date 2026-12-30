@@ -60,7 +60,7 @@ function syncTown(){
  document.body.classList.toggle('visiting',outdoorsNow)
  if(!outdoorsNow){resetMove();return}
  if(changed||!view.w)resizeWorld()
- $('snapshot').innerHTML=`<strong>¥${fmt(s.cash,0)}</strong><small>精力 ${s.energy}　心情 ${s.mood}</small>`
+ updateStreetStats()
  $('pending').hidden=$('unread').hidden;$('pending').textContent=$('unread').textContent
  $('mapName').textContent=district().name
  syncRideBadge()
@@ -331,21 +331,20 @@ function streetScene(p,zone,t){
  }
  if(zone===0){exchangeBoard(p);exchangeEffects(p,t)}
 }
-function exchangeBoard(p){
+function exchangeBoard(p,board=boardSnapshot()){
  p.save();p.textAlign='start'
- const index=quote(0),q=quote()
- const classic=eraId(date())<2
+ const classic=eraId(board.date)<2
  if(classic){
   p.fillStyle='#937765';p.fillRect(605,105,230,87)
   p.fillStyle='#64514a';p.fillRect(608,108,224,81)
  }
  p.fillStyle=classic?'#201c18':'#151221';p.fillRect(611,110,218,76)
  p.font='17px pixel,sans-serif'
- ;[[index,'上证指数'],[q,stocks[s.stock].name]].forEach(([item,label],i)=>{
-   p.fillStyle=item.change>=0?'#ff626c':'#6ae8a3'
-   p.fillText(label+'  '+item.price.toFixed(2)+'  '+(item.open?signed(item.change)+'%':marketClosed()?'休市':'停牌'),621,130+i*24,199)
+ board.rows.forEach(({up,text},i)=>{
+   p.fillStyle=up?'#ff626c':'#6ae8a3'
+   p.fillText(text,621,130+i*24,199)
  })
- p.fillStyle='#ffe7a9';p.fillText(dateStr(date())+('   '+phase()),621,178)
+ p.fillStyle='#ffe7a9';p.fillText(dateStr(board.date)+'   '+board.phase,621,178)
  p.restore()
 }
 function exchangeEffects(p,t){

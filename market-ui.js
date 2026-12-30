@@ -80,8 +80,9 @@ function skipTime(target){
  if(!(amount>0))return drawJump()
  const wasReady=s.reviewReady,watching=(s.priceAlerts||[]).filter(a=>!a.hit)
  dismiss()
- elapseGame(amount)
+ elapseGame(amount,true)
  showNewDay(wasReady)
+ if(!modal.open&&needsStop())return
  const hits=watching.filter(a=>a.hit)
  if(hits.length){
   toast(hits.length===1?'到价提醒 · '+hits[0].message:hits.length+' 条到价提醒，点「提醒」查看记录')

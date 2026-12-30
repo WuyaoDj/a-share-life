@@ -77,7 +77,7 @@ function visit(id){
  }
  if(id==='noodle'){
   if(a.stage===1)return show('上海面馆 · 取餐','<p>老板娘从后厨探出头来。“爷叔的面？说好少放葱，他倒好，回回来讨一把葱花。给，带上。”</p>'+talkBtn('take','接过热腾腾的葱油拌面'))
-  return show(icon('ramen')+'上海面馆 · 今日菜单',streetJob(0)+line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
+  return show(icon('ramen')+'上海面馆 · 今日菜单',streetJob(0)+'<small>打包放进背包，可以现在吃或留到收盘。</small>'+line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面',foodEffect(meals.onion),priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','fishBowl','黄鱼面配荷包蛋',foodEffect(meals.croaker),priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
  }
  if(id==='k'){
   if(a.stage===4)return story('verify')

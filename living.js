@@ -205,7 +205,8 @@ function useAnnex(){
  flat.leisure=date()
  const [e,h,m]=[[0,0,0],[12,0,2],[8,0,8],[8,2,12],[10,2,15],[16,6,15]][s.house]
  adjust(e,h,m)
- const text=annexActions[s.house]+' · 精力 +'+e+(h?'，健康 +'+h:'')+'，心情 +'+m
+ if(s.house===1)feed(42)
+ const text=annexActions[s.house]+(s.house===1?' · 饱腹 +42':'')+' · 精力 +'+e+(h?'，健康 +'+h:'')+'，心情 +'+m
  log('生活',text)
  const pic=memory(annexNames[s.house]+'的一天',text,'relax'+s.house,'annex')
  if(pic)Object.assign(pic,flat.annex||{})

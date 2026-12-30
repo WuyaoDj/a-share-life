@@ -966,6 +966,162 @@ sprites.electric=sprites.sedan.replaceAll('r','g').replaceAll('h','e')
 sprites.luxury=sprites.sedan.replaceAll('r','y').replaceAll('h','o')
 sprites.villa=sprites.house.replaceAll('r','t').replaceAll('h','c').replaceAll('s','y')
 
+Object.assign(sprites,{
+ satchel:`......kkkkkk......
+.....ksoooook.....
+....kkakkkkakk....
+...ksssyyyyyoak...
+..ksyoooooooooak..
+..kyooowwatoooak..
+..kyooodgtcoooak..
+.kkyoookkkkooaakk.
+kaakyaaaaaaayaaoak
+koakkkkkkkkkkkkoak
+koakssyysoooyakoak
+kaakyoowyywooakaak
+kaakyooyaayooakaak
+.kkkaooyyyooaakkk.
+...kaaaaaaaaahk...
+....kkkkkkkkkk....`,
+ rice:`......kkkk......
+.....kwwwwk.....
+....kwwwwwwk....
+...kwwwwwswwk...
+..kwlwsswwwwlk..
+..kwwwaoiwwwwk..
+.kwwwwihswwwslk.
+.klwwwsswwslwwk.
+kwwlwkkkkkkwwwwk
+kwwwwkeebbklwwlk
+klwwlkeebdkwlwlk
+kllwwkebdbkwwllk
+.klllkeebbklllk.
+..kkkkkkkkkkkk..`,
+ cake:`......kk........
+.....kyyk..kk...
+....koyookkggk..
+..kkwkkkkegkkk..
+.kwwwsswwkkwwsk.
+kwswwwywwwswwask
+ksswwwwwswwssaok
+koysssssssyyooak
+kwwoyyyyyooaawwk
+ksswwaaaawwssook
+.kooswwwssyoook.
+..kaooyyyoaaak..
+...kkaaaaakkk...
+.....kkkkk......`,
+ coffee:`......l...l.....
+.....w...w......
+......w...w.....
+................
+.kkkkkkkkkkkk...
+kwwwwwwwwwlllk..
+.kaaaaaaaaaak...
+.kiooooooooak...
+.ksssyyyyyyak...
+.kwwwwwwwwslk...
+..kwwkaakwwk....
+..kwkookaawk....
+..kwwkkkwwsk....
+..kaaaaaaaak....
+...ksssssak.....
+...kkkkkkkk.....`,
+ bullToy:`..kk........kk..
+.kwk........kwk.
+.kssk.kkkk.kssk.
+..kiikooookiik..
+kk.kyyyyyyyyk.kk
+kykkysyyyysokkyk
+.kokkkkkkkkkkok.
+..kykwkyykwkyk..
+..kykkkyykkkyk..
+..koyssssssyok..
+...kssassassk...
+..koksssssskok..
+..kyokkkkkkoyk..
+...koyyoyyyok...
+...kaak..kaak...
+...kkk....kkk...`,
+ handheld:`...kkkkkkkkkk...
+..kwgggggggggk..
+..kgkkkkkkkkek..
+..kgkctctttkek..
+..kgktggtttkek..
+..kgkttttyykek..
+..kgkyytyyrkek..
+..kgkkkkkkkkek..
+..kggeeeeeegek..
+..kggkkgggggek..
+..kgkkkkggkrkk..
+..kggkkgkrkgek..
+..kgggggggggek..
+..keekkekkeekk..
+...keeeeeeekk...
+....kkkkkkk.....`,
+ camera:`......kkkk......
+..kk.klwwlk.kk..
+.krrkkkkkkkkwwk.
+kwwwwwwwwwwwwwlk
+kwkkwwkkkkwwbbbk
+kwccwkddddkwlllk
+kwwwkbtckdbkwwwk
+kaoakbttcbbkaook
+krrrkdccbbbkrrhk
+khhhrkdbbbkrhhhk
+kllwwlkkkkllwllk
+.kwwwwwwwwwwllk.
+..kkkkkkkkkkkk..`,
+ kite:`.......k........
+.....kkykk......
+...kkyykyykk....
+..kyooykyyork...
+.krrooykyorrhk..
+krrrroykorrhhhk.
+.kkrrrkktrhhkk..
+...krrkktthk....
+...kttkkttck....
+....kckktck.....
+.....kkkk.......
+......k.k.......
+.....k...kk.....
+....k....krk....
+...krk....k.....
+....k...........`,
+ homeKey:`...kkkkk........
+..kywwyyk.......
+.kysyyyoak......
+.kyokkkyok......
+.kyok.kyok......
+.kyykkkyok......
+.koyyyyoyk......
+..kaooyyyyk.....
+...kkkkkoyyk....
+........koyyk...
+.........koyyk..
+........kkkoyyk.
+.......kyykkyyyk
+........kkkoyyk.
+..........kyok..
+...........kk...`,
+ carKey:`..kkkkk.........
+.kwwlllk........
+klk...klk.......
+kwk.kkklkkk.....
+klkkdddlbdbk....
+.kkdbbbbkbbk....
+..kbblwwwlbk....
+..kbbwwwwwbk....
+..kbblkklwbk....
+..kbbbbbbbbk....
+..kbddddddbk....
+..kbbrrrrrbk....
+..kbbrhhrrbk....
+..kdbbbbbbdk....
+...kddddddk.....
+....kkkkkk......`
+})
+sprites.fishBowl=sprites.ramen.replaceAll('r','t').replaceAll('h','c')
 document.querySelectorAll('i[data-i]').forEach(el=>el.innerHTML=pixel(el.dataset.i))
 
 ;
@@ -1032,8 +1188,8 @@ const jobs=[
 const goods=[
  ['泡面加蛋',12,18,0,-2,0,'精力 +18，心情 -2'],
  ['一份热盖饭',32,28,2,3,0,'精力 +28，健康 +2，心情 +3'],
- ['一周生活必需品',168,0,1,3,7,'米面、洗护和纸巾，抵扣 7 天日常开支'],
- ['和朋友吃火锅',168,18,0,24,0,'精力 +18，心情 +24'],
+ ['一周生活必需品',168,0,0,0,7,'饭团 ×7，日用品抵扣 7 天生活费'],
+ ['自热小火锅',168,18,0,24,0,'精力 +18，心情 +24'],
  ['社区门诊',350,0,28,0,0,'健康 +28'],
  ['程序设计课',2600,0,0,6,0,'学会一门手艺，解锁接单写代码']
 ]
@@ -1141,6 +1297,7 @@ function trade(qty,sell){
 }
 function adjust(energy=0,health=0,mood=0){
  s.energy=clamp(s.energy+energy);s.health=clamp(s.health+health);s.mood=clamp(s.mood+mood)
+ if(s.life?.bag)checkNeeds()
 }
 function spend(n){s.cash=round2(s.cash-n);s.expenses=round2(s.expenses+n)}
 function earn(n){s.cash=round2(s.cash+n);s.income+=n}
@@ -1149,24 +1306,36 @@ function jobProblem(id){
  if(id===4&&!s.course)return '需先上编程课'
  if(s.shift>=2)return '今天已做两份工'
  if(energyCost(id)>s.energy)return '精力不足'
+ if(s.life?.bag&&s.satiety<=workMeals[id])return '先吃点东西'
+ if(s.life?.bag&&s.mood+jobs[id][4]<=0)return '先放松一下'
  return ''
 }
 function work(id,quiet=false){
  if(jobProblem(id))return 0
  const [title,cost,low,high,mood]=jobs[id]
  const wage=Math.round(low+rnd()*(high-low))+wageExtra(id)
+ if(s.life?.bag)feed(-workMeals[id])
  adjust(-energyCost(id),id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
+ if(s.life?.bag)autoSnack()
  if(s.life)creditWork(id,wage)
  if(!quiet){log('打工',(s.life?localJob(id):title)+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！','这道题他终于会举一反三了！'][id])}
  return wage
 }
-function shop(id){
+function shop(id,n=1){
+ if(!goods[id]||s.ended||s.event!==null||n!==1&&!(n===5&&s.life?.bag&&stockedGoods[id]))return '商品已变化'
  let [name,cost,e,h,m,f]=goods[id]
- if(s.life)cost=priceToday(cost)
+ if(s.life)cost=priceToday(cost)*n
  if(s.cash<cost)return '现金不够，先去打工吧'
  if(id===5&&s.course)return '已学会编程'
  if(id===5)s.course=true
- spend(cost);adjust(e,h,m);s.food+=f
+ spend(cost)
+ if(s.life?.bag&&id<4){
+  if(f)stockSupplies(f)
+  else storeItem(stockedGoods[id],n)
+  log('生活',name+' ×'+n+' 放进背包，花费 '+priceTag(cost)+'。')
+  return
+ }
+ adjust(e,h,m);s.food+=f
  log('生活',name+'，花费 '+cost+' 元。');say(['又是熟悉的味道。','吃饱才有力气看盘。','家里有粮，心里不慌。','快乐比涨停更难得！','身体才是本钱。','从今天开始接单！'][id])
 }
 function changeAsset(type,id,borrow=false){
@@ -1230,8 +1399,10 @@ function check(){
  for(const [met,title] of [[s.trades>0,'初入股海'],[s.worked>=10,'打工达人'],[s.car,'有车一族'],[s.house,'安家上海'],[s.profit>=100000,'股市掘金'],[worth()>=1000000,'百万身家'],[s.profit<=-s.fund/2,'腰斩也要笑'],[days()>=245,'风雨一年']]){
   if(met&&!s.medals.includes(title)){s.medals.push(title);log('成就','解锁「'+title+'」')}
  }
- if(!s.health)s.ended='健康告急，你决定放下行情软件，回老家养身体。'
- if(worth()<-20000)s.ended='债务超过两万元，你告别股市，回乡重新起步。'
+ if(s.life?.bag)checkNeeds()
+ if(!s.ended&&!s.health)s.ended='健康告急，你决定放下行情软件，回老家养身体。'
+ if(!s.ended&&worth()<-20000)s.ended='债务超过两万元，你告别股市，回乡重新起步。'
+ if(s.ended)s.event=null
  milestones()
 }
 // Batch simulations count sessions. The live clock settles one calendar day per tick.
@@ -1444,7 +1615,7 @@ function closeSession(){
  if(s.pnl)log('账户','今日交易盈亏 '+signed(s.pnl)+' 元。')
  const base=s.exposure||0
  if(base)adjust(0,0,Math.max(-9,Math.min(7,Math.round(100*s.pnl/base))))
- encounter(false,base)
+ if(!s.ended)encounter(false,base)
  check()
 }
 function markTo(ms){
@@ -1461,6 +1632,14 @@ function markTo(ms){
  scanAlerts(minuteIndex(before)+1,minuteIndex(after))
  if(before<closeAt&&after>=closeAt)closeSession()
  else if(worth()<-20000)check()
+}
+function boardSnapshot(){
+ const rows=[0,s.stock].map(id=>{
+  const q=quote(id),label=id?stocks[id].name:'上证指数'
+  const change=q.open?signed(q.change)+'%':marketClosed()?'休市':'停牌'
+  return {up:q.change>=0,text:label+'  '+q.price.toFixed(2)+'  '+change}
+ })
+ return {rows,date:date(),phase:phase()}
 }
 function scanAlerts(first,last){
  for(const alert of s.priceAlerts||[]){
@@ -1689,7 +1868,8 @@ function useAnnex(){
  flat.leisure=date()
  const [e,h,m]=[[0,0,0],[12,0,2],[8,0,8],[8,2,12],[10,2,15],[16,6,15]][s.house]
  adjust(e,h,m)
- const text=annexActions[s.house]+' · 精力 +'+e+(h?'，健康 +'+h:'')+'，心情 +'+m
+ if(s.house===1)feed(42)
+ const text=annexActions[s.house]+(s.house===1?' · 饱腹 +42':'')+' · 精力 +'+e+(h?'，健康 +'+h:'')+'，心情 +'+m
  log('生活',text)
  const pic=memory(annexNames[s.house]+'的一天',text,'relax'+s.house,'annex')
  if(pic)Object.assign(pic,flat.annex||{})
@@ -1733,7 +1913,7 @@ const wardrobe=[
 const letters=[
  {key:'mom',from:'老妈',ico:'heart',subject:'你的第一顿饭',ready:()=>true,
   text:'到上海啦？冰箱上面那个铁盒里有我塞的红包。钱是给你吃饭的，别又拿去补仓了啊。',
-  replies:[['听你的，囤点吃的。','存粮 +10 天，心情 +8','那就多吃点，长身体呢。',()=>{s.food+=10;adjust(0,0,8)}],
+  replies:[['听你的，囤点吃的。','存粮 +10 天，心情 +8','那就多吃点，长身体呢。',()=>{stockSupplies(10);adjust(0,0,8)}],
   ['先留点现金应急。','现金 +288 元','好。赚没赚钱都记得给家里打电话。',()=>earn(288)]]},
  {key:'route',from:'站长小周',ico:'bike',subject:'急招王牌骑手',ready:()=>true,
   text:'高架下面这条线一直没人敢接。跑够 6 单，我就把固定线路留给你。一班外卖算 2 单，一趟接送算 1 单。',
@@ -1743,8 +1923,8 @@ const letters=[
  {key:'wang',from:'隔壁老王',ico:'wang',subject:'咱俩比一场？',ready:()=>true,
   text:'总听你说自己会看盘。这样，股票名字和日期全挡住，咱俩同场比 8 轮。赢了我，你下周的饭我包了。',
   target:1,progress:j=>j.wins,unit:'场胜利',go:'locate:wang',button:'去石库门找老王',
-  replies:[['火锅走起！','健康 +15，心情 +30','你小子还真有两下子。',()=>adjust(0,15,30)],
-  ['折成米面送上楼吧。','存粮 +14 天','袋子太重了！开门，快！',()=>{s.food+=14}]]},
+  replies:[['火锅走起！','饱腹 +60，健康 +15，心情 +30','你小子还真有两下子。',()=>{feed(60);adjust(0,15,30)}],
+  ['折成米面送上楼吧。','存粮 +14 天','袋子太重了！开门，快！',()=>{stockSupplies(14)}]]},
  {key:'cat',from:'林医生',ico:'kitty',subject:'橘子的秘密',ready:j=>j.cats>=1||days()>=3,
   text:'你没发现吗？每次你从电脑前站起来，橘子就醒了。花三个交易日摸摸它，我有个小礼物给你俩。',
   target:3,progress:j=>j.cats,unit:'次摸猫',go:'cat',button:'去摸橘子',
@@ -1752,7 +1932,7 @@ const letters=[
   ['它喜欢趴在我腿上。','蝴蝶结，今后摸猫额外恢复 8 精力','和一只毛绒热水袋一起充电吧。',()=>{}]]},
  {key:'loss',from:'老妈',ico:'heart',subject:'电话那头沉默了好久',ready:()=>s.profit<=-1000,
   text:'我看电视里股票跌了。家里不懂这个，就问问你最近睡得好不好？',
-  replies:[['说实话，最近有点扛不住。','家里寄来 7 天存粮，心情 +18','昨天我还担心你报喜不报忧呢。要不回来住两天？',()=>{s.food+=7;adjust(0,0,18)}],
+  replies:[['说实话，最近有点扛不住。','家里寄来 7 天存粮，心情 +18','昨天我还担心你报喜不报忧呢。要不回来住两天？',()=>{stockSupplies(7);adjust(0,0,18)}],
   ['我把电脑关了，陪您散步。','健康 +12，精力 +25','好呀，我给你开视频，看看咱家楼下那棵树。',()=>adjust(25,12)]]},
  {key:'share',from:'小区股友会',ico:'bars',subject:'持仓耐力赛',ready:()=>s.trades>0,
   text:'老王买入第二天就割肉了。你能带着仓位度过十个交易日吗？不要求连续，有持仓过夜就算。',
@@ -2201,7 +2381,7 @@ function render(){
  }
  $('age').textContent=age()+' 岁'
  $('workLabel').textContent=s.life.duty?'继续工作':'去打工'
- $('stats').innerHTML=[['heart','健康',s.health,'#ff6275'],['bolt','精力',s.energy,'#ffda5d'],['smile','心情',s.mood,'#54e2ab']].map(([ico,n,val,col])=>`<div class="stat"><div>${icon(ico)}${n}<b>${val}</b></div><span><em style="width:${val}%;--bar:${col}"></em></span></div>`).join('')
+ refreshNeeds()
  $('talk').textContent=s.speech
  $('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
  $('periods').innerHTML=periods()
@@ -2237,6 +2417,7 @@ function show(title,body,wide=false,lock=false){
  if(!modal.open)modal.showModal()
  dockScreen()
  modal.scrollTop=0
+ if(s.life?.bag)updateDangerHint()
  if(place)stageLoop($('roomStrip'),(p,t)=>{roomStrip(p,place,t);return reduce.matches})
 }
 function dismiss(){modal.close();dockScreen()}
@@ -2315,7 +2496,7 @@ function positionBody(){
  return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
- show(icon('face')+'阿强 · '+age()+' 岁',lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
+ show(icon('face')+'阿强 · '+age()+' 岁',btn('bag',icon('satchel')+'背包 · 饱腹 '+s.satiety+'　心情 '+s.mood)+lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
 }
 function estate(type='house'){
  const car=type==='car',items=car?cars:homes,ids=car?carOrder:homes.map((_,i)=>i)
@@ -2344,7 +2525,6 @@ function asset(type,id){
  })
 }
 const jobIcons=['bike','taxi','store','bricks','laptop','book']
-const goodsIcons=['ramen','bento','supplies','hotpot','medical','codebook']
 function menuCard(action,sprite,name,desc,amount,disabled=false,cost=0){
  const energy=cost?`<span class="energyCost" aria-label="消耗精力 ${cost}">${icon('bolt')}−${cost}</span>`:''
  const lock=disabled&&cost?icon('lock'):''
@@ -2359,17 +2539,8 @@ function jobCards(){
  return stats+'<div class="menuList">'+jobs.map(([,,l,h,,desc],i)=>{
   const extra=wageExtra(i),reason=jobProblem(i)
   const reward=`¥${l+extra}~${h+extra}`
-  return menuCard('job:'+i,jobIcons[i],localJob(i),desc,reason||reward,!!reason,energyCost(i))
+  return menuCard('job:'+i,jobIcons[i],localJob(i),desc+' 饱腹 −'+workMeals[i],reason||reward,!!reason,energyCost(i))
  }).join('')+'</div>'
-}
-function shopView(){
- const stats=menuStats('coins','现金 ¥'+fmt(s.cash),'supplies','存粮 '+s.food+' 天')
- const items=goods.map(([name,cost,,,,,desc],id)=>{
-  cost=priceToday(cost)
-  const done=id===5&&s.course
-  return menuCard('goods:'+id,goodsIcons[id],name,desc,done?'已学习':'¥'+fmt(cost,0),done||s.cash<cost)
- }).join('')
- show(icon('cart')+'生活商店',stats+streetJob(2)+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function streetJob(id){
  if(!outdoors()||s.life.duty)return ''
@@ -2382,8 +2553,10 @@ function workView(){
   line(d.paused?'已暂停':'已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
   '<div class="shiftStops">'+d.stops.map((o,i)=>`<div class="${i===d.step?'current':''}">${icon(i<d.step?'coin':o.pic)}<span>${here(o.to).name}</span>${o.act}</div>`).join('')+'</div>'+
   btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续工作 · 导航到下一站'),'primary',!!jobProblem(d.id))+
+  (jobProblem(d.id)?btn('bag',icon('satchel')+'打开背包 · 吃饭或放松一下'):'')+
   (d.paused?'':btn('leaveDuty','暂停工作 · 保留进度'))+btn('dropDuty','放弃这班，换份工作','link'))
  show(icon('case')+'打工补仓','<small>在街区上班，点任务卡寻路，到达后按 E 或点绿色按钮。每班约 1 小时，从第一站起 90 分钟内享全额奖金，超时后续奖金减半。</small>'+jobCards()+
+ btn('bag',icon('satchel')+'打开背包 · 饱腹 '+s.satiety+'　心情 '+s.mood)+
  btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }
@@ -2846,7 +3019,7 @@ function syncTown(){
  document.body.classList.toggle('visiting',outdoorsNow)
  if(!outdoorsNow){resetMove();return}
  if(changed||!view.w)resizeWorld()
- $('snapshot').innerHTML=`<strong>¥${fmt(s.cash,0)}</strong><small>精力 ${s.energy}　心情 ${s.mood}</small>`
+ updateStreetStats()
  $('pending').hidden=$('unread').hidden;$('pending').textContent=$('unread').textContent
  $('mapName').textContent=district().name
  syncRideBadge()
@@ -3117,21 +3290,20 @@ function streetScene(p,zone,t){
  }
  if(zone===0){exchangeBoard(p);exchangeEffects(p,t)}
 }
-function exchangeBoard(p){
+function exchangeBoard(p,board=boardSnapshot()){
  p.save();p.textAlign='start'
- const index=quote(0),q=quote()
- const classic=eraId(date())<2
+ const classic=eraId(board.date)<2
  if(classic){
   p.fillStyle='#937765';p.fillRect(605,105,230,87)
   p.fillStyle='#64514a';p.fillRect(608,108,224,81)
  }
  p.fillStyle=classic?'#201c18':'#151221';p.fillRect(611,110,218,76)
  p.font='17px pixel,sans-serif'
- ;[[index,'上证指数'],[q,stocks[s.stock].name]].forEach(([item,label],i)=>{
-   p.fillStyle=item.change>=0?'#ff626c':'#6ae8a3'
-   p.fillText(label+'  '+item.price.toFixed(2)+'  '+(item.open?signed(item.change)+'%':marketClosed()?'休市':'停牌'),621,130+i*24,199)
+ board.rows.forEach(({up,text},i)=>{
+   p.fillStyle=up?'#ff626c':'#6ae8a3'
+   p.fillText(text,621,130+i*24,199)
  })
- p.fillStyle='#ffe7a9';p.fillText(dateStr(date())+('   '+phase()),621,178)
+ p.fillStyle='#ffe7a9';p.fillText(dateStr(board.date)+'   '+board.phase,621,178)
  p.restore()
 }
 function exchangeEffects(p,t){
@@ -3281,7 +3453,7 @@ function visit(id){
  }
  if(id==='noodle'){
   if(a.stage===1)return show('上海面馆 · 取餐','<p>老板娘从后厨探出头来。“爷叔的面？说好少放葱，他倒好，回回来讨一把葱花。给，带上。”</p>'+talkBtn('take','接过热腾腾的葱油拌面'))
-  return show(icon('ramen')+'上海面馆 · 今日菜单',streetJob(0)+line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
+  return show(icon('ramen')+'上海面馆 · 今日菜单',streetJob(0)+'<small>打包放进背包，可以现在吃或留到收盘。</small>'+line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面',foodEffect(meals.onion),priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','fishBowl','黄鱼面配荷包蛋',foodEffect(meals.croaker),priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
  }
  if(id==='k'){
   if(a.stage===4)return story('verify')
@@ -3417,9 +3589,10 @@ function drawClock(){
 }
 
 // One path for natural time, fast-forward and early bed. Stop for decisions.
-function elapseGame(amount){
+function elapseGame(amount,protect=false){
  const start=date(),alerts=streaming?(s.priceAlerts||[]).filter(a=>!a.hit):[]
  while(amount>0&&!s.ended&&s.event===null){
+  if((protect||streaming)&&danger()){streaming=false;break}
   const now=s.clockMs||0
   let stop=dayMs
   if(unfinished()){
@@ -3428,22 +3601,26 @@ function elapseGame(amount){
    // Holdings can hit a new peak or a game ending even during a skip.
    if(Object.keys(s.book).length||streaming)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
   }
+  // Split at meal boundaries, independently of trading hours and frame rate.
+  const nextMeal=(Math.floor(now/(20*minuteMs))+1)*20*minuteMs
+  if(bagState())stop=Math.min(stop,nextMeal)
   const step=Math.min(amount,stop-now)
   markTo(now+step)
+  if(bagState()&&!s.ended&&now+step===nextMeal)needTick(nextMeal/minuteMs)
   amount-=step
-  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
-   streaming=false
-   break
-  }
-  if(s.clockMs>=dayMs){
+  if(s.clockMs>=dayMs&&!s.ended){
    advance(1,false,true)
    // No next date exists on the final historical session. Keep its closing valuation.
    if(s.clockMs>=dayMs)s.clockMs=s.ended?dayMs-1:0
   }
+  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
+   streaming=false
+   break
+  }
  }
  return start!==date()
 }
-const streamAllowed=()=>!s.ended&&s.event===null&&unfinished()
+const streamAllowed=()=>!danger()&&!s.ended&&s.event===null&&unfinished()
 function tickClock(elapsed){
  if(!streaming)return elapseGame(elapsed*clockRate)
  if(!streamAllowed()){streaming=false;return false}
@@ -3454,7 +3631,7 @@ function tickClock(elapsed){
 function sleepUntilMorning(){
  if(s.ended||s.event!==null)return false
  streaming=false
- elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs)
+ elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs,true)
  return true
 }
 
@@ -3467,7 +3644,7 @@ function sleepNow(){
  button.disabled=true
  setTimeout(()=>{button.disabled=false},1500)
  showNewDay(wasReady)
- if(modal.open)return
+ if(modal.open||needsStop())return
  const notice=document.createElement('div')
  notice.className='daybreak'
  notice.setAttribute('role','status')
@@ -3480,8 +3657,9 @@ function sleepNow(){
 function updateClock(elapsed){
  if(s.ended||s.event!==null){streaming=false;return drawClock()}
  const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
- const playing=streaming,newDay=tickClock(elapsed)
- if(playing!==streaming)syncStream()
+ const playing=streaming,oldNeeds=needsSignature(),beforeLow=Math.min(s.satiety,s.mood),newDay=tickClock(elapsed)
+ if(oldNeeds!==needsSignature())refreshNeeds(beforeLow)
+ if(playing!==streaming||(beforeLow<=15)!==danger())syncStream()
  drawClock()
  const current=phase(),changed=before!==current
  if(newDay||s.ended||s.event!==null||(changed&&current==='已收盘')){
@@ -3500,7 +3678,8 @@ function showNewDay(wasReady){
  render()
  if(modal.open){
   // Replace stale shop tickets when a calendar jump changes the price list.
-  if($('roomStrip')&&content.querySelector('[data-act^="goods:"]'))shopView()
+  if(modal.classList.contains('storePanel'))shopView(shopTab,shopQty)
+  else if(modal.classList.contains('bagPanel'))openBag(bagTab,bagPick)
   else if(content.querySelector('[data-act="meal:0"]'))visit('noodle')
   else if(content.querySelector('[data-act^="outingDate:"]')){
    lovePage(content.querySelector('[data-act^="outingDate:"]').dataset.act.split(':')[1])
@@ -3518,12 +3697,13 @@ function startClock(){
   const now=performance.now()
   const elapsed=now-last
   last=now
-  updateClock(elapsed)
+  if(!document.hidden)updateClock(elapsed)
  }
  setInterval(update,250)
  setInterval(()=>save(),15000)
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)streaming=false
+  last=performance.now()
   syncStream()
   update()
   if(document.hidden)save()
@@ -4346,7 +4526,7 @@ function openFlat(message='',mode='walk',item=null){
  const tools=annex?`<div class="inline">${btn('flat','返回客厅')+btn('useNear','靠近互动','primary')+btn('album','相册')}</div>`:moving?`<div class="flatNav editTools">${btn('turnDecor','旋转 R')+btn('packDecor:'+item.id,'收纳')+btn('resell:'+item.id,'二手出售')+btn('placeDecor','放在这里','primary')}</div>${btn('layoutHome','取消移动')}`:
  edit?`<div class="inventory">${choices||'<small>还没添置家具，去家具店挑一件吧。</small>'}</div><div class="inline">${btn('decor','去买家具')+btn('flat','完成布置','primary')}</div>`:
  `<div class="inline">${btn('layoutHome','布置房间')+btn('useNear','靠近互动','primary')+btn('decor','家具店')}</div>
- <div class="flatNav">${btn('dressing',icon('shirt')+'我的衣柜')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
+ <div class="flatNav">${btn('bag',icon('satchel')+'我的背包')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
  show(icon('house')+(annex?annexNames[s.house]:homes[s.house][0]),
   ribbon(annex?objects.slice(1).map(x=>x.label).join('　·　'):s.house&&!edit?btn('annex',annexNames[s.house]+' ›','gold'):homeFeatures[s.house],'¥'+fmt(s.cash,0))+stage('flatStage','房间，可点击走动或使用方向键')+
   '<div id="flatHint" class="flatHint" role="status"></div>'+tools,true)
@@ -4529,6 +4709,7 @@ function photoView(p,f,t){
   p.fillStyle='#f1ede6';p.font='12px pixel,sans-serif';p.fillText(f.note,14,203,356)
  }
  else if(f.kind==='together'||f.kind==='news')storyPicture(p,f,t)
+ else if(f.kind==='snapshot'&&f.zone!=null)streetSnapshot(p,f,t)
  else if(f.kind==='outing')souvenirView(p,f,t)
  else if(f.kind==='annex')drawAnnex(p,f,t,f,true)
  else if(f.kind==='car')showroom(p,f.car,t,1,f.age,false,f.look||defaultLook)
@@ -4799,6 +4980,7 @@ function streetActor(p,o,t){
  p.save();p.transform(1,0,(x-780)*-.00065,-.35,0,0)
  p.globalAlpha*=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-60,-128);p.restore()
  if(o===local()){
+  if(bagState()?.kiteUntil>dutyMinute())drawStreetKite(p,o,t)
   p.strokeStyle='#ffe298c9';p.lineWidth=2;p.beginPath();p.ellipse(0,0,33,10,0,0,Math.PI*2);p.stroke()
  }
  p.drawImage(castTile,-60,-128)
@@ -5613,7 +5795,8 @@ function visitOuting(o){
  const title=icon(o.icon)+o.name,used=usedTrip(id)
  if(dayTrips[id]){
   const [label,cost,e,h,m]=dayTrips[id]
-  const stats=[e&&'精力 +'+e,h&&'健康 +'+h,m&&'心情 +'+m].filter(Boolean).join('，')
+  const packed=id==='diner'?'bass':id==='kiosk'?'espresso':null
+  const stats=packed?'打包入背包 · '+foodEffect(meals[packed]):[e&&'精力 +'+e,h&&'健康 +'+h,m&&'心情 +'+m].filter(Boolean).join('，')
   return show(title,line('现金 ¥'+fmt(s.cash),'每日一次')+
    menuCard('outing:'+id,o.icon,label,stats,used?'今天已体验':cost?'¥'+cost:'免费',used||s.cash<cost)+
    (id==='photoShop'?btn('album','查看人生相册'):id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','继续逛街'))
@@ -5662,6 +5845,13 @@ function outing(id,choice,asOf){
  }
  const [title,cost,e,h,m,note]=dayTrips[id]
  if(s.cash<cost)return toast('现金不足')
+ if(id==='diner'||id==='kiosk'){
+  const key=id==='diner'?'bass':'espresso'
+  const err=packMeal(key,cost)
+  if(err)return toast(err)
+  stampTrip(id);render();openBag('food',key,title+'已打包')
+  return
+ }
  stampTrip(id);spend(cost);adjust(e,h,m)
  log('生活',title+(cost?'，花费 '+cost+' 元。':'。'))
  if(id==='ferry'){check();render();return ferryTrip()}
@@ -5698,7 +5888,7 @@ function fishing(){
   stampTrip('fishing')
   const caught=Math.abs(pos-target)<=36
   adjust(-5,0,caught?14:4)
-  if(caught){s.food+=2;bond('captain')}
+  if(caught){stockSupplies(2);bond('captain')}
   const msg=caught?'钓到大鲈鱼！存粮 +2 天，心情 +14':'鱼跑了，吹吹江风也不错。心情 +4'
   log('生活',msg);finish(msg)
   if(caught)celebrate()
@@ -5871,8 +6061,9 @@ function skipTime(target){
  if(!(amount>0))return drawJump()
  const wasReady=s.reviewReady,watching=(s.priceAlerts||[]).filter(a=>!a.hit)
  dismiss()
- elapseGame(amount)
+ elapseGame(amount,true)
  showNewDay(wasReady)
+ if(!modal.open&&needsStop())return
  const hits=watching.filter(a=>a.hit)
  if(hits.length){
   toast(hits.length===1?'到价提醒 · '+hits[0].message:hits.length+' 条到价提醒，点「提醒」查看记录')
@@ -5936,6 +6127,7 @@ function startChronicle(legacy=false){
   while(s.life.jobs.length<paths.length)s.life.jobs.push({shifts:0,wages:0,owner:0,returns:0})
   if(!s.life.dayBook)startDayBook(true)
   startBlock()
+  initBag()
   if(s.life.duty)migrateDuty()
   return
  }
@@ -5947,7 +6139,7 @@ function startChronicle(legacy=false){
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
  startDayBook(legacy)
- makeResidents();startBlock()
+ initBag();makeResidents();startBlock()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
 function note(text,kind='生活'){
@@ -6215,7 +6407,7 @@ function helpNeighbor(id){
  if(!r||r.helpDay===date()||s.energy<9)return false
  if(r.street.stage<2&&!r.street.rebuilding)r.street.saved+=r.street.daily/2
  r.helpDay=date();adjust(-9,0,6);bond(id);temperament(3,'陪'+here(id).name+'聊了一会儿')
- if(id==='zhou')s.food+=2
+ if(id==='zhou')stockSupplies(2)
  else if(id==='landlord')earn(55)
  else if(id==='lin')adjust(10)
  else if(id==='chen'&&local().bond[id]>=3)earn(180)
@@ -6250,6 +6442,7 @@ function together(id,k){
  if((k===2&&!s.car)||(k===3&&!s.house&&!placed(6)))return '还没准备好这次约会。'
  const kept=F.appointment===dayNumber()&&minuteOfDay()>=1080
  if(F.appointment===dayNumber()&&!kept)return '约好的是今天 18:00 以后。'
+ if(k===1)feed(32)
  spend(cost);adjust(-energy,0,12);temperament(6,'和'+here(id).name+title)
  r.last=date();r.count++;bond(id)
  r.affinity=clamp(r.affinity+points+(id==='rain'&&k===2||id==='lan'&&k===1?4:0)+(kept?10:0))
@@ -6295,7 +6488,7 @@ function familyChoice(key){
   if(F.support)F.next=dayNumber()+30
   log('生活',F.support?'每 30 天给爸妈寄 ¥600。':'暂停定期汇款。')
  }else if(key==='visit'&&F.seen!==date()&&s.energy>=10){
-  F.seen=date();adjust(-10,3,10);temperament(6,'和爸妈聊家常')
+  F.seen=date();feed(45);adjust(-10,3,10);temperament(6,'和爸妈聊家常')
   log('生活','爸妈说，想家了就回家吃饭。')
  }else if(key==='plan'&&F.partner&&!F.appointment){
   F.appointment=dayNumber()+1;note('约好了明晚 18:00，一起散步。')
@@ -6553,7 +6746,11 @@ function streetMood(p,o,t){
  if(!l)return
  p.save();p.translate(o.x,o.y);p.scale(actorScale(o),actorScale(o))
  const [b]=brushes(p),a=Math.round(Math.sin(t/235)*3)
- if(l.mind<36||l.reaction?.delta<0){
+ if(l.bag&&danger()){
+  p.fillStyle='#331626d9';p.fillRect(24,-82+a,32,32)
+  p.strokeStyle='#ff986a';p.lineWidth=2;p.strokeRect(24,-82+a,32,32)
+  stamp(p,s.satiety<=s.mood?'rice':'smile',28,-78+a,1.5)
+ }else if(l.mind<36||l.reaction?.delta<0){
   b(27,-72+a,4,10,'#7edcff');b(25,-66+a,8,6,'#54a4da');b(26,-66+a,2,3,'#d1faff')
  }else if(l.mind>=85||l.reaction?.delta>0){
   for(const [x,y] of [[35,-66+a],[-37,-47-a]]){
@@ -7066,7 +7263,7 @@ function fittingRoom(ownedOnly=false){
    if(s.ended)return ending()
    refresh()
    if(!have){celebrate();beep(1)}
-   toast(have?'换上了'+name:name+' 已放进衣柜 · 心情 +4')
+   toast(have?'换上了'+name:name+' 已放进背包 · 心情 +4')
   }
   $('rail').innerHTML=Object.entries(slots).map(([key,title])=>btn('rack:'+key,title,key===slot?'picked':'')).join('')
   for(const el of $('rail').children)el.onclick=()=>{slot=el.dataset.act.split(':')[1];id=d[slot];refresh()}
@@ -7971,8 +8168,8 @@ function lifeAction(a,v,u){
   case 'familyPick':run(familyChoice(v),v==='child'?()=>datePhoto(F.partner):familyPage,v==='visit'?'一起吃了顿饭 · 心态 +6':'');break
   case 'goDate':{
    if(!F.appointment)return false
-   elapseGame(Math.max(0,(F.appointment-dayNumber())*dayMs+18*3600000-(s.clockMs||0)))
-   lifeResult(()=>lovePage(F.partner));break
+   elapseGame(Math.max(0,(F.appointment-dayNumber())*dayMs+18*3600000-(s.clockMs||0)),true)
+   lifeResult(()=>{if(!needsStop())lovePage(F.partner)});break
   }
   case 'career':careerPage();break
   case 'profession':professionPage(id);break
@@ -8218,6 +8415,7 @@ function streamControlAllowed(){
  return streamAllowed()&&!(modal.open&&$('quantity'))&&!document.hidden
 }
 function toggleStream(){
+ if(!streaming&&danger())return needsStop()
  if(!streaming&&!streamControlAllowed())return toast('下次开盘后可连播')
  streaming=!streaming
  drawClock();paintMonitor()
@@ -8227,9 +8425,11 @@ function syncStream(){
  const allow=streamControlAllowed()
  if(!allow)streaming=false
  for(const button of document.querySelectorAll('button[data-act=stream]')){
-  button.textContent=streaming?'结束连播':'连播'
+  const refill=danger()&&!s.ended&&s.event===null&&unfinished()&&(!modal.open||modal.dataset.lock!=='yes'&&!$('quantity')&&!$('bagGrid'))
+  button.textContent=refill?'补给':streaming?'结束连播':'连播'
+  button.title=refill?needLabel()+'过低，打开背包':'每秒走 10 个交易分钟，收盘或触发提醒时结束'
   button.setAttribute('aria-pressed',String(streaming))
-  button.disabled=!allow
+  button.disabled=!allow&&!refill
  }
 }
 function toggleMonitor(){
@@ -8806,6 +9006,429 @@ function workGesture(p,d,o,step,u){
 }
 
 ;
+'use strict'
+// Food and toys are stored in the save. Clothing, property, supplies and
+// furniture are views of their original owners, so trading never leaves a spare key.
+const meals={
+ rice:{name:'海苔饭团',pic:'rice',fill:30,e:6,m:2,price:9,desc:'油纸包着的早饭，盯盘时一只手也能吃。'},
+ egg:{name:'泡面加蛋',pic:'ramen',fill:38,e:18,m:-2,desc:'熟悉的出租屋味道，便宜又顶饿。'},
+ box:{name:'一份热盖饭',pic:'bento',fill:56,e:28,m:3,h:2,desc:'饭盒一开，红烧肉的香味飘满了屋。'},
+ pot:{name:'自热小火锅',pic:'hotpot',fill:74,e:18,m:24,desc:'咕嘟咕嘟，今天先把烦恼涮掉。'},
+ cake:{name:'桂花糕',pic:'cake',fill:18,e:5,m:12,price:19,desc:'一口软糯，心里也跟着甜了。'},
+ onion:{name:'葱油拌面',pic:'ramen',fill:46,e:30,m:5,desc:'上海面馆打包的面，葱油单独装。'},
+ croaker:{name:'黄鱼面',pic:'fishBowl',fill:68,e:50,h:5,m:15,desc:'阿岚多加了个荷包蛋。'},
+ bass:{name:'清蒸鲈鱼套餐',pic:'fishBowl',fill:65,e:46,h:6,m:8,desc:'来自滨江路，鱼肉还带着一点葱姜香。'},
+ espresso:{name:'双份浓缩',pic:'coffee',fill:4,e:24,m:2,desc:'街角咖啡打包的浓缩，不能拿来当饭吃。'},
+ porridge:{name:'街坊爱心粥',pic:'ramen',fill:32,e:8,m:4,desc:'街坊捎来的热粥。先把肚子填饱。'}
+}
+const pastimes={
+ bullToy:{name:'捏捏牛',pic:'bullToy',m:8,minutes:0,action:'捏一捏',desc:'刚入市时爷叔送的。当天亏损时，额外恢复 6 点心情。'},
+ handheld:{name:'像素掌机',pic:'handheld',price:368,m:22,minutes:20,action:'玩一会儿',desc:'来几局方块，等午休结束再看盘。'},
+ kite:{name:'燕子风筝',pic:'kite',price:78,m:18,minutes:15,action:'放风筝',desc:'放飞后陪你逛街 45 分钟。在滨江路放飞，心情额外 +8。'},
+ camera:{name:'拍立得',pic:'camera',price:890,m:15,minutes:5,action:'拍张纪念照',desc:'把此刻的地点、穿搭和关注的股价留在人生相册。'}
+}
+const stockedGoods=['egg','box',null,'pot']
+const workMeals=[4,4,2,8,4,3]
+const bagState=()=>s.life?.bag
+function initBag(){
+ if(bagState())return
+ s.satiety=85
+ // Previously mood could safely sit at zero. Give those players a chance to eat.
+ if(!s.ended&&s.mood<=0)s.mood=30
+ s.life.bag={stock:{rice:2+(s.food||0),bullToy:1},used:{},auto:false}
+}
+function storeItem(key,n=1){
+ const bag=bagState()
+ bag.stock[key]=(bag.stock[key]||0)+n
+}
+function stockSupplies(n){
+ s.food+=n
+ if(bagState())storeItem('rice',n)
+}
+function checkNeeds(){
+ if(!bagState()||s.ended)return
+ if(s.satiety<=0)s.ended='饱腹归零，你饿得站不住了。家人接你回乡休养，这段股市生涯到此结束。'
+ else if(s.mood<=0)s.ended='心情归零，你决定告别股市。生活还有许多值得期待的事，先给自己放个长假。'
+ if(s.ended){s.event=null;log('生活',s.ended)}
+}
+function feed(n){
+ if(bagState()&&!s.ended)s.satiety=clamp(s.satiety+n)
+}
+const danger=()=>!!bagState()&&Math.min(s.satiety,s.mood)<=15
+const needLabel=()=>s.satiety<=s.mood?'饱腹':'心情'
+const stockCount=key=>bagState().stock[key]||0
+const packedMeals=()=>Object.keys(meals).filter(k=>stockCount(k)>0)
+function foodEffect(item){
+ return [['饱腹',item.fill],['精力',item.e],['心情',item.m],['健康',item.h]].filter(([,n])=>n).map(([name,n])=>name+(n>0?' +':' ')+n).join('　')
+}
+function mealProblem(item){
+ if(s.mood+item.m<=0)return '先放松一下，别让心情归零'
+ if(s.satiety===100&&s.energy===100&&(!item.h||s.health===100)&&(item.m<=0||s.mood===100))return '已经吃饱了'
+ return ''
+}
+function eatFood(key,auto=false){
+ const item=meals[key],bag=bagState()
+ if(!item||!bag||s.ended||s.event!==null||!stockCount(key))return false
+ if(mealProblem(item))return false
+ if(--bag.stock[key]===0)delete bag.stock[key]
+ feed(item.fill);adjust(item.e,item.h||0,item.m)
+ const line=(auto?'自动加餐 · ':'')+(key==='espresso'?'喝了':'吃了')+item.name+'，饱腹 '+s.satiety+'，心情 '+s.mood+'。'
+ say(item.desc);log('生活',line)
+ return true
+}
+function autoSnack(){
+ if(!bagState()?.auto||s.satiety>20||s.ended||s.event!==null)return false
+ // A coffee is not a meal. Save mood-lowering instant noodles for manual use.
+ const key=packedMeals().filter(k=>meals[k].fill>=25&&meals[k].m>=0)
+  .sort((a,b)=>meals[a].fill-meals[b].fill)[0]
+ return key?eatFood(key,true):false
+}
+// The clock visits each 20-minute boundary once, even across long skips.
+function needTick(minute){
+ // Food may have arrived since the last tick, even at one point of satiety.
+ if(s.satiety<=1)autoSnack()
+ feed(-1)
+ checkNeeds()
+ if(s.ended)return
+ autoSnack()
+ const moodCost=Number(minute%240===0)+Number(s.satiety<=20&&minute%60===0)
+ if(moodCost)adjust(0,0,-moodCost)
+}
+function aidAvailable(){
+ return s.satiety<=20&&!packedMeals().some(k=>meals[k].fill>=18&&!mealProblem(meals[k]))&&bagState().used.aid!==date()
+}
+function requestMeal(){
+ if(s.ended||s.event!==null||!aidAvailable())return false
+ bagState().used.aid=date()
+ storeItem('porridge')
+ log('生活','街坊送来一碗爱心粥，已放入背包。')
+ return true
+}
+function buyPocketItem(key,n=1){
+ const item=meals[key]||pastimes[key]
+ if(!item?.price||![1,5].includes(n)||s.ended||s.event!==null)return '商品已变化'
+ if(pastimes[key]&&(stockCount(key)||n!==1))return '已经有这件玩具了'
+ const cost=priceToday(item.price)*n
+ if(s.cash<cost)return '现金不足'
+ spend(cost);storeItem(key,n)
+ log('生活',item.name+' ×'+n+' 放进背包，花费 '+priceTag(cost)+'。')
+}
+function packMeal(key,cost){
+ if(!meals[key]||s.ended||s.event!==null||s.cash<cost)return '现金不足'
+ spend(cost);storeItem(key)
+ log('生活',meals[key].name+' 打包带走，花费 '+priceTag(cost)+'。')
+}
+function toyBoost(key){
+ return pastimes[key].m+(key==='bullToy'&&s.pnl<0?6:key==='kite'&&zoneId()===1?8:0)
+}
+function toyProblem(key){
+ if(!pastimes[key]||!stockCount(key)||s.ended||s.event!==null)return '暂不可用'
+ if(bagState().used[key]===date())return '明天再玩'
+ if(activeDuty()?.vehicle)return '请先停车'
+ if(pastimes[key].minutes&&s.satiety<=1)return '先吃点东西'
+ if(key==='kite'&&!local().outside)return '出门放风筝'
+ return ''
+}
+function playWith(key){
+ if(toyProblem(key))return false
+ const item=pastimes[key],gain=toyBoost(key)
+ bagState().used[key]=date()
+ if(key==='camera'){
+  const where=local().outside?district().name:homes[s.house][0]
+  const f=memory('随拍 · '+where,clockLabel()+'　'+stocks[s.stock].name+' '+priceTag(quote().price)+'　今日盈亏 '+signed(s.pnl),'','snapshot')
+  if(local().outside){
+   Object.assign(f,{zone:zoneId(),x:local().x,y:local().y,kite:bagState().kiteUntil>dutyMinute()})
+   if(!f.zone)f.board=boardSnapshot()
+  }
+ }
+ adjust(0,0,gain)
+ const line=['把小牛捏扁，松手，弹回来！','最后一排方块消掉了。','一松线，燕子就飞过了屋顶。','咔嚓！照片已放进人生相册。'][Object.keys(pastimes).indexOf(key)]
+ say(line);log('生活',item.name+' · '+line)
+ streaming=false
+ if(item.minutes)elapseGame(item.minutes*minuteMs)
+ if(key==='kite')bagState().kiteUntil=dutyMinute()+45
+ return true
+}
+
+
+const bagPages={all:'全部',food:'食物',wear:'穿戴',fun:'娱乐',assets:'家当'}
+let bagTab='all',bagPick='',shopTab='food',shopQty=1,emptySlot=null
+function bagItems(){
+ const list=[]
+ function add(key,group,name,pic,tag,desc,effect,action,blocked=false){
+  list.push({key,group,name,pic,tag,desc,effect,action,blocked})
+ }
+ for(const k of packedMeals()){
+  const m=meals[k],blocked=mealProblem(m)
+  add(k,'food',m.name,m.pic,'×'+stockCount(k),m.desc,foodEffect(m),blocked||(k==='espresso'?'喝一杯':'吃一份'),!!blocked)
+ }
+ for(const [k,toy] of Object.entries(pastimes)){
+  if(!stockCount(k))continue
+  const reason=toyProblem(k)
+  add(k,'fun',toy.name,toy.pic,bagState().used[k]===date()?'用过':'每日',toy.desc,
+   '心情 +'+toyBoost(k)+(toy.minutes?'　耗时 '+toy.minutes+' 分钟':'　不耗时'),reason||toy.action,!!reason&&reason!=='出门放风筝')
+ }
+ const d=dresser()
+ for(const id of d.owned){
+  const [name,slot,,desc]=threads[id],on=d[slot]===id
+  add('look'+id,'wear',name,'shirt',on?'已穿':'',desc,slots[slot]+' · '+(on?'正在穿戴':'试穿预览'),on?'已穿戴':id===8||id===13?'换回自然造型':'换上',on)
+ }
+ add('home','assets',s.house?'房钥匙':'出租屋钥匙','homeKey','',homes[s.house][0]+' · '+homeFeatures[s.house],s.house?'我的房产':'租住中','回到家里')
+ if(s.car)add('car','assets','车钥匙','carKey','',cars[s.car][0]+' · 养护费 ¥'+upkeep[s.car]+' / 天',
+  activeDuty()?.vehicle?'正在出车 · '+district().name:'停在'+district().name+' · '+parkedAt().name,activeDuty()?.vehicle?'正在驾驶':'去找我的车',!!activeDuty()?.vehicle)
+ if(s.food)add('daily','assets','日用品','supplies','×'+s.food,'米面和洗护用品。饭团单独存放在食物栏。','还可抵扣 '+s.food+' 天开支','每日自动使用',true)
+ if(s.course)add('course','assets','编程课证书','codebook','','小林教过你的本事，随时都能接活。','已解锁接单写代码','查看职业')
+ for(const o of Object.values(roomState().owned)){
+  const [name,,,,desc]=decor[o.id]
+  add('decor'+o.id,'assets',name,null,placed(o.id)?'摆放':'收纳',desc,'家具 · '+(placed(o.id)?'正在使用':'已收纳'),'布置家具')
+ }
+ return list
+}
+function bagStats(){
+ return [['rice','饱腹',s.satiety,'#ffbb67'],['smile','心情',s.mood,'#75e7bb'],['bolt','精力',s.energy,'#ffda5d'],['heart','健康',s.health,'#ff7885']].map(([pic,label,value,color],i)=>
+  `<div class="stat${i<2&&value<=25?' needLow':''}"><div>${icon(pic)}${label}<b>${value}</b></div><span><em style="width:${value}%;--bar:${color}"></em></span></div>`).join('')
+}
+const needsSignature=()=>[s.satiety,s.energy,s.mood,s.health].join('/')
+function updateStreetStats(){
+ const value=n=>n<=25?'<b class="lowValue">'+n+'</b>':n
+ $('snapshot').innerHTML=`<strong>¥${fmt(s.cash,0)}</strong><small>${icon('bolt')}${s.energy} ${icon('rice')}${value(s.satiety)} ${icon('smile')}${value(s.mood)}</small>`
+}
+function updateDangerHint(){
+ const showHint=modal.open&&modal.dataset.lock!=='yes'&&!$('bagGrid')&&!s.ended&&s.event===null&&danger()
+ if(!showHint){$('needHint')?.remove();return}
+ let hint=$('needHint')
+ if(!hint){
+  hint=document.createElement('button');hint.id='needHint';hint.dataset.act='bag'
+  content.querySelector('.modalhead')?.after(hint)
+ }
+ hint.textContent=needLabel()+'只剩 '+Math.min(s.satiety,s.mood)+' · 打开背包补给 ›'
+}
+function refreshNeeds(previous=null){
+ const stats=bagStats()
+ $('stats').innerHTML=stats
+ const low=Math.min(s.satiety,s.mood)
+ $('bagKey').querySelector('b').hidden=low>25
+ $('bagKey').classList.toggle('danger',low<=25)
+ $('bagKey').title='背包 (B) · 饱腹 '+s.satiety+'　心情 '+s.mood
+ if(outdoors())updateStreetStats()
+ if(previous!==null&&!s.ended&&s.event===null){
+  if([25,15,5].some(n=>previous>n&&low<=n)){
+   beep(2);toast(needLabel()+'只剩 '+low+'，打开背包补给，归零会结束本局。')
+  }
+  if(modal.open&&$('bagGrid'))paintBag()
+  if(modal.open&&$('shopStock'))$('shopStock').innerHTML=shopStats()
+  save()
+ }
+ updateDangerHint()
+}
+function needsStop(){
+ if(!danger()||s.ended||s.event!==null)return false
+ openBag(s.satiety<=s.mood?'food':'fun','','快进已停下。'+needLabel()+'过低，归零会结束本局。')
+ return true
+}
+function openBag(tab='all',key='',message=''){
+ if(s.ended||s.event!==null)return
+ streaming=false;bagTab=tab;bagPick=key;emptySlot=null
+ show(icon('satchel')+'随身背包',`<div class="stats" id="bagStats"></div>
+ <div class="bagNav">${Object.entries(bagPages).map(([k,n])=>btn('bagTab:'+k,n,'')).join('')}</div>
+ <div class="bagLayout">
+  <div id="bagGrid"></div>
+  <div id="bagDetail"></div>
+ </div>
+ <div id="bagNote" role="status"></div>
+ <div class="bagFoot">${btn('autoSnack','','autoSnack')}${btn('bagShop',icon('cart')+'去补货','btn')}</div>`,true)
+ modal.classList.add('bagPanel')
+ paintBag(message)
+}
+function itemArt(o){
+ if(o.group==='wear')return '<canvas data-look="'+o.key.slice(4)+'" width="40" height="50"></canvas>'
+ if(o.key.startsWith('decor'))return '<canvas data-furniture="'+o.key.slice(5)+'" width="82" height="64"></canvas>'
+ return icon(o.pic)
+}
+function paintBag(message=''){
+ const all=bagItems(),items=all.filter(o=>bagTab==='all'||o.group===bagTab)
+ // Keep the last empty slot selected until the player chooses something else.
+ // A second tap must never consume a different item.
+ if(emptySlot&&bagPick===emptySlot.key&&!stockCount(bagPick))items.splice(emptySlot.index,0,emptySlot)
+ const choice=items.find(o=>o.key===bagPick)||items[0]
+ bagPick=choice?.key||''
+ $('bagStats').innerHTML=bagStats()
+ for(const b of content.querySelectorAll('.bagNav button'))b.setAttribute('aria-pressed',String(b.dataset.act==='bagTab:'+bagTab))
+ const buttons=items.map(o=>`<button class="bagCell ${o.group}" data-act="bagItem:${o.key}" aria-pressed="${o===choice}">
+  <span>${itemArt(o)}</span><small>${o.name}</small>${o.tag?'<b>'+o.tag+'</b>':''}</button>`)
+ const grid=$('bagGrid'),top=grid.scrollTop
+ grid.innerHTML=buttons.join('')+'<div aria-hidden="true" class="bagBlank"></div>'.repeat(Math.max(0,8-buttons.length))
+ grid.scrollTop=top
+ const detail=$('bagDetail')
+ detail.innerHTML=choice?`<div class="bagArt">${itemArt(choice)}</div><div class="bagCopy"><h3>${choice.name}</h3>
+  <p>${choice.desc}</p><strong>${choice.effect}</strong></div>
+  ${btn('bagUse:'+choice.key,choice.action,'primary',choice.blocked)}`:
+  '<div class="bagArt">'+icon('satchel')+'</div><div class="bagCopy"><h3>还没装东西</h3><p>下一趟出门，记得去便利店补给。</p></div>'+btn('bagShop','去逛商店','primary')
+ for(const c of content.querySelectorAll('[data-look]')){
+  const id=Number(c.dataset.look)
+  drawFigure(c.getContext('2d'),20,47,1,{...wearing(),[threads[id][1]]:id},0,0,false,age()>=42)
+ }
+ for(const c of content.querySelectorAll('[data-furniture]')){
+  const id=Number(c.dataset.furniture)
+  drawItem(c.getContext('2d'),{id,x:41,y:49},0,deskSample(id))
+ }
+ const toggle=content.querySelector('.autoSnack')
+ toggle.setAttribute('aria-pressed',String(bagState().auto))
+ toggle.innerHTML='<em></em><span>自动加餐<small>饱腹 ≤ 20 时吃包里的主食，跳过泡面</small></span>'
+ const note=$('bagNote')
+ note.classList.toggle('urgent',danger())
+ note.textContent=message||(danger()?needLabel()+'快归零了，尽快补给。':'每 20 分钟消耗 1 点饱腹。饱腹或心情归零，本局结束。')
+ if(aidAvailable())note.innerHTML+=btn('requestMeal','领爱心粥 · 每日一次','link')
+ if(choice?.key==='camera'&&bagState().used.camera===date())note.innerHTML+=btn('album','查看相册 ›','link')
+}
+function bagUse(key){
+ const items=bagItems(),item=items.find(o=>o.key===key)
+ if(!item||item.blocked||s.ended||s.event!==null||bagPick!==key)return
+ if(key==='home')return openFlat()
+ if(key==='car'){if(!outdoors())travel(true);return locate('vehicle')}
+ if(key==='course')return professionPage(4)
+ if(key.startsWith('decor'))return editDecor(+key.slice(5))
+ const before=[s.satiety,s.mood,s.energy,s.health]
+ let message
+ if(item.group==='wear'){
+  if(!dressUp(+key.slice(4)))return
+  message='已换上'+item.name
+ }else if(item.group==='fun'){
+  if(key==='kite'&&!outdoors())travel(true)
+  if(!playWith(key))return toast(toyProblem(key))
+  message=s.speech
+ }else{
+  const index=items.filter(o=>bagTab==='all'||o.group===bagTab).findIndex(o=>o.key===key)
+  if(!eatFood(key))return toast('已经吃饱了，先留着吧。')
+  if(!stockCount(key))emptySlot={...item,index,tag:'×0',desc:'最后一份用完了。',effect:'可以去商店或街区补给',action:'已用完',blocked:true}
+  message=(key==='espresso'?'喝了':'吃了')+item.name
+ }
+ check();render()
+ if(s.ended)return ending()
+ if(s.event!==null)return lifeEvent()
+ const labels=['饱腹','心情','精力','健康']
+ const diff=[s.satiety,s.mood,s.energy,s.health].map((n,i)=>n!==before[i]?labels[i]+' '+signed(n-before[i],0):'').filter(Boolean)
+ const feedback=message+(diff.length?'　'+diff.join('　'):'')
+ if(key==='kite'){dismiss();world.focus({preventScroll:true});toast(feedback);beep(1);return}
+ paintBag(feedback)
+ beep(1)
+ if(!reduce.matches){
+  const f=document.createElement('div')
+  f.className='itemPop';f.innerHTML=itemArt(item)
+  if(item.group==='wear')f.innerHTML=icon('shirt')
+  $('bagDetail').append(f)
+  const frames=key==='bullToy'?[{transform:'scale(1)'},{transform:'scale(1.4,.45)'},{transform:'scale(.9,1.15)'},{transform:'scale(1)',opacity:0}]:
+   [{transform:'translateY(12px) scale(.6)'},{transform:'translateY(-8px) scale(1.2)'},{transform:'translateY(-40px)',opacity:0}]
+  f.animate(frames,{duration:720}).onfinish=()=>f.remove()
+ }
+}
+
+
+const shopStats=()=>menuStats('coins','现金 '+priceTag(s.cash),'rice','饱腹 '+s.satiety)
+function shopView(tab='food',qty=1){
+ shopTab=tab;shopQty=qty
+ const food=tab==='food',fun=tab==='fun'
+ const nav=Object.entries({food:'吃喝补给',fun:'休闲玩具',more:'生活服务'}).map(([k,label])=>btn('shopTab:'+k,label,k===tab?'active':'')).join('')
+ const cards=[]
+ function offer(key){
+  const item=meals[key]||pastimes[key],price=priceToday(item.price)*(fun?1:qty)
+  const have=fun&&stockCount(key)
+  const desc=fun?'心情 +'+item.m+' · '+item.desc:foodEffect(item)
+  cards.push(menuCard('pocketBuy:'+key,item.pic,item.name+(food?' ×'+qty:''),desc,have?'已拥有':priceTag(price),!!have||price>s.cash))
+ }
+ if(food){offer('rice');offer('cake')}
+ if(fun)for(const k of ['handheld','kite','camera'])offer(k)
+ if(!fun)for(const id of food?[0,1,3,2]:[4,5]){
+  const [name,base,,,,,desc]=goods[id],meal=meals[stockedGoods[id]]
+  const n=meal?qty:1,cost=priceToday(base)*n,done=id===5&&s.course
+  cards.push(menuCard('goods:'+id,meal?.pic||({2:'supplies',4:'medical',5:'codebook'})[id],name+(meal?' ×'+n:''),meal?foodEffect(meal):desc,done?'已学习':priceTag(cost),done||s.cash<cost))
+ }
+ const guide=food?'食物先放入背包，使用时恢复属性。每天的水电和日用品开支 '+priceTag(streetPrices().food)+'，有日用品时自动抵扣。':
+  fun?'买一次，随身带。每件玩具每天可玩一次。':'门诊和课程直接生效，服装和家具收进背包。'
+ show(icon('cart')+'生活商店',
+  '<div id="shopStock">'+shopStats()+'</div>'+
+  '<div class="tabs storeNav">'+nav+'</div>'+
+  '<div class="shopTools">'+btn('bag:'+tab,icon('satchel')+'打开背包','bagLink')+
+  (food?'<div class="tabs">'+[1,5].map(n=>btn('shopQty:'+n,'×'+n,n===qty?'active':'')).join('')+'</div>':'')+'</div>'+
+  (food?streetJob(2):'')+
+  '<div class="menuList">'+cards.join('')+'</div>'+
+  (tab==='more'?btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家'):'')+
+  '<small>'+guide+'</small>')
+ modal.classList.add('storePanel')
+}
+function bagAction(a,v){
+ switch(a){
+  case 'bag':openBag(v==='more'?'assets':v||(danger()&&s.mood<s.satiety?'fun':'all'));break
+  case 'bagTab':bagTab=v;emptySlot=null;bagPick='';$('bagGrid').scrollTop=0;paintBag();break
+  case 'bagItem':if(v!==bagPick)emptySlot=null;bagPick=v;paintBag();break
+  case 'bagUse':bagUse(v);break
+  case 'bagShop':if(bagTab==='wear')fittingRoom();else shopView(bagTab==='fun'?'fun':bagTab==='assets'?'more':'food');break
+  case 'autoSnack':{
+   const b=bagState()
+   b.auto=!b.auto
+   if(b.auto&&autoSnack())render()
+   save();paintBag(b.auto?'已开启 · 只吃已有主食，不会自动花钱。':'自动加餐已关闭。')
+   break
+  }
+  case 'requestMeal':
+   if(requestMeal()){save();openBag('food','porridge','街坊送来热粥，趁热吃。')}
+   break
+  case 'shopTab':shopView(v);break
+  case 'shopQty':shopView('food',+v);break
+  case 'goods':case 'pocketBuy':{
+   const direct=a==='goods',id=Number(v)
+   const n=shopTab==='food'&&(!direct||stockedGoods[id])?shopQty:1
+   const err=direct?shop(id,n):buyPocketItem(v,n)
+   if(err)return toast(err)
+   check();render()
+   if(s.ended)return ending()
+   if(direct&&id>=4){finish(id===5?'已学会编程，证书已放入背包。':'看完门诊，健康已恢复。');break}
+   const key=direct?stockedGoods[id]||'rice':v
+   openBag(shopTab,key,(direct?goods[id][0]:(meals[key]||pastimes[key]).name)+' ×'+n+' 已入包')
+   break
+  }
+  default:return false
+ }
+ return true
+}
+// Already in the same local coordinates and depth scale as the walking sprite.
+// The line leaves the moving cuff on the near side and bows with the wind.
+function drawStreetKite(p,o,t,walk=walking){
+ const side=Math.abs(o.dir)===1,dir=o.dir===-1?-1:1
+ const stride=walk?Math.sin(stepTime*16):0
+ const bob=walk?Math.round(Math.abs(stride)*1.6):Number(t>0&&Math.cos(t*.003)>.55)
+ const wrist=side?dir*(-3+Math.round(stride*4)):-8
+ const x0=wrist*figureScale,y0=(-12-bob-(side?Math.round(Math.abs(stride)*2):Math.round(-stride)))*figureScale
+ const x=-dir*(85+12*Math.sin(t/820)),y=-158+8*Math.sin(t/600)+4*Math.sin(t/390)
+ p.save()
+ p.beginPath();p.moveTo(x0,y0)
+ p.quadraticCurveTo(x*.86,y0-23+6*Math.sin(t/330),x,y)
+ p.lineWidth=2.4;p.strokeStyle='#3524408c';p.stroke()
+ p.lineWidth=1.2;p.strokeStyle='#ffefc9';p.stroke()
+ p.translate(Math.round(x),Math.round(y));p.rotate(dir*(-.26+.11*Math.sin(t/470)))
+ stamp(p,'kite',-24,-17,3)
+ p.restore()
+}
+function streetSnapshot(p,f,t){
+ const img=streetArt[f.zone]
+ if(!img.naturalWidth)loadStreet(f.zone)
+ const x=Math.max(0,Math.min(888,f.x-324)),y=Math.max(0,Math.min(660,f.y-253))
+ p.save();p.scale(384/648,216/364);p.translate(-x,-y)
+ if(img.naturalWidth)p.drawImage(img,0,0,1536,1024)
+ else simpleStreet(p,f.zone)
+ if(f.board)exchangeBoard(p,f.board)
+ p.fillStyle='#2c183e66';p.beginPath();p.ellipse(f.x,f.y-2,22,6,0,0,2*Math.PI);p.fill()
+ if(f.kite){
+  p.save();p.translate(f.x,f.y);drawStreetKite(p,{dir:0},0,false);p.restore()
+ }
+ drawFigure(p,f.x,f.y,figureScale,f.look,0,0,false,f.age>=42)
+ p.restore()
+ p.strokeStyle='#fff1d0';p.lineWidth=8;p.strokeRect(0,0,384,216)
+ p.fillStyle='#152334ee';p.fillRect(4,187,376,25)
+ p.fillStyle='#ffdf9d';p.font='13px pixel,sans-serif';p.fillText(districts[f.zone].name+'　'+f.note,12,204,358)
+}
+
+;
 function large(id){
  const item=chartItem(id)
  show(item.name+(item.simulated?' · 模拟行情':'')+' · <span id="largeDate">'+dateStr(period===-1?date():calendar[s.day])+'</span>',`<div id="liveDetail">${indexDetail(item)}</div><div class="tools"><div>${periods()}</div><span id="bigMa"></span></div><div class="graph" id="large" data-stock="${id}"><canvas></canvas><div hidden class="tooltip"></div></div><small><b class="gold" id="detailTime">${phase()} ${clockLabel()}</b> · ${period===-1?'蓝线为现价，金线为均价':'不复权 K 线'} · 下方为成交量 · 滑动查看详情</small>`,true)
@@ -8815,8 +9438,9 @@ function ending(){
  milestones();save()
  const l=s.life,F=l.family,biz=l.jobs.findIndex(c=>c.owner)
  const household=F.partner?here(F.partner).name+(F.child?'和小禾':''):''
- const title=!s.health?'身体是本钱':worth()<0?'负债前行':worth()>=2000000?'财务自由':biz>=0&&l.returns+l.wages>s.profit?'弄堂实业家':F.child?'一家人的上海':s.house&&s.car?'有房有车':s.worked>200&&s.income>s.profit?'打工之王':s.profit>0?'穿越牛熊':s.trades?'股海浮沉':'空仓大师'
- const epilogue=s.health<30?'你终于学会按时吃饭。多年后，你最喜欢的数字是体检单上的正常指标。':biz>=0&&l.returns+l.wages>s.profit?'最初只想补仓，后来有了自己的'+paths[biz][4]+'。如今不管大盘什么颜色，你的招牌每晚都亮着。':F.child?'你教小禾认得的第一个数字，是家里的门牌号。后来孩子把你和'+here(F.partner).name+'画在了同一扇窗里。':s.house?'多年后，橘子依然爱趴在窗台上。你偶尔打开行情软件，更多的时候只看窗外。':s.profit<0?'回头看，最难熬的那根阴线，早已缩成屏幕上的一个小点。生活还在继续。':'日子一天天过去。退休那天，你把第一张交割单夹进相册，带着家人去看海。'
+ const hunger=s.ended.startsWith('饱腹归零'),mood=s.ended.startsWith('心情归零')
+ const title=hunger?'忘了吃饭':mood?'给自己放个假':!s.health?'身体是本钱':worth()<0?'负债前行':worth()>=2000000?'财务自由':biz>=0&&l.returns+l.wages>s.profit?'弄堂实业家':F.child?'一家人的上海':s.house&&s.car?'有房有车':s.worked>200&&s.income>s.profit?'打工之王':s.profit>0?'穿越牛熊':s.trades?'股海浮沉':'空仓大师'
+ const epilogue=hunger?'后来你养成了一个习惯，开盘前先把早饭吃完。':mood?'某个周一，你带着橘子在窗边晒了一个上午的太阳。':s.health<30?'你终于学会按时吃饭。多年后，你最喜欢的数字是体检单上的正常指标。':biz>=0&&l.returns+l.wages>s.profit?'最初只想补仓，后来有了自己的'+paths[biz][4]+'。如今不管大盘什么颜色，你的招牌每晚都亮着。':F.child?'你教小禾认得的第一个数字，是家里的门牌号。后来孩子把你和'+here(F.partner).name+'画在了同一扇窗里。':s.house?'多年后，橘子依然爱趴在窗台上。你偶尔打开行情软件，更多的时候只看窗外。':s.profit<0?'回头看，最难熬的那根阴线，早已缩成屏幕上的一个小点。生活还在继续。':'日子一天天过去。退休那天，你把第一张交割单夹进相册，带着家人去看海。'
  show('人生结局 · '+title,`<p>${s.ended}</p><h3>${age()} 岁 · 身家 ¥${fmt(worth())}</h3>${netGraph()}${line('历经 '+days()+' 个交易日','交易 '+s.trades+' 次')}${line('交易盈亏',colorNum(s.profit))}${line('打工及其他收入',fmt(s.income)+' 元')}${line('安家情况',homes[s.house][0]+' · '+cars[s.car][0])}${household?line('一起走过',household):''}${biz>=0?earnedLine('经营收入',l.returns):''}<p>${epilogue}</p><small>成就　${s.medals.join(' · ')||'平凡亦是福'}</small>${btn('parallel',icon('bars')+'平行人生 · 生成纪念海报','primary')+btn('film',icon('book')+'回放我的人生','primary')+btn('album','翻阅相册')+btn('reset','再来一局','primary')+btn('load','读取手动存档','btn',!read('manual'))}`,false,true)
 }
 function settings(){
@@ -8836,6 +9460,7 @@ function reset(firstGame=false){
  <label id="dateLabel" for="start" hidden>入市时间</label><select id="start" hidden><option value="20040625">2004 年 · 中小板开板</option><option value="20070101">2007 年 · 全民炒股</option><option value="20071016">2007 年 · 十月沪上</option><option value="20081028">2008 年 · 十月街头</option><option value="20140603">2014 年 · 牛市前夜</option><option value="20141117">2014 年 · 沪港通</option><option value="20150612" selected>2015 年 · 站上五千点</option><option value="20180102">2018 年 · 风云再起</option><option value="20190722">2019 年 · 科创板</option><option value="20200102">2020 年 · 新十年</option><option value="20240102">2024 年 · 绝地反击</option><option value="20240924">2024 年 · 九月新闻</option></select>
  <label>启动资金</label><select id="fund"><option value="5000">5,000 元 · 白手起家</option><option value="100000" selected>100,000 元 · 普通散户</option><option value="500000">500,000 元 · 家有积蓄</option></select>
  <label>入市年龄</label><select id="years"><option>22</option><option selected>26</option><option>35</option><option>45</option><option>55</option></select>
+ <small>背包里有两个饭团和一只捏捏牛。按 B 打开，别让饱腹或心情降到 0。</small>
  ${firstGame?'':'<small>开始后将替换当前自动存档，手动存档不变。</small>'}
  ${btn('start','开始新人生','primary')}${s.ended?btn('end','返回结局'):''}`,false,firstGame||!!s.ended)
  stageLoop($('opening'),(p,t)=>{crossing(p,reduce.matches?0:t,true);return reduce.matches})
@@ -8847,7 +9472,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -8855,10 +9480,10 @@ function source(){
 }
 function actions(act){
  const [a,v,u]=act.split(':'),id=Number(v)
- if(['jump','sleep','skipTime','goDate','buy','sell','reset','settings','restore'].includes(a)&&streaming){
+ if(['bag','jump','sleep','skipTime','goDate','buy','sell','reset','settings','restore'].includes(a)&&streaming){
   streaming=false;drawClock();syncStream()
  }
- if(lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
+ if(bagAction(a,v)||lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
  if(a==='period'){
   period=id;$('periods').innerHTML=periods();chart();paintMonitor()
   if(modal.open&&$('large'))large(Number($('large').dataset.stock))
@@ -8886,7 +9511,11 @@ function actions(act){
   case 'visit':visit(v);break
   case 'story':story(v);break
   case 'tipstock':marketUI.tab='stock';s.stock=local().hint.id;travel(false);break
-  case 'meal':if(s.cash>=streetPrices().meals[id]){spend(streetPrices().meals[id]);adjust(id?50:30,id?5:0,id?15:5);log('生活',id?'吃了碗黄鱼面。':'吃了碗葱油拌面。');finish('吃饱了，再去逛逛！')}break
+  case 'meal':{
+   const key=id?'croaker':'onion',err=packMeal(key,streetPrices().meals[id])
+   if(err)return toast(err)
+   render();openBag('food',key,'阿岚把面打包好了。');break
+  }
   case 'tailor':fittingRoom();break
   case 'lookPhoto':outfitPhoto();break
   case 'dressing':fittingRoom(true);break
@@ -8952,7 +9581,6 @@ function actions(act){
   case 'index':large(id||0);break
   case 'logs':show('人生日志',s.log.map(l=>entry(l)).join('')+'<small>保留最近 500 条记录</small>');break
   case 'shop':shopView();break
-  case 'goods':result(shop(id),'已购买'+goods[id][0]);break
   case 'estate':estate();break
   case 'asset':asset(v,+u);break
   case 'work':workView();break
@@ -8980,6 +9608,11 @@ function actions(act){
   }
  }
 }
+document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()!=='b'||e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.body.classList.contains('loading'))return
+ if(!modal.open&&!s.ended&&s.event===null)actions('bag')
+ else if(modal.open&&modal.classList.contains('bagPanel'))dismiss()
+})
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-act]')
  if(!button||button.disabled)return

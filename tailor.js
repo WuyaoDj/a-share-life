@@ -352,7 +352,7 @@ function fittingRoom(ownedOnly=false){
    if(s.ended)return ending()
    refresh()
    if(!have){celebrate();beep(1)}
-   toast(have?'换上了'+name:name+' 已放进衣柜 · 心情 +4')
+   toast(have?'换上了'+name:name+' 已放进背包 · 心情 +4')
   }
   $('rail').innerHTML=Object.entries(slots).map(([key,title])=>btn('rack:'+key,title,key===slot?'picked':'')).join('')
   for(const el of $('rail').children)el.onclick=()=>{slot=el.dataset.act.split(':')[1];id=d[slot];refresh()}

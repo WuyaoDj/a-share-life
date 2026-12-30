@@ -110,6 +110,7 @@ function streetActor(p,o,t){
  p.save();p.transform(1,0,(x-780)*-.00065,-.35,0,0)
  p.globalAlpha*=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-60,-128);p.restore()
  if(o===local()){
+  if(bagState()?.kiteUntil>dutyMinute())drawStreetKite(p,o,t)
   p.strokeStyle='#ffe298c9';p.lineWidth=2;p.beginPath();p.ellipse(0,0,33,10,0,0,Math.PI*2);p.stroke()
  }
  p.drawImage(castTile,-60,-128)

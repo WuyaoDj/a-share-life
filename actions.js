@@ -7,8 +7,9 @@ function ending(){
  milestones();save()
  const l=s.life,F=l.family,biz=l.jobs.findIndex(c=>c.owner)
  const household=F.partner?here(F.partner).name+(F.child?'和小禾':''):''
- const title=!s.health?'身体是本钱':worth()<0?'负债前行':worth()>=2000000?'财务自由':biz>=0&&l.returns+l.wages>s.profit?'弄堂实业家':F.child?'一家人的上海':s.house&&s.car?'有房有车':s.worked>200&&s.income>s.profit?'打工之王':s.profit>0?'穿越牛熊':s.trades?'股海浮沉':'空仓大师'
- const epilogue=s.health<30?'你终于学会按时吃饭。多年后，你最喜欢的数字是体检单上的正常指标。':biz>=0&&l.returns+l.wages>s.profit?'最初只想补仓，后来有了自己的'+paths[biz][4]+'。如今不管大盘什么颜色，你的招牌每晚都亮着。':F.child?'你教小禾认得的第一个数字，是家里的门牌号。后来孩子把你和'+here(F.partner).name+'画在了同一扇窗里。':s.house?'多年后，橘子依然爱趴在窗台上。你偶尔打开行情软件，更多的时候只看窗外。':s.profit<0?'回头看，最难熬的那根阴线，早已缩成屏幕上的一个小点。生活还在继续。':'日子一天天过去。退休那天，你把第一张交割单夹进相册，带着家人去看海。'
+ const hunger=s.ended.startsWith('饱腹归零'),mood=s.ended.startsWith('心情归零')
+ const title=hunger?'忘了吃饭':mood?'给自己放个假':!s.health?'身体是本钱':worth()<0?'负债前行':worth()>=2000000?'财务自由':biz>=0&&l.returns+l.wages>s.profit?'弄堂实业家':F.child?'一家人的上海':s.house&&s.car?'有房有车':s.worked>200&&s.income>s.profit?'打工之王':s.profit>0?'穿越牛熊':s.trades?'股海浮沉':'空仓大师'
+ const epilogue=hunger?'后来你养成了一个习惯，开盘前先把早饭吃完。':mood?'某个周一，你带着橘子在窗边晒了一个上午的太阳。':s.health<30?'你终于学会按时吃饭。多年后，你最喜欢的数字是体检单上的正常指标。':biz>=0&&l.returns+l.wages>s.profit?'最初只想补仓，后来有了自己的'+paths[biz][4]+'。如今不管大盘什么颜色，你的招牌每晚都亮着。':F.child?'你教小禾认得的第一个数字，是家里的门牌号。后来孩子把你和'+here(F.partner).name+'画在了同一扇窗里。':s.house?'多年后，橘子依然爱趴在窗台上。你偶尔打开行情软件，更多的时候只看窗外。':s.profit<0?'回头看，最难熬的那根阴线，早已缩成屏幕上的一个小点。生活还在继续。':'日子一天天过去。退休那天，你把第一张交割单夹进相册，带着家人去看海。'
  show('人生结局 · '+title,`<p>${s.ended}</p><h3>${age()} 岁 · 身家 ¥${fmt(worth())}</h3>${netGraph()}${line('历经 '+days()+' 个交易日','交易 '+s.trades+' 次')}${line('交易盈亏',colorNum(s.profit))}${line('打工及其他收入',fmt(s.income)+' 元')}${line('安家情况',homes[s.house][0]+' · '+cars[s.car][0])}${household?line('一起走过',household):''}${biz>=0?earnedLine('经营收入',l.returns):''}<p>${epilogue}</p><small>成就　${s.medals.join(' · ')||'平凡亦是福'}</small>${btn('parallel',icon('bars')+'平行人生 · 生成纪念海报','primary')+btn('film',icon('book')+'回放我的人生','primary')+btn('album','翻阅相册')+btn('reset','再来一局','primary')+btn('load','读取手动存档','btn',!read('manual'))}`,false,true)
 }
 function settings(){
@@ -28,6 +29,7 @@ function reset(firstGame=false){
  <label id="dateLabel" for="start" hidden>入市时间</label><select id="start" hidden><option value="20040625">2004 年 · 中小板开板</option><option value="20070101">2007 年 · 全民炒股</option><option value="20071016">2007 年 · 十月沪上</option><option value="20081028">2008 年 · 十月街头</option><option value="20140603">2014 年 · 牛市前夜</option><option value="20141117">2014 年 · 沪港通</option><option value="20150612" selected>2015 年 · 站上五千点</option><option value="20180102">2018 年 · 风云再起</option><option value="20190722">2019 年 · 科创板</option><option value="20200102">2020 年 · 新十年</option><option value="20240102">2024 年 · 绝地反击</option><option value="20240924">2024 年 · 九月新闻</option></select>
  <label>启动资金</label><select id="fund"><option value="5000">5,000 元 · 白手起家</option><option value="100000" selected>100,000 元 · 普通散户</option><option value="500000">500,000 元 · 家有积蓄</option></select>
  <label>入市年龄</label><select id="years"><option>22</option><option selected>26</option><option>35</option><option>45</option><option>55</option></select>
+ <small>背包里有两个饭团和一只捏捏牛。按 B 打开，别让饱腹或心情降到 0。</small>
  ${firstGame?'':'<small>开始后将替换当前自动存档，手动存档不变。</small>'}
  ${btn('start','开始新人生','primary')}${s.ended?btn('end','返回结局'):''}`,false,firstGame||!!s.ended)
  stageLoop($('opening'),(p,t)=>{crossing(p,reduce.matches?0:t,true);return reduce.matches})
@@ -39,7 +41,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -47,10 +49,10 @@ function source(){
 }
 function actions(act){
  const [a,v,u]=act.split(':'),id=Number(v)
- if(['jump','sleep','skipTime','goDate','buy','sell','reset','settings','restore'].includes(a)&&streaming){
+ if(['bag','jump','sleep','skipTime','goDate','buy','sell','reset','settings','restore'].includes(a)&&streaming){
   streaming=false;drawClock();syncStream()
  }
- if(lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
+ if(bagAction(a,v)||lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
  if(a==='period'){
   period=id;$('periods').innerHTML=periods();chart();paintMonitor()
   if(modal.open&&$('large'))large(Number($('large').dataset.stock))
@@ -78,7 +80,11 @@ function actions(act){
   case 'visit':visit(v);break
   case 'story':story(v);break
   case 'tipstock':marketUI.tab='stock';s.stock=local().hint.id;travel(false);break
-  case 'meal':if(s.cash>=streetPrices().meals[id]){spend(streetPrices().meals[id]);adjust(id?50:30,id?5:0,id?15:5);log('生活',id?'吃了碗黄鱼面。':'吃了碗葱油拌面。');finish('吃饱了，再去逛逛！')}break
+  case 'meal':{
+   const key=id?'croaker':'onion',err=packMeal(key,streetPrices().meals[id])
+   if(err)return toast(err)
+   render();openBag('food',key,'阿岚把面打包好了。');break
+  }
   case 'tailor':fittingRoom();break
   case 'lookPhoto':outfitPhoto();break
   case 'dressing':fittingRoom(true);break
@@ -144,7 +150,6 @@ function actions(act){
   case 'index':large(id||0);break
   case 'logs':show('人生日志',s.log.map(l=>entry(l)).join('')+'<small>保留最近 500 条记录</small>');break
   case 'shop':shopView();break
-  case 'goods':result(shop(id),'已购买'+goods[id][0]);break
   case 'estate':estate();break
   case 'asset':asset(v,+u);break
   case 'work':workView();break
@@ -172,6 +177,11 @@ function actions(act){
   }
  }
 }
+document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()!=='b'||e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.body.classList.contains('loading'))return
+ if(!modal.open&&!s.ended&&s.event===null)actions('bag')
+ else if(modal.open&&modal.classList.contains('bagPanel'))dismiss()
+})
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-act]')
  if(!button||button.disabled)return

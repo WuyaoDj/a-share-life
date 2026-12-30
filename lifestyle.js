@@ -105,7 +105,7 @@ function openFlat(message='',mode='walk',item=null){
  const tools=annex?`<div class="inline">${btn('flat','返回客厅')+btn('useNear','靠近互动','primary')+btn('album','相册')}</div>`:moving?`<div class="flatNav editTools">${btn('turnDecor','旋转 R')+btn('packDecor:'+item.id,'收纳')+btn('resell:'+item.id,'二手出售')+btn('placeDecor','放在这里','primary')}</div>${btn('layoutHome','取消移动')}`:
  edit?`<div class="inventory">${choices||'<small>还没添置家具，去家具店挑一件吧。</small>'}</div><div class="inline">${btn('decor','去买家具')+btn('flat','完成布置','primary')}</div>`:
  `<div class="inline">${btn('layoutHome','布置房间')+btn('useNear','靠近互动','primary')+btn('decor','家具店')}</div>
- <div class="flatNav">${btn('dressing',icon('shirt')+'我的衣柜')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
+ <div class="flatNav">${btn('bag',icon('satchel')+'我的背包')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
  show(icon('house')+(annex?annexNames[s.house]:homes[s.house][0]),
   ribbon(annex?objects.slice(1).map(x=>x.label).join('　·　'):s.house&&!edit?btn('annex',annexNames[s.house]+' ›','gold'):homeFeatures[s.house],'¥'+fmt(s.cash,0))+stage('flatStage','房间，可点击走动或使用方向键')+
   '<div id="flatHint" class="flatHint" role="status"></div>'+tools,true)
@@ -288,6 +288,7 @@ function photoView(p,f,t){
   p.fillStyle='#f1ede6';p.font='12px pixel,sans-serif';p.fillText(f.note,14,203,356)
  }
  else if(f.kind==='together'||f.kind==='news')storyPicture(p,f,t)
+ else if(f.kind==='snapshot'&&f.zone!=null)streetSnapshot(p,f,t)
  else if(f.kind==='outing')souvenirView(p,f,t)
  else if(f.kind==='annex')drawAnnex(p,f,t,f,true)
  else if(f.kind==='car')showroom(p,f.car,t,1,f.age,false,f.look||defaultLook)

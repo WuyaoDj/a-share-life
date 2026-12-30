@@ -343,8 +343,8 @@ function lifeAction(a,v,u){
   case 'familyPick':run(familyChoice(v),v==='child'?()=>datePhoto(F.partner):familyPage,v==='visit'?'一起吃了顿饭 · 心态 +6':'');break
   case 'goDate':{
    if(!F.appointment)return false
-   elapseGame(Math.max(0,(F.appointment-dayNumber())*dayMs+18*3600000-(s.clockMs||0)))
-   lifeResult(()=>lovePage(F.partner));break
+   elapseGame(Math.max(0,(F.appointment-dayNumber())*dayMs+18*3600000-(s.clockMs||0)),true)
+   lifeResult(()=>{if(!needsStop())lovePage(F.partner)});break
   }
   case 'career':careerPage();break
   case 'profession':professionPage(id);break

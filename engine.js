@@ -61,8 +61,8 @@ const jobs=[
 const goods=[
  ['泡面加蛋',12,18,0,-2,0,'精力 +18，心情 -2'],
  ['一份热盖饭',32,28,2,3,0,'精力 +28，健康 +2，心情 +3'],
- ['一周生活必需品',168,0,1,3,7,'米面、洗护和纸巾，抵扣 7 天日常开支'],
- ['和朋友吃火锅',168,18,0,24,0,'精力 +18，心情 +24'],
+ ['一周生活必需品',168,0,0,0,7,'饭团 ×7，日用品抵扣 7 天生活费'],
+ ['自热小火锅',168,18,0,24,0,'精力 +18，心情 +24'],
  ['社区门诊',350,0,28,0,0,'健康 +28'],
  ['程序设计课',2600,0,0,6,0,'学会一门手艺，解锁接单写代码']
 ]
@@ -170,6 +170,7 @@ function trade(qty,sell){
 }
 function adjust(energy=0,health=0,mood=0){
  s.energy=clamp(s.energy+energy);s.health=clamp(s.health+health);s.mood=clamp(s.mood+mood)
+ if(s.life?.bag)checkNeeds()
 }
 function spend(n){s.cash=round2(s.cash-n);s.expenses=round2(s.expenses+n)}
 function earn(n){s.cash=round2(s.cash+n);s.income+=n}
@@ -178,24 +179,36 @@ function jobProblem(id){
  if(id===4&&!s.course)return '需先上编程课'
  if(s.shift>=2)return '今天已做两份工'
  if(energyCost(id)>s.energy)return '精力不足'
+ if(s.life?.bag&&s.satiety<=workMeals[id])return '先吃点东西'
+ if(s.life?.bag&&s.mood+jobs[id][4]<=0)return '先放松一下'
  return ''
 }
 function work(id,quiet=false){
  if(jobProblem(id))return 0
  const [title,cost,low,high,mood]=jobs[id]
  const wage=Math.round(low+rnd()*(high-low))+wageExtra(id)
+ if(s.life?.bag)feed(-workMeals[id])
  adjust(-energyCost(id),id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
+ if(s.life?.bag)autoSnack()
  if(s.life)creditWork(id,wage)
  if(!quiet){log('打工',(s.life?localJob(id):title)+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！','这道题他终于会举一反三了！'][id])}
  return wage
 }
-function shop(id){
+function shop(id,n=1){
+ if(!goods[id]||s.ended||s.event!==null||n!==1&&!(n===5&&s.life?.bag&&stockedGoods[id]))return '商品已变化'
  let [name,cost,e,h,m,f]=goods[id]
- if(s.life)cost=priceToday(cost)
+ if(s.life)cost=priceToday(cost)*n
  if(s.cash<cost)return '现金不够，先去打工吧'
  if(id===5&&s.course)return '已学会编程'
  if(id===5)s.course=true
- spend(cost);adjust(e,h,m);s.food+=f
+ spend(cost)
+ if(s.life?.bag&&id<4){
+  if(f)stockSupplies(f)
+  else storeItem(stockedGoods[id],n)
+  log('生活',name+' ×'+n+' 放进背包，花费 '+priceTag(cost)+'。')
+  return
+ }
+ adjust(e,h,m);s.food+=f
  log('生活',name+'，花费 '+cost+' 元。');say(['又是熟悉的味道。','吃饱才有力气看盘。','家里有粮，心里不慌。','快乐比涨停更难得！','身体才是本钱。','从今天开始接单！'][id])
 }
 function changeAsset(type,id,borrow=false){
@@ -259,8 +272,10 @@ function check(){
  for(const [met,title] of [[s.trades>0,'初入股海'],[s.worked>=10,'打工达人'],[s.car,'有车一族'],[s.house,'安家上海'],[s.profit>=100000,'股市掘金'],[worth()>=1000000,'百万身家'],[s.profit<=-s.fund/2,'腰斩也要笑'],[days()>=245,'风雨一年']]){
   if(met&&!s.medals.includes(title)){s.medals.push(title);log('成就','解锁「'+title+'」')}
  }
- if(!s.health)s.ended='健康告急，你决定放下行情软件，回老家养身体。'
- if(worth()<-20000)s.ended='债务超过两万元，你告别股市，回乡重新起步。'
+ if(s.life?.bag)checkNeeds()
+ if(!s.ended&&!s.health)s.ended='健康告急，你决定放下行情软件，回老家养身体。'
+ if(!s.ended&&worth()<-20000)s.ended='债务超过两万元，你告别股市，回乡重新起步。'
+ if(s.ended)s.event=null
  milestones()
 }
 // Batch simulations count sessions. The live clock settles one calendar day per tick.

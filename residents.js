@@ -81,7 +81,7 @@ function helpNeighbor(id){
  if(!r||r.helpDay===date()||s.energy<9)return false
  if(r.street.stage<2&&!r.street.rebuilding)r.street.saved+=r.street.daily/2
  r.helpDay=date();adjust(-9,0,6);bond(id);temperament(3,'陪'+here(id).name+'聊了一会儿')
- if(id==='zhou')s.food+=2
+ if(id==='zhou')stockSupplies(2)
  else if(id==='landlord')earn(55)
  else if(id==='lin')adjust(10)
  else if(id==='chen'&&local().bond[id]>=3)earn(180)
@@ -116,6 +116,7 @@ function together(id,k){
  if((k===2&&!s.car)||(k===3&&!s.house&&!placed(6)))return '还没准备好这次约会。'
  const kept=F.appointment===dayNumber()&&minuteOfDay()>=1080
  if(F.appointment===dayNumber()&&!kept)return '约好的是今天 18:00 以后。'
+ if(k===1)feed(32)
  spend(cost);adjust(-energy,0,12);temperament(6,'和'+here(id).name+title)
  r.last=date();r.count++;bond(id)
  r.affinity=clamp(r.affinity+points+(id==='rain'&&k===2||id==='lan'&&k===1?4:0)+(kept?10:0))
@@ -161,7 +162,7 @@ function familyChoice(key){
   if(F.support)F.next=dayNumber()+30
   log('生活',F.support?'每 30 天给爸妈寄 ¥600。':'暂停定期汇款。')
  }else if(key==='visit'&&F.seen!==date()&&s.energy>=10){
-  F.seen=date();adjust(-10,3,10);temperament(6,'和爸妈聊家常')
+  F.seen=date();feed(45);adjust(-10,3,10);temperament(6,'和爸妈聊家常')
   log('生活','爸妈说，想家了就回家吃饭。')
  }else if(key==='plan'&&F.partner&&!F.appointment){
   F.appointment=dayNumber()+1;note('约好了明晚 18:00，一起散步。')

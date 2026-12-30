@@ -23,6 +23,7 @@ function startChronicle(legacy=false){
   while(s.life.jobs.length<paths.length)s.life.jobs.push({shifts:0,wages:0,owner:0,returns:0})
   if(!s.life.dayBook)startDayBook(true)
   startBlock()
+  initBag()
   if(s.life.duty)migrateDuty()
   return
  }
@@ -34,7 +35,7 @@ function startChronicle(legacy=false){
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
  startDayBook(legacy)
- makeResidents();startBlock()
+ initBag();makeResidents();startBlock()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
 function note(text,kind='生活'){

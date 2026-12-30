@@ -1,6 +1,6 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js','backpack.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
@@ -16,12 +16,110 @@ function regression(assert){
  }
  function tomorrow(){
   const d=dayNumber()
+  // Long career and mortgage tests assume a regular meal routine.
+  while(s.satiety<94){storeItem('rice');assert.ok(eatFood('rice'))}
+  if(s.mood<42){storeItem('cake');assert.ok(eatFood('cake'))}
   sleepUntilMorning();settle()
   if(dayNumber()===d){sleepUntilMorning();settle()}
   assert.equal(dayNumber(),d+1)
  }
+ // Upgrades grant the starter kit once, and do not duplicate asset ownership.
+ {
+  init()
+  changeAsset('car',1);changeAsset('house',1,true);dressUp(3);furnish(3)
+  delete s.life.bag;delete s.satiety;s.food=2;s.mood=0
+  const funds=s.cash
+  startChronicle(true)
+  assert.deepEqual([s.satiety,s.mood,stockCount('rice'),stockCount('bullToy')],[85,30,4,1])
+  assert.equal(s.cash,funds)
+  const keys=()=>bagItems().map(o=>o.key)
+  for(const k of ['home','car','decor3','look3','daily'])assert.ok(keys().includes(k))
+  assert.ok(dressUp(0));assert.equal(s.cash,funds)
+  assert.ok(eatFood('rice'))
+  s=JSON.parse(JSON.stringify(s));startChronicle(true)
+  assert.deepEqual([s.satiety,s.mood,stockCount('rice')],[100,32,3])
+  assert.equal(keys().length,new Set(keys()).size)
+  changeAsset('car',0);changeAsset('house',0);furnish(3,true)
+  assert.ok(!keys().includes('car')&&!keys().includes('decor3'))
+  assert.equal(bagItems().find(o=>o.key==='home').name,'出租屋钥匙')
+  balanced()
+ }
+ {
+  init()
+  s.satiety=17;s.health=93;s.energy=51
+  const cash=s.cash,stats=needsSignature()
+  assert.equal(shop(1,5),undefined)
+  assert.equal(s.cash,cash-priceToday(32)*5)
+  assert.equal(stockCount('box'),5);assert.equal(needsSignature(),stats)
+  assert.ok(shop(1,-1));assert.ok(shop(5,5))
+  assert.ok(eatFood('box'));assert.equal(stockCount('box'),4)
+  assert.equal(needsSignature(),'73/79/83/95')
+  assert.equal(shop(2),undefined);assert.equal(s.food,7);assert.equal(stockCount('rice'),9)
+  assert.equal(buyPocketItem('cake',5),undefined);assert.equal(stockCount('cake'),5)
+  assert.ok(buyPocketItem('cake',0))
+  assert.equal(packMeal('espresso',18),undefined)
+  assert.ok(eatFood('espresso'));assert.ok(!eatFood('espresso'))
+  assert.equal(shop(0),undefined);s.mood=2
+  assert.ok(!eatFood('egg'));assert.equal(stockCount('egg'),1)
+  assert.ok(!work(0));assert.ok(!s.ended);balanced()
+ }
+ {
+  init()
+  s.mood=12
+  assert.equal(playWith('camera'),false)
+  assert.equal(buyPocketItem('camera'),undefined);assert.ok(buyPocketItem('camera'))
+  assert.equal(buyPocketItem('kite'),undefined)
+  assert.ok(!playWith('kite'))
+  Object.assign(local(),{outside:true,zone:1,x:430,y:520})
+  assert.ok(playWith('camera'))
+  const photo=s.photos.at(-1)
+  assert.equal(photo.kind,'snapshot');assert.equal(photo.zone,1)
+  assert.ok(photo.note.includes(stocks[s.stock].name))
+  assert.ok(playWith('kite'));assert.equal(s.mood,53)
+  assert.equal(bagState().kiteUntil,dutyMinute()+45)
+  assert.equal(minuteOfDay(),openAt+20)
+  assert.equal(buyPocketItem('handheld'),undefined)
+  assert.ok(playWith('handheld'))
+  s.pnl=-1;assert.ok(playWith('bullToy'));assert.equal(s.mood,89)
+  s=JSON.parse(JSON.stringify(s));startChronicle(true)
+  for(const k of Object.keys(pastimes))assert.ok(!playWith(k))
+  s.pnl=0;tomorrow();assert.ok(playWith('bullToy'))
+  local().zone=0;assert.ok(playWith('camera'))
+  const shot=s.photos.at(-1)
+  assert.equal(shot.board.date,date())
+  assert.ok(shot.board.rows[1].text.includes(stocks[s.stock].name))
+  tomorrow();assert.notEqual(shot.board.date,date());balanced()
+ }
+ {
+  init()
+  spend(s.cash);s.satiety=12;bagState().stock.rice=0
+  assert.ok(buyPocketItem('rice'));assert.ok(requestMeal())
+  assert.ok(eatFood('porridge'));assert.equal(s.satiety,44)
+  s.satiety=10;assert.ok(!requestMeal());balanced()
+  init();s.satiety=21;bagState().auto=true
+  elapseGame(10*minuteMs)
+  assert.equal(s.satiety,50);assert.equal(stockCount('rice'),1)
+  assert.equal(s.cash,s.fund)
+  init();s.satiety=1;bagState().auto=true;elapseGame(10*minuteMs)
+  assert.equal(s.satiety,30);assert.ok(!s.ended)
+  init();s.satiety=1;elapseGame(10*minuteMs)
+  assert.match(s.ended,/饱腹归零/);assert.ok(!eatFood('rice'))
+  init();s.mood=1;elapseGame(150*minuteMs)
+  assert.match(s.ended,/心情归零/);assert.ok(!playWith('bullToy'))
+  init();s.satiety=16;elapseGame(dayMs*3,true)
+  assert.equal(s.satiety,15);assert.ok(!s.ended);assert.equal(date(),20150612)
+  init();s.satiety=16;markTo(579*minuteMs);streaming=true;tickClock(1100)
+  assert.equal(minuteOfDay(),580);assert.equal(streaming,false)
+  init();s.satiety=16;sleepUntilMorning();assert.equal(minuteOfDay(),580)
+  init();bagState().auto=true;shop(2)
+  elapseGame(dayMs*3,true)
+  assert.equal(date(),20150615);assert.equal(minuteOfDay(),openAt)
+  assert.equal(s.food,4);assert.equal(stockCount('rice'),3);assert.equal(s.satiety,49)
+  assert.ok(!s.ended);balanced()
+  console.log('Backpack, migration, survival, meals, toys, asset keys and weekend safeguards passed.')
+ }
  function completeShift(id,trip=null){
-  const cash=s.cash,income=s.income,energy=s.energy,shifts=s.shift
+  const cash=s.cash,income=s.income,energy=s.energy,shifts=s.shift,satiety=s.satiety
   let d=s.life.duty=newDuty(id,trip)
   const seed=s.seed
   assert.equal(claimDuty(d),null)
@@ -72,6 +170,7 @@ function regression(assert){
   assert.equal(s.income-income,pay.wage+pay.bonus)
   assert.equal(claimDuty(d),null)
   assert.equal(s.energy,energy-energyCost(id))
+  assert.equal(s.satiety,satiety-workMeals[id])
   assert.equal(s.shift,shifts+1);balanced()
  }
  for(let id=0;id<6;id++){

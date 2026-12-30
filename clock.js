@@ -17,9 +17,10 @@ function drawClock(){
 }
 
 // One path for natural time, fast-forward and early bed. Stop for decisions.
-function elapseGame(amount){
+function elapseGame(amount,protect=false){
  const start=date(),alerts=streaming?(s.priceAlerts||[]).filter(a=>!a.hit):[]
  while(amount>0&&!s.ended&&s.event===null){
+  if((protect||streaming)&&danger()){streaming=false;break}
   const now=s.clockMs||0
   let stop=dayMs
   if(unfinished()){
@@ -28,22 +29,26 @@ function elapseGame(amount){
    // Holdings can hit a new peak or a game ending even during a skip.
    if(Object.keys(s.book).length||streaming)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
   }
+  // Split at meal boundaries, independently of trading hours and frame rate.
+  const nextMeal=(Math.floor(now/(20*minuteMs))+1)*20*minuteMs
+  if(bagState())stop=Math.min(stop,nextMeal)
   const step=Math.min(amount,stop-now)
   markTo(now+step)
+  if(bagState()&&!s.ended&&now+step===nextMeal)needTick(nextMeal/minuteMs)
   amount-=step
-  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
-   streaming=false
-   break
-  }
-  if(s.clockMs>=dayMs){
+  if(s.clockMs>=dayMs&&!s.ended){
    advance(1,false,true)
    // No next date exists on the final historical session. Keep its closing valuation.
    if(s.clockMs>=dayMs)s.clockMs=s.ended?dayMs-1:0
   }
+  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
+   streaming=false
+   break
+  }
  }
  return start!==date()
 }
-const streamAllowed=()=>!s.ended&&s.event===null&&unfinished()
+const streamAllowed=()=>!danger()&&!s.ended&&s.event===null&&unfinished()
 function tickClock(elapsed){
  if(!streaming)return elapseGame(elapsed*clockRate)
  if(!streamAllowed()){streaming=false;return false}
@@ -54,7 +59,7 @@ function tickClock(elapsed){
 function sleepUntilMorning(){
  if(s.ended||s.event!==null)return false
  streaming=false
- elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs)
+ elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs,true)
  return true
 }
 
@@ -67,7 +72,7 @@ function sleepNow(){
  button.disabled=true
  setTimeout(()=>{button.disabled=false},1500)
  showNewDay(wasReady)
- if(modal.open)return
+ if(modal.open||needsStop())return
  const notice=document.createElement('div')
  notice.className='daybreak'
  notice.setAttribute('role','status')
@@ -80,8 +85,9 @@ function sleepNow(){
 function updateClock(elapsed){
  if(s.ended||s.event!==null){streaming=false;return drawClock()}
  const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
- const playing=streaming,newDay=tickClock(elapsed)
- if(playing!==streaming)syncStream()
+ const playing=streaming,oldNeeds=needsSignature(),beforeLow=Math.min(s.satiety,s.mood),newDay=tickClock(elapsed)
+ if(oldNeeds!==needsSignature())refreshNeeds(beforeLow)
+ if(playing!==streaming||(beforeLow<=15)!==danger())syncStream()
  drawClock()
  const current=phase(),changed=before!==current
  if(newDay||s.ended||s.event!==null||(changed&&current==='已收盘')){
@@ -100,7 +106,8 @@ function showNewDay(wasReady){
  render()
  if(modal.open){
   // Replace stale shop tickets when a calendar jump changes the price list.
-  if($('roomStrip')&&content.querySelector('[data-act^="goods:"]'))shopView()
+  if(modal.classList.contains('storePanel'))shopView(shopTab,shopQty)
+  else if(modal.classList.contains('bagPanel'))openBag(bagTab,bagPick)
   else if(content.querySelector('[data-act="meal:0"]'))visit('noodle')
   else if(content.querySelector('[data-act^="outingDate:"]')){
    lovePage(content.querySelector('[data-act^="outingDate:"]').dataset.act.split(':')[1])
@@ -118,12 +125,13 @@ function startClock(){
   const now=performance.now()
   const elapsed=now-last
   last=now
-  updateClock(elapsed)
+  if(!document.hidden)updateClock(elapsed)
  }
  setInterval(update,250)
  setInterval(()=>save(),15000)
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)streaming=false
+  last=performance.now()
   syncStream()
   update()
   if(document.hidden)save()

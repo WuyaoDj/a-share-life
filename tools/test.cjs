@@ -1,6 +1,6 @@
 // Run with node tools/test.cjs
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const code=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js'].map(file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8')).join('\n')
+const code=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','backpack.js'].map(file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8')).join('\n')
 Function('assert',code+'\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
  assert.equal(stocks.length,STOCK_CATALOG.length+1)

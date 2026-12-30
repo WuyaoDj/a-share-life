@@ -20,7 +20,8 @@ function visitOuting(o){
  const title=icon(o.icon)+o.name,used=usedTrip(id)
  if(dayTrips[id]){
   const [label,cost,e,h,m]=dayTrips[id]
-  const stats=[e&&'精力 +'+e,h&&'健康 +'+h,m&&'心情 +'+m].filter(Boolean).join('，')
+  const packed=id==='diner'?'bass':id==='kiosk'?'espresso':null
+  const stats=packed?'打包入背包 · '+foodEffect(meals[packed]):[e&&'精力 +'+e,h&&'健康 +'+h,m&&'心情 +'+m].filter(Boolean).join('，')
   return show(title,line('现金 ¥'+fmt(s.cash),'每日一次')+
    menuCard('outing:'+id,o.icon,label,stats,used?'今天已体验':cost?'¥'+cost:'免费',used||s.cash<cost)+
    (id==='photoShop'?btn('album','查看人生相册'):id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','继续逛街'))
@@ -69,6 +70,13 @@ function outing(id,choice,asOf){
  }
  const [title,cost,e,h,m,note]=dayTrips[id]
  if(s.cash<cost)return toast('现金不足')
+ if(id==='diner'||id==='kiosk'){
+  const key=id==='diner'?'bass':'espresso'
+  const err=packMeal(key,cost)
+  if(err)return toast(err)
+  stampTrip(id);render();openBag('food',key,title+'已打包')
+  return
+ }
  stampTrip(id);spend(cost);adjust(e,h,m)
  log('生活',title+(cost?'，花费 '+cost+' 元。':'。'))
  if(id==='ferry'){check();render();return ferryTrip()}
@@ -105,7 +113,7 @@ function fishing(){
   stampTrip('fishing')
   const caught=Math.abs(pos-target)<=36
   adjust(-5,0,caught?14:4)
-  if(caught){s.food+=2;bond('captain')}
+  if(caught){stockSupplies(2);bond('captain')}
   const msg=caught?'钓到大鲈鱼！存粮 +2 天，心情 +14':'鱼跑了，吹吹江风也不错。心情 +4'
   log('生活',msg);finish(msg)
   if(caught)celebrate()

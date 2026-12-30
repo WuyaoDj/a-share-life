@@ -21,6 +21,7 @@ function streamControlAllowed(){
  return streamAllowed()&&!(modal.open&&$('quantity'))&&!document.hidden
 }
 function toggleStream(){
+ if(!streaming&&danger())return needsStop()
  if(!streaming&&!streamControlAllowed())return toast('下次开盘后可连播')
  streaming=!streaming
  drawClock();paintMonitor()
@@ -30,9 +31,11 @@ function syncStream(){
  const allow=streamControlAllowed()
  if(!allow)streaming=false
  for(const button of document.querySelectorAll('button[data-act=stream]')){
-  button.textContent=streaming?'结束连播':'连播'
+  const refill=danger()&&!s.ended&&s.event===null&&unfinished()&&(!modal.open||modal.dataset.lock!=='yes'&&!$('quantity')&&!$('bagGrid'))
+  button.textContent=refill?'补给':streaming?'结束连播':'连播'
+  button.title=refill?needLabel()+'过低，打开背包':'每秒走 10 个交易分钟，收盘或触发提醒时结束'
   button.setAttribute('aria-pressed',String(streaming))
-  button.disabled=!allow
+  button.disabled=!allow&&!refill
  }
 }
 function toggleMonitor(){

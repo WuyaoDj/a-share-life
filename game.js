@@ -60,7 +60,7 @@ function render(){
  }
  $('age').textContent=age()+' 岁'
  $('workLabel').textContent=s.life.duty?'继续工作':'去打工'
- $('stats').innerHTML=[['heart','健康',s.health,'#ff6275'],['bolt','精力',s.energy,'#ffda5d'],['smile','心情',s.mood,'#54e2ab']].map(([ico,n,val,col])=>`<div class="stat"><div>${icon(ico)}${n}<b>${val}</b></div><span><em style="width:${val}%;--bar:${col}"></em></span></div>`).join('')
+ refreshNeeds()
  $('talk').textContent=s.speech
  $('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
  $('periods').innerHTML=periods()
@@ -96,6 +96,7 @@ function show(title,body,wide=false,lock=false){
  if(!modal.open)modal.showModal()
  dockScreen()
  modal.scrollTop=0
+ if(s.life?.bag)updateDangerHint()
  if(place)stageLoop($('roomStrip'),(p,t)=>{roomStrip(p,place,t);return reduce.matches})
 }
 function dismiss(){modal.close();dockScreen()}
@@ -174,7 +175,7 @@ function positionBody(){
  return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
- show(icon('face')+'阿强 · '+age()+' 岁',lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
+ show(icon('face')+'阿强 · '+age()+' 岁',btn('bag',icon('satchel')+'背包 · 饱腹 '+s.satiety+'　心情 '+s.mood)+lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
 }
 function estate(type='house'){
  const car=type==='car',items=car?cars:homes,ids=car?carOrder:homes.map((_,i)=>i)
@@ -203,7 +204,6 @@ function asset(type,id){
  })
 }
 const jobIcons=['bike','taxi','store','bricks','laptop','book']
-const goodsIcons=['ramen','bento','supplies','hotpot','medical','codebook']
 function menuCard(action,sprite,name,desc,amount,disabled=false,cost=0){
  const energy=cost?`<span class="energyCost" aria-label="消耗精力 ${cost}">${icon('bolt')}−${cost}</span>`:''
  const lock=disabled&&cost?icon('lock'):''
@@ -218,17 +218,8 @@ function jobCards(){
  return stats+'<div class="menuList">'+jobs.map(([,,l,h,,desc],i)=>{
   const extra=wageExtra(i),reason=jobProblem(i)
   const reward=`¥${l+extra}~${h+extra}`
-  return menuCard('job:'+i,jobIcons[i],localJob(i),desc,reason||reward,!!reason,energyCost(i))
+  return menuCard('job:'+i,jobIcons[i],localJob(i),desc+' 饱腹 −'+workMeals[i],reason||reward,!!reason,energyCost(i))
  }).join('')+'</div>'
-}
-function shopView(){
- const stats=menuStats('coins','现金 ¥'+fmt(s.cash),'supplies','存粮 '+s.food+' 天')
- const items=goods.map(([name,cost,,,,,desc],id)=>{
-  cost=priceToday(cost)
-  const done=id===5&&s.course
-  return menuCard('goods:'+id,goodsIcons[id],name,desc,done?'已学习':'¥'+fmt(cost,0),done||s.cash<cost)
- }).join('')
- show(icon('cart')+'生活商店',stats+streetJob(2)+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function streetJob(id){
  if(!outdoors()||s.life.duty)return ''
@@ -241,8 +232,10 @@ function workView(){
   line(d.paused?'已暂停':'已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
   '<div class="shiftStops">'+d.stops.map((o,i)=>`<div class="${i===d.step?'current':''}">${icon(i<d.step?'coin':o.pic)}<span>${here(o.to).name}</span>${o.act}</div>`).join('')+'</div>'+
   btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续工作 · 导航到下一站'),'primary',!!jobProblem(d.id))+
+  (jobProblem(d.id)?btn('bag',icon('satchel')+'打开背包 · 吃饭或放松一下'):'')+
   (d.paused?'':btn('leaveDuty','暂停工作 · 保留进度'))+btn('dropDuty','放弃这班，换份工作','link'))
  show(icon('case')+'打工补仓','<small>在街区上班，点任务卡寻路，到达后按 E 或点绿色按钮。每班约 1 小时，从第一站起 90 分钟内享全额奖金，超时后续奖金减半。</small>'+jobCards()+
+ btn('bag',icon('satchel')+'打开背包 · 饱腹 '+s.satiety+'　心情 '+s.mood)+
  btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }

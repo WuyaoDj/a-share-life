@@ -125,7 +125,11 @@ function streetMood(p,o,t){
  if(!l)return
  p.save();p.translate(o.x,o.y);p.scale(actorScale(o),actorScale(o))
  const [b]=brushes(p),a=Math.round(Math.sin(t/235)*3)
- if(l.mind<36||l.reaction?.delta<0){
+ if(l.bag&&danger()){
+  p.fillStyle='#331626d9';p.fillRect(24,-82+a,32,32)
+  p.strokeStyle='#ff986a';p.lineWidth=2;p.strokeRect(24,-82+a,32,32)
+  stamp(p,s.satiety<=s.mood?'rice':'smile',28,-78+a,1.5)
+ }else if(l.mind<36||l.reaction?.delta<0){
   b(27,-72+a,4,10,'#7edcff');b(25,-66+a,8,6,'#54a4da');b(26,-66+a,2,3,'#d1faff')
  }else if(l.mind>=85||l.reaction?.delta>0){
   for(const [x,y] of [[35,-66+a],[-37,-47-a]]){

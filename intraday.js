@@ -143,7 +143,7 @@ function closeSession(){
  if(s.pnl)log('账户','今日交易盈亏 '+signed(s.pnl)+' 元。')
  const base=s.exposure||0
  if(base)adjust(0,0,Math.max(-9,Math.min(7,Math.round(100*s.pnl/base))))
- encounter(false,base)
+ if(!s.ended)encounter(false,base)
  check()
 }
 function markTo(ms){
@@ -160,6 +160,14 @@ function markTo(ms){
  scanAlerts(minuteIndex(before)+1,minuteIndex(after))
  if(before<closeAt&&after>=closeAt)closeSession()
  else if(worth()<-20000)check()
+}
+function boardSnapshot(){
+ const rows=[0,s.stock].map(id=>{
+  const q=quote(id),label=id?stocks[id].name:'上证指数'
+  const change=q.open?signed(q.change)+'%':marketClosed()?'休市':'停牌'
+  return {up:q.change>=0,text:label+'  '+q.price.toFixed(2)+'  '+change}
+ })
+ return {rows,date:date(),phase:phase()}
 }
 function scanAlerts(first,last){
  for(const alert of s.priceAlerts||[]){
