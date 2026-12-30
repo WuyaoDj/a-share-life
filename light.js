@@ -29,7 +29,7 @@ function focusStreet(p,zone,hero,t){
  const {blur,light}=optics(zone)
  const rain=s.life?cityWeather()==='雨':raining(),hour=(s.clockMs||0)/3600000
  const dusk=.5+.5*Math.cos(Math.PI*(hour-1)/12)
- const night=Math.min(1,(zone===2?.58:zone===1?.32:.12)+dusk*.2+(1-dayLight())*.52)
+ const night=Math.min(1,(zone===2?.06:zone===1?.32:.12)+dusk*.2+(1-dayLight())*.52)
  const focus=hero.y-72
  p.save()
  p.imageSmoothingEnabled=true
@@ -43,7 +43,7 @@ function focusStreet(p,zone,hero,t){
  p.globalAlpha=1
  const shade=p.createLinearGradient(0,0,0,worldHeight)
  shade.addColorStop(0,'#14264899');shade.addColorStop(.5,'#1c234131');shade.addColorStop(1,'#141d446e')
- p.globalAlpha=.65+night*.35
+ p.globalAlpha=zone===2?.1+night*.8:.65+night*.35
  p.fillStyle=shade;p.fillRect(0,0,worldWidth,worldHeight)
  p.globalAlpha=night*.23
  p.fillStyle='#10234d';p.fillRect(0,0,worldWidth,worldHeight)
@@ -150,6 +150,7 @@ function lens(p,t){
  g.addColorStop(0,'#080d1d00');g.addColorStop(.62,'#0f143824');g.addColorStop(1,'#080b22c7')
  p.fillStyle=g;p.fillRect(0,0,w,h)
  // Near leaves and fireflies travel at different speeds to the street behind them.
+ if(zone===2){p.restore();return}
  const art=canopy(zone),scale=Math.min(1,w/850)
  p.save();p.scale(scale,scale);p.globalAlpha=.77
  const bob=Math.sin(t/3100)*6

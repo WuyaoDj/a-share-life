@@ -56,7 +56,7 @@ function drawRadar(t){
  mapDot(p,a.x,a.y,22,aqua,navy,0)
 }
 function mapPanel(driving=false){
- return `<div class="mapTabs"><span>跨江高架</span><span>仅限汽车</span>${districts.map((d,i)=>`<button data-zone="${i}">${icon(zoneOpen(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
+ return `<div class="mapTabs"><span>跨江高架</span><span>${driving?'仅限汽车':'两岸轮渡'}</span>${districts.map((d,i)=>`<button data-zone="${i}">${icon(!driving||driveAccess(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
  <div class="atlasGrid">
   <div class="sheet">
    <div class="chartFrame"><canvas class="mapCanvas" width="${worldWidth}" height="${worldHeight}" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas></div>
@@ -125,7 +125,7 @@ function bindMap(c,zone,choose,v=null){
  const current=()=>v?v.zone:zoneId()
  const goals=()=>v?v.target?.id:mission()[2]
  const onPick=o=>{
-  if(!zoneOpen(zone))return estate('car')
+  if(v&&!driveAccess(zone))return estate('car')
   if(v?.bridge)return
   if(o===vehicleStop)return locate('vehicle')
   choose(o)
@@ -135,8 +135,8 @@ function bindMap(c,zone,choose,v=null){
   if(lastActive===active)return
   lastActive=active
   for(const b of list.querySelectorAll('[data-point]'))b.classList.toggle('traced',b.dataset.point===active)
-  const open=zoneOpen(zone),goal=here(active)
-  info.textContent=!open?'金融街仅通高架 · 需汽车':
+  const open=!v||driveAccess(zone),goal=here(active)
+  info.textContent=!open?'高架仅限汽车 · 可到滨江路乘船':
    hover?hover.name+(hover.host?' · '+here(hover.host).name:hover.role?' · '+itinerary(hover).task:''):
    goal?.zone===zone?(v?'目的地 · ':'任务 · ')+goal.name:v?'点选地标即可导航':'点击地标或街坊寻路'
  }
@@ -144,7 +144,7 @@ function bindMap(c,zone,choose,v=null){
  function preview(i){
   zone=i;hover=null;lastActive=null
   if(v)v.preview=i
-  const d=districts[i],open=zoneOpen(i),near=i===current()
+  const d=districts[i],open=!v||driveAccess(i),near=i===current()
   loadStreet(i)
   for(const tab of tabs){
    tab.setAttribute('aria-pressed',String(+tab.dataset.zone===i))

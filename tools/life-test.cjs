@@ -1,12 +1,58 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js','backpack.js','night.js','desktop.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js','backpack.js','luxury.js','outings.js','night.js','desktop.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
  function init(day=20150612,fund=500000){
   s=newLife(day,fund);s.atHall=true;beginSession(true);startChronicle();check()
  }
+ init()
+ const mall=here('mall')
+ assert.ok(!buyLuxury('luxBag'))
+ Object.assign(local(),{outside:true,zone:2,x:mall.x,y:mall.y})
+ s.cash=12799
+ assert.ok(!buyLuxury('luxBag'))
+ s.cash=150000
+ for(const key of Object.keys(luxuryGoods))assert.ok(buyLuxury(key))
+ assert.equal(s.cash,11600)
+ s=JSON.parse(JSON.stringify(s))
+ assert.equal(bagItems().filter(o=>o.group==='gifts').length,3)
+ for(const id of giftRecipients)assert.ok(here(id)?.role)
+ assert.ok(!giveLuxury('luxBag','rain'))
+ assert.ok(!giveLuxury('luxBag','wang'))
+ assert.equal(stockCount('luxBag'),1)
+ meetPartner('rain')
+ assert.equal(giveLuxury('luxBag','rain').affinity,25)
+ assert.equal(s.life.dates.rain.affinity,33)
+ assert.ok(!giveLuxury('luxBag','rain'))
+ s.life.dates.rain.affinity=92
+ assert.equal(giveLuxury('luxWatch','rain').affinity,8)
+ assert.equal(local().bond.rain,5)
+ assert.ok(!giveLuxury('luxGem','rain'))
+ assert.equal(giveLuxury('luxGem','suwan').hearts,5)
+ assert.equal(stockCount('luxGem'),0)
+ init()
+ const dock=here('ferry'),pier=here('pier')
+ Object.assign(local(),{outside:true,zone:1,parking:0,x:dock.x,y:dock.y})
+ s.car=0;s.cash=11;s.energy=50;s.mood=60
+ assert.ok(!boardFerry('ferry'))
+ assert.equal(zoneId(),1)
+ s.cash=12
+ assert.ok(boardFerry('ferry').first)
+ assert.equal(zoneId(),2);assert.equal(parkedZone(),1);assert.equal(distance(local(),pier),0)
+ assert.equal(s.cash,0);assert.equal(s.energy,55);assert.equal(s.mood,75)
+ s=JSON.parse(JSON.stringify(s))
+ assert.ok(!boardFerry('ferry'))
+ assert.ok(boardFerry('pier'));assert.ok(carHere())
+ assert.ok(boardFerry('ferry'));assert.ok(boardFerry('pier'))
+ assert.equal(s.cash,0);assert.equal(s.energy,55);assert.equal(s.mood,75)
+ const oldTown={zone:2,parking:5,layout:4}
+ migrateStreet(oldTown);assert.equal(distance(oldTown,pier),0)
+ s.life.duty={version:2,stops:[{to:'metro'},{to:'kiosk'}],step:1}
+ migrateDuty()
+ assert.ok(s.life.duty.stops.every(stop=>stop.to===pier.id))
+ console.log('Ferry round trips, ticket reuse, parked vehicle and retired locations passed.')
  // Financial scenarios start at the brokerage. Exercise home access separately.
  init()
  s.atHall=false

@@ -106,6 +106,7 @@ function residentPage(id){
   line('换仓间隔 · 约 '+prefs[2]+' 个交易日','兼职补贴 '+priceTag(r.personal))+
   s.life.posts.filter(x=>x.id===id).slice(0,2).map(x=>entry([x.day,'生活',x.text])).join('')+
   btn(near?'assist:'+id:'locate:'+id,near?r.helpDay===date()?'今天已经帮过忙':prefs[4]+' · 精力 −9':'去'+(o.venue?here(o.venue).name:districts[o.zone].name)+'找'+o.name+' · '+prefs[4],'primary',near&&(s.energy<9||r.helpDay===date()))+
+  giftButton(id)+
   (near&&o.venue?btn('visit:'+o.venue,'返回'+here(o.venue).name):'')+
   (romances[id]&&s.life.dates[id]?btn('love:'+id,'一起出去走走'):'')+
   lifePair(btn('friends','其他街坊'),lifeBack()))
@@ -159,7 +160,7 @@ function lovePage(id){
    return row('outingDate:'+id+':'+k,lifeIcon(ico,title),'精力 −'+energy+'　亲密 +'+points+' 起',problem||priceTag(cost),!!problem)
   }).join('')
  }
- lifeShow(lines[0]+(partner?F.married?' · 爱人':' · 恋人':' · 初识'),body+lifePair(btn('friend:'+id,'近况与委托'),btn('family','爱情与家庭')))
+ lifeShow(lines[0]+(partner?F.married?' · 爱人':' · 恋人':' · 初识'),body+giftButton(id)+lifePair(btn('friend:'+id,'近况与委托'),btn('family','爱情与家庭')))
  seePal(id)
 }
 function datePhoto(id){

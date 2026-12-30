@@ -241,6 +241,57 @@ const HISTORY=[benchmark,...STOCK_CATALOG.map(([code,name])=>[code,name,[]])];
 ;
 // Original low-resolution sprites. Each cell is one pixel.
 const sprites={
+luxBag:`
+.....kkkkkk.....
+....kyyyyyyk....
+...kyk....kyk...
+...kyk....kyk...
+.kkkkkkkkkkkkkk.
+.krirrrrrrrrrrk.
+.krirrrrrrrrrhk.
+.krrrrryyrrrrhk.
+khhhhhkwwkhhhhhk
+krrrrrkyykrrrrhk
+krrrhhhkkhhhhhhk
+krirrrrrrrrrrhhk
+krirrrrrrrrrrhhk
+krrrrrrrrrrrhhhk
+khhhhhhhhhhhhhhk
+.kkkkkkkkkkkkkk.`,
+luxWatch:`
+.....kyyyok.....
+.....kyyyok.....
+.....kyyyok.....
+....koooook.....
+...kyyyyyyyk....
+..kyybbbbbyyk...
+..kybbbwbbbyk...
+..kybbbwbbbykk..
+..kybbbwwwbykk..
+..kybbbbbbbyk...
+..kyybbbbbyyk...
+...koyyyyyok....
+....koooook.....
+.....kyyyok.....
+.....kyyyok.....
+.....kyyyok.....`,
+luxGem:`
+ky............yk
+.yk..........ky.
+.ky..........yk.
+..yk........ky..
+..ky........yk..
+...yy......yy...
+....yy....yy....
+.....oyyyyo.....
+.......yy.......
+.....kkwwkk.....
+....kwwttttk....
+....kwttttck....
+....kttttcck....
+.....kttcck.....
+......kcck......
+.......kk.......`,
 shirt:`
 ....kkk..kkk....
 ..kktcwkkwctkk..
@@ -2340,7 +2391,7 @@ function drawTape(id,c,p,tip,legend,w,h){
 
 ;
 'use strict'
-const roomImage=file=>['room','rain','home'].includes(file)?'release/'+file+'.jpg':'assets/'+file+'.png'
+const roomImage=file=>'release/'+file+'.jpg'
 const colors={账户:'#ffda62',生活:'#78d5ff',市场:'#bb9dff',打工:'#50e8c2',交易:'#ff8796',际遇:'#ffac72',成就:'#f3c55c'}
 const modal=$('modal'),content=$('content'),key='a-life-1'
 let sound=true,audioCtx,timer,stockTab=0
@@ -2537,7 +2588,7 @@ function estate(type='house'){
   `<div class="tabs estateTabs">${btn('estateTab:house','房产中介',car?'':'active')+btn('estateTab:car','车行',car?'active':'')+btn('decor','家具店','')}</div>`+
   btn('assets',icon('coins')+'安家计划 · 存款、贷款与纪念牌')+
   line('现金 ¥'+fmt(s.cash),'折抵 ¥'+fmt(basis(type)*.85,0))+
-  (car?'<small>股友小镇、滨江路和不夜城步行可达。开汽车从滨江路上高架，可到金融街。</small>':'')+
+  (car?'<small>股友小镇、滨江路和不夜城步行可达。去金融街可从滨江路开车上高架或乘轮渡。</small>':'')+
   '<div class="menuList">'+cards+'</div><small>换购时按上次购入价的 85% 折抵。旧家具和橘子一起搬走。</small>'+
   (car?btn('pickup','去街上开车'):btn('flat','回我的家')))
 }
@@ -2763,7 +2814,7 @@ const worldWidth=2700,worldHeight=1800
 // squares, whereas roads describe only drivable lanes and parking aprons.
 const districts=[
  {
-  name:'股友小镇',art:'cottages',icon:'house',intro:'平房区 · 石库门与梧桐巷',exits:{"1":[2660,1030]},
+  name:'股友小镇',icon:'house',intro:'平房区 · 石库门与梧桐巷',exits:{"1":[2660,1030]},
   avenue:1030,
   branches:[[[710,1030],[710,550],[320,550]],[[1780,1030],[1780,510],[2160,510]],
    [[1420,1030],[1420,1680]],[[900,1680],[1860,1680]]],
@@ -2788,7 +2839,7 @@ const districts=[
   ]
  },
  {
-  name:'滨江路',art:'villas',icon:'smile',intro:'洋楼区 · 江畔花园与码头',exits:{"0":[40,1030],"2":[1050,100],"3":[2660,1030]},
+  name:'滨江路',icon:'smile',intro:'洋楼区 · 江畔花园与码头',exits:{"0":[40,1030],"2":[1050,100],"3":[2660,1030]},
   avenue:1030,
   branches:[[[1370,1030],[1370,1580],[760,1580]],[[1370,1410],[2020,1410]],
    [[2040,1030],[2040,670],[1580,670]]],
@@ -2803,23 +2854,23 @@ const districts=[
   people:[['captain','顾船长','轮渡船长',920,1490,'#2a6da0','#ddd9d5']]
  },
  {
-  name:'金融街',art:'towers',icon:'tower',intro:'摩天大楼区 · 跨江高架',exits:{"1":[1420,1760]},
-  avenue:1140,
-  branches:[[[800,1140],[800,1550],[1950,1550],[1950,1140]]],
-  walks:[[[800,1360],[1120,1360],[1120,1550]],[[1950,1360],[1600,1360],[1600,1550]]],
+  name:'金融街',icon:'tower',intro:'证券交易所 · 跨江高架与轮渡',exits:{1:[1420,1760]},
+  avenue:1100,
+  branches:[[[760,1100],[760,1550],[1950,1550],[1950,1100]],[[760,1550],[400,1550]],[[1950,1550],[2320,1550]]],
+  walks:[[[760,1340],[1100,1340],[1100,1550]],[[1950,1340],[1610,1340],[1610,1550]],[[400,1100],[400,1230],[760,1230]]],
   bridge:[[1420,1550],[1420,1840]],
   places:[
-   ['club','股友会馆',260,1000,350,950,280,1140,0,'cup'],
-   ['conference','路演中心',1380,980,380,930,1360,1140,2,'bars'],
-   ['hotel','云顶酒店',1970,790,300,760,1890,1140,4,'taxi'],
-   ['kiosk','街角咖啡',810,760,300,730,820,1140,1,'store'],
+   ['mall','中央商场',800,940,426,586,800,1100,0,'luxBag'],
+   ['conference','证券交易所',1350,940,400,878,1350,1100,2,'bars'],
+   ['hotel','云顶公寓',1900,940,426,684,1900,1100,4,'house'],
+   ['pier','金融街码头',400,1440,380,160,400,1550,-1,'pin'],
    ['bull','金牛广场',1350,1440,260,170,1220,1550,-1,'ingot'],
-   ['metro','地铁站',2440,1010,350,950,2390,1140,5,'house']
+   ['club','股民中心',2320,1460,520,250,2320,1550,-1,'cup']
   ],
-  people:[['analyst','许经理','路演主持人',1500,980,'#5f58a1','#55303e'],['chen','陈总','基金经理',380,1000,'#3c617f','#35344a']]
+  people:[['analyst','许经理','路演主持人',1500,940,'#5f58a1','#55303e'],['chen','陈总','基金经理',680,940,'#3c617f','#35344a']]
  },
  {
-  name:'不夜城',art:'clubs',icon:'duo',intro:'高楼区 · 霓虹大道与夜市',exits:{"1":[40,1030]},
+  name:'不夜城',icon:'duo',intro:'高楼区 · 霓虹大道与夜市',exits:{"1":[40,1030]},
   avenue:1030,
   branches:[[[1340,1030],[1340,540],[1650,540]],[[1970,1030],[1970,1680],[360,1680]],[[1970,1680],[2380,1680]]],
   walks:[[[670,1030],[670,1680]],[[310,770],[670,770],[670,180],[1340,180],[1340,540]]],
@@ -2881,7 +2932,7 @@ const walkDoors=d=>d.doors
 const stops=districts.flatMap(d=>[...d.stops,...d.residents.filter(o=>o.venue)])
 const people=districts.flatMap(d=>d.residents)
 const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
-const zoneOpen=z=>z===3||z===0||z===1||z===2&&canRide()
+const driveAccess=z=>z===3||z===0||z===1||z===2&&canRide()
 const zoneId=()=>local().zone||0
 const district=()=>districts[zoneId()]
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -2957,6 +3008,12 @@ function inBuilding(o,x,y){return x>=o.x1&&x<=o.x2&&y>=o.y1&&y<=o.y2}
 function nearestBay(o){
  return districts[o.zone].places.reduce((a,b)=>distance(o,bay(a))<=distance(o,bay(b))?a:b)
 }
+function landOnFoot(zone,x,y){
+ const a=local()
+ a.parkZone=parkedZone()
+ Object.assign(a,{zone,x,y})
+ if(a.parkZone===zone)delete a.parkZone
+}
 function returnToStreet(town){
  const home=here('home')
  Object.assign(town,{zone:0,parking:0,x:home.x,y:home.y,dir:1})
@@ -2971,14 +3028,17 @@ function connection(zone,to){
 }
 const walkLink=(from,to)=>from!==to&&from!==2&&to!==2
 function migrateStreet(town){
- if(town.layout===4)return
+ if(town.layout===5)return
+ // The two discontinued stops now share the landing. Keep the other parking indices.
+ if((town.parkZone??town.zone)===2&&town.parking===5)town.parking=3
+ if(town.layout===4&&town.zone!==2){town.layout=5;return}
  const zone=town.zone||0,d=districts[zone],place=town.parkZone==null&&d.places[town.parking]||d.places[0]
  const v=s.life?.duty?.vehicle
  if(v){
   Object.assign(v,bay(place),{zone,path:[],crossing:false,bridge:0,at:d.places.indexOf(place)})
   Object.assign(town,bay(place))
  }else Object.assign(town,{x:place.x,y:place.y})
- town.layout=4
+ town.layout=5
 }
 const gridWidth=worldWidth/10+1,gridHeight=worldHeight/10+1
 function roadGrid(zone,motor){
@@ -3042,7 +3102,7 @@ function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
  return out.reverse()
 }
 function planDrive(v,o){
- if(!zoneOpen(o.zone)||v.bridge)return
+ if(!driveAccess(o.zone)||v.bridge)return
  v.target=o.role||o===tailorDoor?nearestBay(o):o
  const link=connection(v.zone,v.target.zone)
  v.crossing=!!link
@@ -3118,14 +3178,7 @@ function advanceTraffic(v,person,dt){
 
 ;
 'use strict'
-// Source bounds in the four transparent sprite sheets, measured on a 520px-wide proof.
-const facades=[
- [[4,54,124,167],[125,52,265,166],[266,56,391,166],[393,57,519,165],[0,196,131,310],[133,197,261,310],[263,197,392,310],[394,198,520,310]],
- [[12,2,173,171],[179,7,339,171],[349,2,515,171],[9,172,172,344],[178,173,339,344],[343,172,519,344]],
- [[2,2,90,340],[91,3,176,340],[178,2,261,340],[263,2,349,340],[350,3,430,340],[432,1,519,340]],
- [[24,3,165,210],[191,1,329,210],[359,2,498,210],[7,215,175,316],[181,215,342,316],[347,212,510,316],[3,322,173,518],[175,318,345,518],[347,322,519,518]]
-]
-function paintDistrict(canvas,zone,sheet){
+function paintDistrict(canvas,zone){
  canvas.width=1536;canvas.height=1024
  const p=canvas.getContext('2d'),d=districts[zone],dark=zone>=2
  p.scale(canvas.width/worldWidth,canvas.height/worldHeight)
@@ -3153,6 +3206,70 @@ function paintDistrict(canvas,zone,sheet){
   const x=rnd()*2700,y=rnd()*1800
   box(x,y,5+rnd()*8,4,i%3?shade:'#fffab428')
   if(i%4===0)box(x+9,y-5,4,5,shade)
+ }
+ const horizon=[260,310,895,120][zone]
+ if(zone!==2){
+  const night=zone===3
+  const sky=p.createLinearGradient(0,0,0,horizon)
+  sky.addColorStop(0,night?'#211844':zone?'#66b5e1':'#7fcace')
+  sky.addColorStop(1,night?'#bd5489':zone?'#f9e8c0':'#fff1bf')
+  box(0,0,worldWidth,horizon,sky)
+  if(!night){
+   for(const [x,y] of [[140,80],[720,126],[1540,62],[2420,110]]){
+    box(x-126,y,251,14,'#fff9dd');box(x-74,y-16,100,17,'#fff9dd')
+    box(x+13,y-27,57,28,'#fff9dd');box(x-85,y+14,170,7,'#ffffff99')
+   }
+  }
+  // Low tiled rooftops, riverfront mansards, or the neon district in silhouette.
+  for(let i=0,x=-30;x<worldWidth;i++){
+   const width=night?48+(i*21)%59:124+i*35%97
+   const height=night?29+i*41%74:zone?84+i*43%105:53+i*37%39
+   const y=horizon-height,c=night?'#352650':zone?'#8d9fb1':'#84aa91'
+   box(x,y,width,height,c)
+   box(x+width*.74,y,width*.26,height,night?'#231f43':zone?'#758499':'#709689')
+   if(night){
+    box(x+width*.2,y-9,width*.6,10,'#342448')
+    for(let j=y+6;j<horizon-8;j+=13)box(x+9,j,width*.48,3,j%3?'#c971aa':'#7cbdd4')
+   }else{
+    for(let k=0;k<5;k++)box(x-4+k*9,y-6-k*6,width+8-k*18,7,zone?'#6c8294':'#698f83')
+    for(let u=16;u<width*.76;u+=37)for(let j=y+15;j<horizon-21;j+=45)box(x+u,j,14,22,zone?'#c2d4d2':'#b6c9a0')
+   }
+   x+=width+4
+  }
+  box(0,horizon-19,worldWidth,21,night?'#5f3a79':zone?'#5b887b':'#6a985d')
+ }
+ if(zone===2){
+  const sky=p.createLinearGradient(0,0,0,900)
+  sky.addColorStop(0,'#439de4');sky.addColorStop(.65,'#8bd3f7');sky.addColorStop(1,'#def6ff')
+  box(0,0,2700,918,sky)
+  for(const [x,y,k] of [[170,229,1],[523,345,.52],[880,144,.68],[2070,165,.67],[2440,405,1.05],[2600,114,.52]]){
+   p.save();p.translate(x,y);p.scale(k,k)
+   for(const [dx,dy,w] of [[-227,0,435],[-175,-24,326],[-116,-50,217],[-82,-76,124],[-38,-99,71],[86,-51,65]])box(dx,dy,w,32,'#fffef3')
+   box(-188,24,375,13,'#d7f0ff');box(-125,37,224,9,'#d7f0ff')
+   p.restore()
+  }
+  // Recede toward the horizon in two layers, leaving sky above the central spire.
+  function skylineBlock(x,w,h,near){
+   const y=872-h,side=Math.round(w*.31)
+   box(x,y,w,h,near?'#789fbb':'#abcfe1')
+   box(x+w-side,y,side,h,near?'#537a9c':'#8ab6ce')
+   box(x,y,6,h,near?'#ffda9f':'#d4ebee')
+   box(x+9,y-11,w*.6,11,near?'#6487a2':'#9cc3d8')
+   for(let j=y+14;j<854;j+=18){
+    box(x+10,j,w-side-16,5,near?'#90b1c8':'#b9d6e4')
+    if(near&&j%4===0)box(x+w-side+6,j,12,5,'#ffd38a')
+   }
+  }
+  for(const [x,w,h] of [[0,180,156],[163,118,247],[316,84,345],[455,132,235],[895,129,320],[1464,95,341],[2020,125,252],[2210,123,330],[2334,90,177],[2510,116,275],[2628,84,124]])skylineBlock(x,w,h,false)
+  for(const [x,w,h] of [[70,142,95],[247,162,168],[433,94,292],[548,111,177],[937,117,327],[1057,139,245],[1480,126,327],[1593,109,366],[2020,119,208],[2134,90,291],[2228,164,169],[2440,99,231],[2540,178,94]])skylineBlock(x,w,h,true)
+  box(0,859,2700,50,'#587e93')
+  box(0,895,2700,105,'#b5c9cf')
+  box(0,895,2700,9,'#e4f1ed')
+  box(0,990,2700,660,'#74929b')
+  box(0,1650,2700,150,'#397fa6')
+  for(let i=0;i<155;i++)box(rnd()*2700,1660+rnd()*135,13+rnd()*69,5,'#83cede')
+  for(let i=0;i<12;i++)box(304,1610+i*14,192,12,'#ba8358')
+  for(let x of [300,482])box(x,1724,19,60,'#5d4545')
  }
  const paved=[...d.roads,...d.foot]
  for(const o of d.doors){
@@ -3233,7 +3350,7 @@ function paintDistrict(canvas,zone,sheet){
  const trees=[]
  for(let i=0;i<500;i++){
   const x=Math.round(rnd()*2700),y=Math.round(rnd()*1800),r=42+Math.floor(rnd()*38)
-  if(zone===1&&y>1610||zone===0&&Math.hypot(x-1180,y-1260)<175)continue
+  if(y<horizon+22||zone===2&&y>1600||zone===1&&y>1610||zone===0&&Math.hypot(x-1180,y-1260)<175)continue
   if([...d.doors,...d.houses].some(o=>x>o.x1-55&&x<o.x2+55&&y>o.y1&&y<o.y+170))continue
   if(trees.some(([u,v])=>Math.hypot(x-u,y-v)<(dark?240:140)))continue
   if([0,-r,-2*r].some(dy=>[0,-r,r].some(dx=>pass(x+dx,y+dy,zone)||pass(x+dx,y+dy,zone,true))))continue
@@ -3246,6 +3363,392 @@ function paintDistrict(canvas,zone,sheet){
    oval(1180,1260+h,r,r*.42,c)
   }
  }
+ // Build upward from the entrance, with the sun on the west face.
+ function glassTower({id,x,y,w,h}){
+  const [ink,shade,base,lit,edge]={
+   karaoke:['#241538','#5c226a','#972982','#ff55ad','#ffe6f5'],
+   spa:['#121f42','#144463','#127c8b','#47ebd7','#e0ffef'],
+   lounge:['#1d1644','#382474','#6a38b8','#b983ff','#fff1f9'],
+   net:['#111946','#242d72','#345ba8','#50bfff','#e6fcff'],
+   chess:['#321a29','#643039','#aa4a30','#ffb541','#fff6b0'],
+   grill:['#2b152b','#672032','#c63335','#ff7442','#ffe499'],
+   boutique:['#2d1541','#712955','#a94780','#ff98cf','#fff0db'],
+   suite:['#321f37','#753539','#bb6936','#ffb846','#fff1ba'],
+   salon:['#291336','#561b5e','#913779','#ef63d5','#ffe4ea'],
+   mall:['#102e3a','#0e4b53','#19736c','#64baa2','#ccf3bc'],
+   conference:['#372438','#753d34','#b36537','#fdb85d','#fff0aa'],
+   hotel:['#111e3d','#163863','#2a6294','#61adcf','#bdeaff']
+  }[id]
+  p.save();p.translate(x,y-24)
+  function mast(cx,top,length){
+   box(cx-2,-top,5,length,ink);box(cx-2,-top,2,length,edge)
+   box(cx-5,-top+length*.55,11,length*.45,shade)
+   box(cx-4,-top+length*.55,4,length*.45,lit)
+   box(cx-3,-top,6,5,'#ff9462')
+  }
+  function block(cx,width,top,bottom,cols,step=19,slope=0){
+   const l=cx-width/2,r=l+width,corner=l+Math.round(width*.66)
+   const front=corner-l,height=top-bottom
+   p.save()
+   p.beginPath();p.moveTo(l,-bottom);p.lineTo(l,-top+slope)
+   p.lineTo(corner,-top);p.lineTo(r,-top+slope*.35);p.lineTo(r,-bottom);p.closePath()
+   p.clip()
+   const g=p.createLinearGradient(l,0,corner,0)
+   g.addColorStop(0,edge);g.addColorStop(.08,lit);g.addColorStop(.47,base)
+   g.addColorStop(.89,shade);g.addColorStop(1,base)
+   box(l,-top,width,height,g);box(corner,-top,r-corner,height,ink)
+   const pane=front/cols
+   for(let c=0;c<cols+Math.round(cols/2);c++){
+    const u=l+c*pane,west=c<cols
+    box(u,-top,3,height,west?lit:base)
+    box(u+3,-top,2,height,west?shade:ink)
+    for(let j=0;j<height-8;j+=step){
+     const v=-bottom-j-step
+     const lamp=((c+11)*31+j*13+top+cx)%43
+     box(u+5,v,pane-6,step-5,lamp<5?'#ffdb90':west?c%3===1?shade:ink+'a1':shade)
+     box(u+5,v,pane-6,3,lamp<5?'#fff2c8':west?lit+'ba':base)
+    }
+   }
+   const light=p.createLinearGradient(0,-top,0,-bottom)
+   light.addColorStop(0,lit+'56');light.addColorStop(.52,base+'09');light.addColorStop(1,ink+'99')
+   box(l,-top,width,height,light)
+   box(l,-top,5,height,edge);box(corner-4,-top,4,height,lit);box(r-4,-top,4,height,ink)
+   p.restore()
+   line([[l,-top+slope],[corner,-top]],4,edge)
+   line([[corner,-top],[r,-top+slope*.35]],4,base)
+  }
+  if(zone===3){
+   const band=(u,v,width)=>{
+    box(u,v-4,width,12,ink);box(u,v,width,6,lit);box(u,v,width,2,edge)
+   }
+   if(id==='karaoke'){
+    mast(0,h,77)
+    block(0,108,h-58,120,4,22)
+    block(0,204,h-127,126,7,22)
+    for(const sign of [-1,1]){
+     block(sign*118,80,h-216,116,3,25)
+     for(const k of [72,97,145])box(sign*k,-h+(k>100?222:135),4,h-(k>100?358:270),lit)
+    }
+    band(-100,-h+128,200)
+    oval(0,-h+178,43,43,shade);oval(0,-h+178,40,40,lit);oval(0,-h+178,35,35,ink)
+    box(-9,-h+155,18,28,lit);box(-17,-h+168,4,21,edge)
+    box(13,-h+168,4,21,edge);box(-17,-h+186,34,4,edge)
+    box(-2,-h+189,4,12,edge);box(-11,-h+199,22,4,edge)
+   }else if(id==='spa'){
+    for(let j=0;j<4;j++){
+     const span=142+j*54,top=h-32-j*82
+     block(0,span,top,126,5+j*2,21)
+     band(-span/2,-top,span)
+    }
+    for(let k=0;k<3;k++)line([[-30+k*30,-h+25],[-37+k*30,-h+14],[-30+k*30,-h+3]],6,edge)
+   }else if(id==='lounge'){
+    mast(58,h,102)
+    block(0,202,h-76,116,7,24,96)
+    block(-112,113,h-248,121,4,25,44)
+    block(115,86,h-323,117,3,22)
+    line([[-99,-h+172],[32,-h+76],[99,-h+109]],6,edge)
+    for(let j=0;j<6;j++)band(67,-h+159+19*j,38)
+   }else if(id==='suite'){
+    for(const sign of [-1,1])block(sign*116,96,h-82,112,4,21)
+    block(0,192,h-32,122,8,19)
+    for(const k of [-86,-59,59,86])box(k,-h+31,6,h-158,lit)
+    for(let k=0;k<5;k++)oval(k*24-48,-h+12,6,6,edge)
+   }else if(id==='boutique'){
+    block(0,300,h-39,117,9,40,33)
+    block(46,168,h-16,138,4,54)
+    for(let j=0;j<3;j++)band(-154,-h+84+j*59,304)
+   }else if(id==='salon'||id==='chess'){
+    const tiers=id==='salon'?3:1
+    for(let j=0;j<tiers;j++){
+     const top=h-20-j*66,r=w/2-10-(tiers-1-j)*35
+     block(0,2*r-42,top-32,124,8,20)
+     for(let k=0;k<6;k++)box(-r+60-k*12,-top+k*7,2*(r-60+k*12),9,k%2?base:shade)
+     band(-r,-top+40,r*2)
+     for(const sign of [-1,1])line([[sign*(r-25),-top+41],[sign*r,-top+28]],5,lit)
+    }
+   }else{
+    block(0,w-42,h-56,125,10,24)
+    band(-w/2,-h+60,w)
+    if(id==='net'){
+     box(-59,-h,118,77,ink);box(-54,-h+5,108,66,lit);box(-48,-h+11,96,54,shade)
+     line([[-26,-h+31],[-41,-h+40],[-26,-h+49]],5,edge)
+     line([[26,-h+31],[41,-h+40],[26,-h+49]],5,edge)
+     line([[6,-h+21],[-6,-h+57]],5,lit)
+    }else for(let k=-2;k<=2;k++){
+     box(k*68-2,-h+4,4,50,ink);oval(k*68,-h+35,17,24,'#e43c2d');oval(k*68-4,-h+35,9,19,'#ffab42')
+    }
+   }
+  }else if(id==='conference'){
+   // Taper the crown in short steps above a continuous, ribbed shaft.
+   mast(0,h,130)
+   for(const [width,drop] of [[34,115],[55,142],[82,172],[114,206],[150,246],[196,301]]){
+    block(0,width,h-drop,126,Math.max(2,Math.round(width/22)),18)
+   }
+   block(-18,94,h-235,121,4,18)
+   for(const u of [-93,-64,-40,27,64,89]){
+    const top=u===-64||u===-40||u===27?h-246:h-308
+    box(u,-top,7,top-125,base);box(u,-top,3,top-125,edge)
+   }
+   block(-123,91,370,118,4)
+   block(123,89,311,118,4)
+  }else if(id==='mall'){
+   // Tall narrow fin with a lower, offset office wing.
+   mast(-23,h,108)
+   block(-68,156,h-86,118,6,18,54)
+   box(-28,-h+84,9,h-210,shade);box(-28,-h+84,3,h-210,edge)
+   block(79,142,h-191,117,6,20,12)
+   block(-153,98,247,119,4)
+  }else{
+   for(const u of [-32,0,32])mast(u,h-(u?33:0),130)
+   block(0,100,h-109,122,4,21,19)
+   block(0,171,h-220,123,7,21)
+   block(0,222,h-362,120,9,21)
+   for(const level of [h-225,h-367,238]){
+    const width=level>h-362?176:229
+    box(-width/2,-level,width,10,ink);box(-width/2,-level,width*.65,3,lit)
+   }
+   block(-130,111,273,118,4,20)
+   block(145,89,212,118,4,20)
+  }
+  if(zone===3){
+   // Pool of light cast by the canopy on the pavement.
+   p.save();p.translate(0,34);p.scale(1,.27)
+   const glow=p.createRadialGradient(0,0,6,0,0,w*.73)
+   glow.addColorStop(0,lit+'bb');glow.addColorStop(.5,lit+'50');glow.addColorStop(1,lit+'00')
+   p.globalCompositeOperation='screen';box(-w,-w,w*2,w*2,glow)
+   p.restore()
+   for(const k of [-1,1]){
+    box(k*(w/2-18)-3,-131,6,119,lit)
+    for(let j=0;j<4;j++)box(k*111-30,31+j*11,54-j*7,4,lit+'84')
+   }
+  }
+  if(id==='mall'){
+   // Recessed glass arcade under the two towers.
+   const brass='#bc8450',champagne='#ffe2a1'
+   box(-213,-145,426,145,ink)
+   box(-211,-142,422,6,champagne)
+   box(-211,-136,422,6,brass)
+   for(const side of [-1,1]){
+    for(let i=0;i<4;i++){
+     const u=side*(93+i*31)
+     box(u-13,-125,26,112,shade)
+     box(u-13,-125,26,22,lit)
+     box(u-13,-99,26,14,base)
+     box(u-13,-78,26,59,'#855543')
+     box(u-13,-78,26,42,'#e6a765')
+     box(u-13,-78,26,8,champagne)
+     box(u-13,-63,6,40,'#fff7cc66')
+     box(u-10,-35,20,12,'#ba7843')
+     box(u-10,-36,20,4,champagne)
+    }
+    for(const a of [72,204]){
+     const u=side*a
+     box(u-8,-131,16,128,brass);box(u-7,-131,7,124,champagne)
+     box(u-10,-15,20,14,shade)
+    }
+   }
+   box(-61,-88,122,86,brass)
+   for(let j=-2;j<2;j++){
+    box(j*29+2,-80,25,76,j===-1||j===0?shade:base)
+    box(j*29+2,-79,25,17,lit)
+    box(j*29+3,-57,5,49,'#7bc4ae')
+   }
+   for(const u of [-8,4])box(u,-49,4,22,champagne)
+   for(let j=0;j<4;j++)box(-84-5*j,-105+j*5,168+10*j,5,j%2?base:lit)
+   box(-102,-86,204,13,ink);box(-102,-86,204,5,champagne)
+   for(let j=-6;j<=6;j++)box(j*15-3,-78,6,4,champagne)
+   p.restore()
+   return
+  }
+  // A shallow street frontage keeps the windows and entrance at pedestrian scale.
+  block(0,w,140,0,14,27)
+  box(-w/2,-141,w,8,ink);box(-w/2,-141,w*.68,3,edge)
+  for(const side of [-1,1]){
+   const u=side<0?-w/2+10:86
+   box(u,-89,w/2-96,70,ink)
+   for(let i=0;i<4;i++){
+    const a=u+4+i*(w/2-100)/4
+    box(a,-84,(w/2-100)/4-4,58,shade)
+    box(a,-84,(w/2-100)/4-4,13,'#ffc577')
+    box(a,-66,(w/2-100)/4-4,31,base)
+   }
+  }
+  box(-94,-121,188,121,ink)
+  box(-80,-92,160,86,'#bb774a')
+  for(const u of [-72,-35,2,39]){
+   box(u,-86,33,79,'#ffe298');box(u+3,-69,27,56,shade)
+   box(u+3,-69,27,17,lit);box(u+4,-51,25,5,base)
+  }
+  for(const u of [-97,-67,67,97]){
+   box(u-6,-97,13,94,base);box(u-6,-97,5,94,edge)
+  }
+  box(-113,-103,226,14,ink);box(-113,-103,226,5,lit)
+  p.restore()
+ }
+ // Hip roofs and recessed windows share the west light of the city towers.
+ function lowRise({x,y,w,h,id,sprite}){
+  const villa=zone===1
+  const [ink,shade,base,light]=(villa?[
+   ['#22364e','#32577a','#467ba1','#98cce2'],['#522d3b','#903e39','#c46246','#ffa174'],
+   ['#2c344a','#3c5171','#667e9a','#b1d3da'],['#243f48','#286065','#46978b','#a0d6b5']
+  ]:[
+   ['#512f36','#893d34','#bc5c39','#ffa369'],['#242e45','#334463','#516d86','#96b7be'],
+   ['#562738','#852e2e','#be4632','#ff9464'],['#54363a','#995629','#d6903c','#ffcb62'],
+   ['#1c4340','#176458','#34986e','#99d679'],['#3e2a50','#684171','#985b98','#e8adce'],
+   ['#203a48','#285b61','#388473','#9ed6ae']
+  ])[sprite]
+  const stone=villa?'#ffedc8':'#ffe0a7',wall=id==='diner'?'#e2926a':id==='station'?'#dda462':'#e9bd89'
+  const half=w/2,eaves=villa?Math.round(h*.72):Math.min(218,h-66)
+  p.save();p.translate(x,y-24)
+  function pane(u,v,width,height){
+   box(u,v,width,height,ink);box(u+5,v+5,width-10,height-10,'#41647a')
+   box(u+6,v+6,width-13,height*.29,'#a0ced1')
+   box(u+6,v+height*.41,width-12,height*.5,'#ffbf69')
+   box(u+7,v+height*.46,width*.35,height*.42,'#fff2ab')
+   box(u+width/2-2,v,5,height,ink);box(u,v+height*.34,width,5,ink)
+   box(u-5,v+height,width+10,6,stone)
+  }
+  function roof(cx,width,top,bottom,inset){
+   const rows=Math.ceil((top-bottom)/10)
+   for(let j=0;j<rows;j++){
+    const offset=Math.round(inset*(1-j/rows)),u=cx-width/2+offset,v=-top+10*j
+    const span=width-2*offset
+    box(u,v,span,11,shade);box(u,v,span*.76,7,base);box(u,v,span*.22,4,light)
+    for(let i=14;i<span-6;i+=24)box(u+i,v,3,8,ink+'80')
+   }
+   box(cx-width/2+inset-7,-top,width-2*inset+14,7,light)
+   box(cx-width/2,-bottom,width,12,ink);box(cx-width/2,-bottom,width,4,light)
+  }
+  const tint=p.createLinearGradient(-half,0,half,0)
+  tint.addColorStop(0,stone);tint.addColorStop(.7,wall);tint.addColorStop(1,'#ad795d')
+  box(-half+12,-eaves,w-24,eaves,ink)
+  box(-half+19,-eaves,w-38,eaves-12,tint)
+  box(half-48,-eaves,26,eaves-12,'#70434755')
+  for(let j=19;j<eaves;j+=18)box(-half+20,-j,w-40,2,'#753f3333')
+  box(-half+8,-15,w-16,14,shade)
+  if(villa){
+   for(const k of [-2,-1,0,1,2]){
+    const u=k*(w-60)/5
+    const height=Math.min(94,eaves-206)
+    for(const side of [-1,1]){
+     const pos=u+side*27-5
+     box(pos,-eaves+24,10,height,shade)
+     for(let j=29;j<height+23;j+=9)box(pos,-eaves+j,9,3,base)
+    }
+    pane(u-20,-eaves+23,40,height)
+    if(height>55){
+     box(u-27,-eaves+height+24,54,11,shade)
+     for(let j=-2;j<=2;j++){
+      oval(u+j*10,-eaves+height+21,8,7,'#3c7951')
+      box(u+j*10-2,-eaves+height+15,6,6,j%2?'#f88f85':'#fff3ab')
+     }
+    }
+    box(u-25,-eaves+15,50,9,stone)
+   }
+   box(-half+7,-180,w-14,17,ink);box(-half+5,-184,w-10,9,stone)
+   for(let k=-half+24;k<half-12;k+=16)box(k,-210,4,27,ink)
+   box(-half+16,-211,w-32,6,ink)
+   roof(0,w,h-33,eaves,48)
+   for(const side of [-1,1]){
+    const u=side*w*.34
+    box(u-12,-h+9,24,49,shade);box(u-16,-h+6,32,9,stone)
+    box(u-22,-h+61,44,35,stone);pane(u-15,-h+64,30,28)
+    roof(u,58,h-39,h-62,23)
+   }
+   const cap=id==='ferry'?102:135
+   box(-cap/2,-h+41,cap,h-eaves-28,wall)
+   roof(0,cap+32,h,h-48,cap/2)
+   if(id==='ferry'||id==='photoShop'){
+    const v=-h+76
+    oval(0,v,28,28,ink);oval(0,v,21,21,stone)
+    if(id==='ferry')line([[0,v-13],[0,v],[11,v+5]],4,ink)
+    else{oval(0,v,16,16,shade);oval(-5,v-4,6,6,light)}
+   }else pane(-20,-h+53,40,39)
+  }else{
+   if(id==='store'){
+    box(-half+22,-h+14,w-44,h-eaves,shade)
+    box(-half+8,-h+10,w-16,22,base);box(-half+8,-h+11,w-16,5,light)
+    for(let k=0;k<3;k++)box(-half+14,-h+39+k*11,w-28,8,[stone,'#cc6246',stone][k])
+    box(-half,-eaves,w,12,ink)
+   }else roof(0,w,h,eaves,id==='hall'?100:id==='noodle'?24:60)
+   if(id==='tailor'||id==='cafe'){
+    const u=id==='tailor'?-90:92
+    box(u-33,-h+28,66,70,wall)
+    roof(u,90,h,h-35,37)
+    pane(u-19,-h+40,38,38)
+   }
+   if(id==='home'||id==='hall'){
+    const span=id==='hall'?226:146
+    box(-span/2,-eaves-24,span,58,stone)
+    box(-span/2,-eaves-17,span,6,shade)
+    for(let u=-span/2+8;u<span/2-4;u+=15)box(u,-eaves-7,7,21,base)
+    roof(0,span+30,h-12,eaves+26,span*.39)
+    if(id==='hall'){
+     for(let j=0;j<4;j++)box(-38+j*20,-eaves-45-j*12,13,17+j*12,light)
+    }
+   }
+  }
+  for(const side of [-1,1]){
+   const u=side*(half+46)/2
+   pane(u-(half-106)/2,-111,half-106,87)
+   for(const a of [half-28,61]){
+    box(side*a-7,-145,14,142,ink);box(side*a-4,-143,7,136,villa?stone:base)
+   }
+   if(id==='store'){
+    for(let j=0;j<2;j++){
+     const top=-37-j*28
+     box(u-43,top,86,5,ink)
+     for(let k=0;k<6;k++){
+      const size=10+(j+k)%3*4
+      box(u-39+k*14,top-size,10,size,['#ad4843','#388090','#409467'][(k+j)%3])
+      box(u-39+k*14,top-6,10,3,stone)
+     }
+    }
+   }else if(id==='tailor'){
+    box(u-2,-77,5,52,ink)
+    box(u-15,-72,30,24,side<0?'#ad5172':'#3b648c')
+    box(u-22,-68,44,10,side<0?'#ad5172':'#3b648c')
+    box(u-6,-72,12,6,stone);box(u-10,-28,20,4,shade)
+   }else if(id==='cafe'){
+    oval(u,-48,24,5,stone);oval(u+17,-61,9,9,ink);oval(u+17,-61,5,5,wall)
+    box(u-14,-71,29,22,stone);box(u-13,-70,27,5,shade)
+    for(let j=0;j<4;j++)oval(u-28+j*20,-126+j%2*7,7,13,light)
+   }else if(id==='hall'){
+    box(u-92,-113,184,90,ink)
+    if(side===1)box(u-87,-108,174,80,'#151221')
+    else{
+     for(let i=0;i<6;i++){
+      box(u-82+i*28,-105,23,72,'#55798b')
+      box(u-82+i*28,-104,23,14,stone)
+      box(u-80+i*28,-79,19,29,'#93b2b9')
+     }
+    }
+   }else if(id==='noodle'){
+    box(u-3,-143,6,30,ink);oval(u,-100,20,28,'#ac2824');oval(u-5,-101,10,23,'#ff7e34')
+    box(u-10,-76,20,6,ink);box(u-2,-70,4,12,'#ffb532')
+   }
+  }
+  if(id==='station'){
+   for(const [u,v] of [[77,-39],[115,-39],[106,-76],[-132,-39]]){
+    box(u,v,37,37,ink);box(u+3,v+3,31,31,'#c58b49');box(u+14,v+3,8,13,stone)
+   }
+  }
+  box(-53,-126,106,126,ink)
+  for(const u of [-46,3]){
+   box(u,-120,43,115,base);box(u+4,-115,35,106,shade)
+   pane(u+5,-110,33,63);box(u+7,-30,28,16,base)
+   box(u+(u<0?34:4),-42,6,9,'#ffda7e')
+  }
+  if(['cafe','store','tailor','diner'].includes(id)){
+   for(let i=0;i<16;i++){
+    const u=-half+20+i*(w-40)/16,b=(w-40)/16+1
+    box(u,-128,b,25,i%2?stone:base);box(u,-105,b,7,i%2?wall:shade)
+   }
+  }else{
+   box(-half+6,-134,w-12,13,ink);box(-half+5,-136,w-10,5,light)
+  }
+  p.restore()
+ }
  function frontage(o){
   const {x,y,w,h,sprite}=o
   if(sprite>=0){
@@ -3255,7 +3758,76 @@ function paintDistrict(canvas,zone,sheet){
    }
   }
   oval(x+8,y-26,w*.54,33,'#19173955')
-  if(o.id==='fishing'){
+  if(o.id==='club'){
+   const ink='#26374c',stone='#e1d2b0',sun='#fff0c9',shade='#a99883',slate='#47617a'
+   p.save();p.translate(x,y)
+   // Limestone wings set back behind a projecting portico.
+   box(-255,-210,510,186,ink)
+   box(-249,-200,498,166,stone)
+   box(-258,-221,516,23,ink)
+   box(-252,-217,504,11,slate)
+   box(-257,-205,514,7,sun)
+   box(-249,-198,498,9,shade)
+   for(const side of [-1,1]){
+    for(let j=0;j<3;j++){
+     const u=side*(130+43*j)
+     box(u-17,-178,34,127,shade)
+     box(u-14,-175,29,120,ink)
+     for(const top of [-171,-115]){
+      box(u-11,top,22,48,slate)
+      box(u-11,top,22,28,'#7ca4ad')
+      box(u-11,top,22,9,'#abcfcd')
+      box(u-11,top+13,22,4,ink)
+      box(u-2,top,4,48,ink)
+     }
+     box(u-19,-58,38,6,sun)
+    }
+    const left=side<0?-250:104
+    box(left,-127,146,9,shade);box(left,-130,146,5,sun)
+    box(left,-46,146,15,slate)
+    box(left,-48,146,5,sun)
+   }
+   box(-110,-199,220,175,ink)
+   box(-81,-166,162,130,slate)
+   for(let j=-2;j<2;j++){
+    box(j*32+2,-157,28,110,ink)
+    box(j*32+5,-153,22,34,'#86aeb8')
+    box(j*32+5,-112,22,61,'#356077')
+    box(j*32+5,-112,22,18,'#60919f')
+   }
+   for(const u of [-8,4])box(u,-87,4,20,sun)
+   for(const u of [-92,-56,56,92]){
+    box(u-13,-169,26,134,shade)
+    box(u-12,-169,19,134,stone);box(u-10,-169,6,134,sun)
+    for(const top of [-173,-51]){
+     box(u-16,top,32,14,shade);box(u-16,top,32,6,sun)
+    }
+   }
+   for(let j=0;j<9;j++){
+    const span=124-j*14
+    box(-span,-230-j*5,span*2,6,ink)
+    box(-span+6,-225-j*5,span*2-12,5,stone)
+   }
+   box(-122,-228,244,52,stone)
+   box(-128,-233,256,7,sun)
+   box(-125,-182,250,11,shade);box(-125,-182,250,5,sun)
+   for(let i=0;i<4;i++){
+    const span=117-i*5
+    box(-span,-10-i*9,span*2,9,slate)
+    box(-span,-10-i*9,span*2,5,stone)
+   }
+   p.restore()
+  }else if(o.id==='pier'){
+   box(x-185,y-78,370,53,'#594354')
+   box(x-179,y-72,358,37,'#ce8960')
+   for(let j=-2;j<=2;j++)box(x+80*j-8,y-162,16,138,'#413a52')
+   box(x-191,y-178,382,26,'#20395e')
+   for(let j=0;j<10;j++)box(x-190+j*38,y-157,38,22,j%2?'#e0ecec':'#3c8ab6')
+   for(let j of [-120,120]){
+    oval(x+j,y-80,23,23,'#f57d42');oval(x+j,y-80,13,13,'#ece7cf')
+   }
+   box(x-46,y-99,92,75,'#2d3e54');box(x-35,y-91,70,38,'#ffe2a0')
+  }else if(o.id==='fishing'){
    for(let i=0;i<9;i++)box(x-200,y-126+14*i,400,12,'#bc8861')
    box(x-202,y-136,404,10,'#624440')
    for(let i=-2;i<=2;i++)box(x+94*i-7,y-142,14,44,'#60453c')
@@ -3269,14 +3841,14 @@ function paintDistrict(canvas,zone,sheet){
    line([[x+86,y-116],[x+102,y-129],[x+104,y-149]],10,'#ffe090')
    box(x+41,y-109,9,8,'#442136');box(x+70,y-109,9,8,'#442136')
    oval(x+60,y-82,26,14,'#ffc860')
-  }else if(sheet){
-   const [l,t,r,b]=facades[zone][sprite],f=sheet.naturalWidth/520
-   p.drawImage(sheet,l*f,t*f,(r-l)*f,(b-t)*f,x-w/2,y-h-24,w,h)
-  }else{
-   box(x-w/2,y-h-24,w,h,edge);box(x-32,y-120,64,96,walk)
-  }
+  }else if(zone===2||zone===3)glassTower(o)
+  else lowRise(o)
   if(!o.name)return
-  const width=o.name.length*35+38,top=y-(sprite<0?232:222)
+  const width=o.name.length*35+38,top=y-(sprite<0?232:zone>=2?187:zone===1?181:196)
+  if(zone===3){
+   p.save();p.shadowColor=['#ff40b1','#46fbf4','#9862ff','#3aafff','#ff9344','#ff482a','#ff80d9','#ffc76d','#ef47ee'][sprite]
+   p.shadowBlur=12;p.fillStyle=p.shadowColor;p.fillRect(x-width/2-6,top-6,width+12,62);p.restore()
+  }
   box(x-width/2-4,top-4,width+8,58,'#211d33')
   box(x-width/2,top,width,50,dark?'#ffd790':'#ffe4af')
   box(x-width/2+3,top+3,width-6,44,['#674331','#1e5254','#203451','#45214e'][zone])
@@ -3401,26 +3973,18 @@ function drawFlyover(p,v,w,h){
 // The town is drawn in map pixels. Collision uses feet rather than the whole sprite.
 const world=$('world'),ctx=world.getContext('2d')
 const streetArt=districts.map(()=>document.createElement('canvas'))
-function loadStreet(zone){
- const canvas=streetArt[zone],art=districts[zone].art
- if(canvas.sheet)return
- const img=canvas.sheet=new Image()
- img.onload=async()=>{
-  if(document.fonts)await document.fonts.load("32px pixel").catch(()=>{})
-  paintDistrict(canvas,zone,img)
-  canvas.ready=true
-  lightCache[zone]=null
- }
- img.onerror=()=>{
-  img.onerror=null
-  if(img.src.includes('release/'))img.src='assets/'+art+'.png'
- }
- img.src=roomImage(art)
+async function loadStreet(zone){
+ const canvas=streetArt[zone]
+ if(canvas.loading||canvas.ready)return
+ canvas.loading=true
+ if(document.fonts)await document.fonts.load("32px pixel").catch(()=>{})
+ paintDistrict(canvas,zone)
+ canvas.ready=true
 }
 function simpleStreet(p,zone){
  const canvas=streetArt[zone]
  if(!canvas.fallback){
-  paintDistrict(canvas,zone,null)
+  paintDistrict(canvas,zone)
   canvas.fallback=true
  }
  p.drawImage(canvas,0,0,worldWidth,worldHeight)
@@ -3429,11 +3993,11 @@ const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let streetTime=0,oldLife=null,hoverTarget=null,previousGoal='',stick=null
 function local(){
- const town=journey().town??={outside:true,layout:4,x:here('home').x,y:here('home').y,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
+ const town=journey().town??={outside:true,layout:5,x:here('home').x,y:here('home').y,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
  // Older saves recorded the exchange session index for daily deliveries.
  if(town.sideDay>=0&&town.sideDay<calendar.length)town.sideDay=calendar[town.sideDay]
  migrateStreet(town)
- if(town.zone&&!zoneOpen(town.zone))returnToStreet(town)
+ if(town.zone&&!districts[town.zone])returnToStreet(town)
  return town
 }
 function outdoors(){return local().outside}
@@ -3502,10 +4066,15 @@ function camera(snap=false){
  const a=local(),v=view
  if(!v.width||!v.height)return
  const shot=streetFraming(a,activeDuty()?.vehicle||(carHere()?vehicleStop:{x:-10000,y:0}),v.width,v.height,v.zoom)
+ if(zoneId()===2&&!v.zoom){
+  shot.z=Math.max(v.width/worldWidth,v.height/worldHeight,Math.min(shot.z,v.height/1450))
+  shot.left=a.x-v.width/shot.z/2
+ }
  v.z=snap?shot.z:v.z+(shot.z-v.z)*.15
  v.w=v.width/v.z;v.h=v.height/v.z
  const cx=Math.max(0,Math.min(worldWidth-v.w,shot.left))
- const cy=Math.max(0,Math.min(worldHeight-v.h,a.y-v.h*(v.h>640&&!v.zoom?.53+.155*Math.max(0,Math.min(1,(1140-a.y)/110)):.53)))
+ const anchor=zoneId()===2&&!v.zoom?.79:v.h>640&&!v.zoom?.53+.155*Math.max(0,Math.min(1,(1140-a.y)/110)):.53
+ const cy=Math.max(0,Math.min(worldHeight-v.h,a.y-v.h*anchor))
  v.x=snap?cx:v.x+(cx-v.x)*.15
  v.y=snap?cy:v.y+(cy-v.y)*.15
  // Keep the prompt below the shoes, or above the name near the southern edge.
@@ -3525,22 +4094,21 @@ function moveTo(x,y,person=null){
  resetMove();route=pathTo(x,y);destination=person
  $('walkHelp').hidden=true;world.focus({preventScroll:true})
 }
-function walkAcross(link,id,trip){
- const a=local(),z=zoneId()
- if(!walkLink(z,link.next))return
- a.parkZone=parkedZone()
- a.zone=link.next
- a.x=link.arrivalX+(link.arrivalX<worldWidth/2?45:-45)
- a.y=link.arrivalY
- if(a.parkZone===a.zone)delete a.parkZone
+function refreshArrival(){
+ const a=local()
  resetMove();hoverTarget=null;streetTraffic=null;greeting=null
  planRounds(district(),carHere()?vehicleBounds(vehicleStop):null,true)
  loadStreet(a.zone);camera(true);syncTown();save()
+}
+function walkAcross(link,id,trip){
+ if(!walkLink(zoneId(),link.next))return
+ landOnFoot(link.next,link.arrivalX+(link.arrivalX<worldWidth/2?45:-45),link.arrivalY)
+ refreshArrival()
  if(id)locate(id,trip)
  else toast('已抵达 · '+district().name)
 }
 function headForExit(link,id=null,trip=null){
- if(link.bridge)return canRide()?locate('vehicle',{to:districts[link.next].places[0].id}):guide(2)
+ if(link.bridge)return canRide()?locate('vehicle',{to:districts[link.next].places[0].id}):locate(zoneId()===2?'pier':'ferry')
  moveTo(link.x,link.y,{link,id,trip})
 }
 function locate(id,trip=null){
@@ -3555,9 +4123,14 @@ function locate(id,trip=null){
  const target=here(here(id)?.venue||id)
  if(!target)return
  if(!outdoors())travel(true)
- if(!zoneOpen(target.zone))return guide(target.zone)
  if(target.zone!==zoneId()){
   if(walkLink(zoneId(),target.zone))return headForExit(connection(zoneId(),target.zone),id,trip)
+  const sameBank=(zoneId()===2)===(parkedZone()===2)
+  if(id==='vehicle'||!canRide()||!sameBank){
+   const dock=here(zoneId()===2?'pier':'ferry')
+   if(zoneId()!==dock.zone)return headForExit(connection(zoneId(),dock.zone),id,trip)
+   return moveTo(dock.x,dock.y,dock)
+  }
   return locate('vehicle',{to:target.id,walk:true})
  }
  let x=target.x,y=target.y
@@ -3764,7 +4337,8 @@ function streetScene(p,zone,t){
  if(zone===0){exchangeBoard(p);exchangeEffects(p,t)}
 }
 function exchangeBoard(p,board=boardSnapshot()){
- p.save();p.translate(1430,502);p.scale(.95,1.12);p.translate(-611,-110);p.textAlign='start'
+ const hall=here('hall')
+ p.save();p.translate(hall.x+77,hall.y-131);p.scale(.79,1);p.translate(-611,-110);p.textAlign='start'
  const classic=eraId(board.date)<2
  if(classic){
   p.fillStyle='#937765';p.fillRect(605,105,230,87)
@@ -3882,6 +4456,7 @@ function journal(){
 function chat(id,text,options){
  const o=here(id),a=local()
  if(id==='lin'||id==='zhou')options.push(streetJob(id==='lin'?4:3))
+ if(giftRecipients.includes(id))options.push(giftButton(id))
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
  show(o.name+' · '+o.role+(o.startAge?' · '+(o.startAge+age()-s.startAge)+' 岁':''),`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  chatPortrait($('portrait'),o)
@@ -5462,7 +6037,7 @@ function focusStreet(p,zone,hero,t){
  const {blur,light}=optics(zone)
  const rain=s.life?cityWeather()==='雨':raining(),hour=(s.clockMs||0)/3600000
  const dusk=.5+.5*Math.cos(Math.PI*(hour-1)/12)
- const night=Math.min(1,(zone===2?.58:zone===1?.32:.12)+dusk*.2+(1-dayLight())*.52)
+ const night=Math.min(1,(zone===2?.06:zone===1?.32:.12)+dusk*.2+(1-dayLight())*.52)
  const focus=hero.y-72
  p.save()
  p.imageSmoothingEnabled=true
@@ -5476,7 +6051,7 @@ function focusStreet(p,zone,hero,t){
  p.globalAlpha=1
  const shade=p.createLinearGradient(0,0,0,worldHeight)
  shade.addColorStop(0,'#14264899');shade.addColorStop(.5,'#1c234131');shade.addColorStop(1,'#141d446e')
- p.globalAlpha=.65+night*.35
+ p.globalAlpha=zone===2?.1+night*.8:.65+night*.35
  p.fillStyle=shade;p.fillRect(0,0,worldWidth,worldHeight)
  p.globalAlpha=night*.23
  p.fillStyle='#10234d';p.fillRect(0,0,worldWidth,worldHeight)
@@ -5583,6 +6158,7 @@ function lens(p,t){
  g.addColorStop(0,'#080d1d00');g.addColorStop(.62,'#0f143824');g.addColorStop(1,'#080b22c7')
  p.fillStyle=g;p.fillRect(0,0,w,h)
  // Near leaves and fireflies travel at different speeds to the street behind them.
+ if(zone===2){p.restore();return}
  const art=canopy(zone),scale=Math.min(1,w/850)
  p.save();p.scale(scale,scale);p.globalAlpha=.77
  const bob=Math.sin(t/3100)*6
@@ -5684,7 +6260,7 @@ function drawRadar(t){
  mapDot(p,a.x,a.y,22,aqua,navy,0)
 }
 function mapPanel(driving=false){
- return `<div class="mapTabs"><span>跨江高架</span><span>仅限汽车</span>${districts.map((d,i)=>`<button data-zone="${i}">${icon(zoneOpen(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
+ return `<div class="mapTabs"><span>跨江高架</span><span>${driving?'仅限汽车':'两岸轮渡'}</span>${districts.map((d,i)=>`<button data-zone="${i}">${icon(!driving||driveAccess(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
  <div class="atlasGrid">
   <div class="sheet">
    <div class="chartFrame"><canvas class="mapCanvas" width="${worldWidth}" height="${worldHeight}" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas></div>
@@ -5753,7 +6329,7 @@ function bindMap(c,zone,choose,v=null){
  const current=()=>v?v.zone:zoneId()
  const goals=()=>v?v.target?.id:mission()[2]
  const onPick=o=>{
-  if(!zoneOpen(zone))return estate('car')
+  if(v&&!driveAccess(zone))return estate('car')
   if(v?.bridge)return
   if(o===vehicleStop)return locate('vehicle')
   choose(o)
@@ -5763,8 +6339,8 @@ function bindMap(c,zone,choose,v=null){
   if(lastActive===active)return
   lastActive=active
   for(const b of list.querySelectorAll('[data-point]'))b.classList.toggle('traced',b.dataset.point===active)
-  const open=zoneOpen(zone),goal=here(active)
-  info.textContent=!open?'金融街仅通高架 · 需汽车':
+  const open=!v||driveAccess(zone),goal=here(active)
+  info.textContent=!open?'高架仅限汽车 · 可到滨江路乘船':
    hover?hover.name+(hover.host?' · '+here(hover.host).name:hover.role?' · '+itinerary(hover).task:''):
    goal?.zone===zone?(v?'目的地 · ':'任务 · ')+goal.name:v?'点选地标即可导航':'点击地标或街坊寻路'
  }
@@ -5772,7 +6348,7 @@ function bindMap(c,zone,choose,v=null){
  function preview(i){
   zone=i;hover=null;lastActive=null
   if(v)v.preview=i
-  const d=districts[i],open=zoneOpen(i),near=i===current()
+  const d=districts[i],open=!v||driveAccess(i),near=i===current()
   loadStreet(i)
   for(const tab of tabs){
    tab.setAttribute('aria-pressed',String(+tab.dataset.zone===i))
@@ -6328,7 +6904,7 @@ function drive(trip={}){
 }
 function parkVehicle(){
  const v=ride
- if(!v||v.zone!==v.preview||v.at<0||!$('driveStage')||!zoneOpen(v.zone))return
+ if(!v||v.zone!==v.preview||v.at<0||!$('driveStage')||!driveAccess(v.zone))return
  const stop=districts[v.zone].places[v.at]
  const a=local()
  const changed=zoneId()!==v.zone||parkedAt()!==stop
@@ -6342,36 +6918,135 @@ function parkVehicle(){
 }
 
 ;
+// Gifts use the existing stock, neighborhood hearts and relationship records.
+const luxuryGoods={
+ luxBag:{name:'蔷薇奢侈手袋',price:12800,hearts:2,affinity:25,desc:'莓红色小牛皮，配一枚金色花扣。',thanks:'这个颜色真漂亮，明天就背它出门！'},
+ luxWatch:{name:'鎏金机械腕表',price:36800,hearts:3,affinity:35,desc:'午夜蓝表盘，金色指针，背面可见摆轮。',thanks:'你听，走针的声音好轻。帮我戴上看看？'},
+ luxGem:{name:'海蓝钻石项链',price:88800,hearts:5,affinity:50,desc:'水滴形蓝钻，细金链上缀着碎钻。',thanks:'像把江上的星光摘下来了。谢谢你！'}
+}
+const giftRecipients=['rain','lan','k','landlord','analyst','suwan','yening','liman','shenzhi','tangyan','mengqiu','qinshu','luyao','fangyuan','bailu']
+const giftEffect=g=>'交情 +'+g.hearts+'♥ · 恋爱角色亲密度 +'+g.affinity
+const giftButton=id=>giftRecipients.includes(id)?btn('presents:'+id,icon('luxGem')+'送礼'):''
+const atMall=()=>local().outside&&zoneId()===2&&distance(local(),here('mall'))<110&&!activeDuty()?.vehicle
+function buyLuxury(key){
+ const g=luxuryGoods[key]
+ if(!Object.hasOwn(luxuryGoods,key)||s.ended||s.event!==null||!atMall()||s.cash<g.price)return false
+ spend(g.price);storeItem(key)
+ log('生活','中央商场购入'+g.name+'，花费 '+priceTag(g.price))
+ return true
+}
+function giftPreview(key,id){
+ if(!Object.hasOwn(luxuryGoods,key)||!giftRecipients.includes(id)||stockCount(key)<1)return null
+ const g=luxuryGoods[key],r=s.life.dates[id],partner=s.life.family.partner
+ if(romances[id]&&!r)return {blocked:true,text:'先去认识她'}
+ const hearts=Math.min(g.hearts,5-(local().bond[id]||0))
+ const affinity=r&&(!partner||partner===id)?Math.min(g.affinity,100-r.affinity):0
+ const text=[hearts?'交情 +'+hearts+'♥':'',affinity?'亲密度 +'+affinity:''].filter(Boolean).join(' · ')
+ return {hearts,affinity,text:text||'好感已满',blocked:!text}
+}
+function giveLuxury(key,id){
+ const gain=giftPreview(key,id)
+ if(!gain||gain.blocked||s.ended||s.event!==null)return false
+ storeItem(key,-1);bond(id,gain.hearts)
+ if(gain.affinity)s.life.dates[id].affinity+=gain.affinity
+ log('生活','送给'+here(id).name+'一份'+luxuryGoods[key].name+'，'+gain.text)
+ return gain
+}
+function mallView(){
+ if(!atMall())return locate('mall')
+ const goods=Object.entries(luxuryGoods).map(([key,g])=>
+  row('inspectGift:'+key,lifeIcon(key,g.name)+' ×'+stockCount(key),giftEffect(g),
+   (s.cash<g.price?'现金不足 · ':'')+priceTag(g.price),s.cash<g.price)).join('')
+ lifeShow('中央商场 · 精品专柜',line('可用现金',priceTag(s.cash))+
+  '<small>购买后放入背包，可免费代送。小雨和阿岚需要先认识，有伴侣后仅伴侣可提升亲密度。</small>'+
+  goods+btn('bagTabGifts','查看背包里的礼物'))
+}
+function inspectGift(key){
+ const g=luxuryGoods[key]
+ lifeShow('中央商场 · 确认购买',lifeCard('<h3>'+lifeIcon(key,g.name)+'</h3>'+g.desc+'<p>'+giftEffect(g)+'</p>')+
+  line('购买后现金',priceTag(s.cash-g.price))+lifePair(btn('mall','再看看'),btn('buyLuxury:'+key,'支付 '+priceTag(g.price),'primary',s.cash<g.price)))
+}
+function pickGift(id){
+ const choices=Object.entries(luxuryGoods).map(([key,g])=>{
+  const gain=giftPreview(key,id)
+  return gain?row('wrapGift:'+key+':'+id,lifeIcon(key,g.name),'背包 ×'+stockCount(key),gain.text,gain.blocked):''
+ }).join('')
+ lifeShow('送给'+here(id).name,(choices||'<p>背包里还没有礼物。去金融街中央商场挑一件吧。</p>')+
+  lifePair(btn('friend:'+id,'查看近况'),btn('locate:mall','前往中央商场')))
+}
+function pickRecipient(key){
+ const rows=giftRecipients.map(id=>{
+  const gain=giftPreview(key,id),o=here(id)
+  if(!gain)return ''
+  const first=romances[id]&&!s.life.dates[id]
+  return row(first?'locate:'+id:'wrapGift:'+key+':'+id,o.name,o.role,gain.text,gain.blocked&&!first)
+ }).join('')
+ lifeShow(lifeIcon(key,luxuryGoods[key].name)+' · 送给谁？',btn('bagTabGifts','返回背包')+rows)
+}
+function wrapGift(key,id){
+ const gain=giftPreview(key,id)
+ if(!gain||gain.blocked)return pickRecipient(key)
+ lifeShow('确认送给'+here(id).name+'？',lifeCard('<h3>'+lifeIcon(key,luxuryGoods[key].name)+'</h3>背包 ×'+stockCount(key)+' · 送出 1 件')+
+  line('本次好感提升',gain.text)+lifePair(btn('recipients:'+key,'重新选择'),btn('giveLuxury:'+key+':'+id,'确认赠送','primary')))
+}
+function giftReceipt(key,id){
+ const gain=giveLuxury(key,id)
+ if(!gain)return toast('未送出，请检查礼物数量和好感度')
+ updateTown()
+ lifeShow(here(id).name+'收到了礼物',friendCard(id,luxuryGoods[key].thanks)+line(luxuryGoods[key].name,gain.text)+
+  lifePair(btn('bagTabGifts','返回背包'),btn((romances[id]?'love:':'friend:')+id,'看看近况')))
+ seePal(id)
+}
+
+;
 'use strict'
 const dayTrips={
- ferry:['坐一程轮渡',12,5,0,15,'汽笛一响，今天的涨跌都留在了岸上。'],
  diner:['清蒸鲈鱼套餐',68,46,6,8,'顾船长说，这条鱼比今天的分时线还活泼。'],
  photoShop:['冲印一张江畔合影',38,0,0,12,'和座驾一起留在黄昏里。照片已收入人生相册。'],
- kiosk:['双份浓缩',22,24,0,2,'苦得清醒，又能盯盘了。'],
  bull:['摸摸金牛角',0,0,0,10,'牛角磨得锃亮。大盘没听见，心情先涨了。']
 }
+const ferryPorts={ferry:'pier',pier:'ferry'}
+const ferryFare=id=>id==='pier'||usedTrip('ferry')?0:12
 const usedTrip=id=>local().visits?.[id]===date()
 function stampTrip(id){(local().visits??={})[id]=date()}
+function boardFerry(id){
+ const from=here(id),to=here(ferryPorts[id])
+ if(!to||zoneId()!==from.zone||activeDuty()?.vehicle||distance(local(),from)>110)return
+ const first=!usedTrip('ferry'),fare=ferryFare(id)
+ if(fare&&s.cash<fare)return
+ if(fare)spend(fare)
+ if(first){stampTrip('ferry');adjust(5,0,15)}
+ log('生活','乘船到'+to.name+(fare?'，船票 12 元。':'。'))
+ landOnFoot(to.zone,to.x,to.y)
+ return {from,to,first}
+}
 function visitOuting(o){
  if(o.zone===3)return nightVenue(o.id)
  const id=o.id
+ if(id==='mall')return mallView()
  if(o.role){
   const captain=id==='captain'
   const text=captain?'我年轻时也盯盘。后来发现，鱼漂一沉就提竿，股价一沉……我只能先歇会儿。去船边试一竿？':
    '今天路演的小测验有奖。先给你透个底，'+(marketSnapshot(1,false,completedDay()).sectors[0]?.name||'暂无数据')+'排在最近已收盘的板块榜首。记住了？'
   if(!usedTrip(id)){stampTrip(id);bond(id);save()}
-  return chat(id,text,[btn('locate:'+(captain?'fishing':'conference'),captain?'去亲水平台钓鱼':'去路演中心答题'),btn('close','回头见')])
+  return chat(id,text,[btn('locate:'+(captain?'fishing':'conference'),captain?'去亲水平台钓鱼':'去证券交易所答题'),btn('close','回头见')])
  }
  const title=icon(o.icon)+o.name,used=usedTrip(id)
+ if(ferryPorts[id]){
+  const to=here(ferryPorts[id]),fare=ferryFare(id)
+  return show(title,line(districts[o.zone].name+' → '+districts[to.zone].name,'客运轮渡')+
+   '<p>滨江路出发的当日票可不限次往返，回滨江路免费。每天首次乘船精力 +5、心情 +15。座驾留在原岸。</p>'+
+   menuCard('outing:'+id,'pin','乘船去'+districts[to.zone].name,to.name,fare?'当日票 ¥12':'免费乘船',s.cash<fare&&fare>0)+
+   (id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','查看地图'))
+ }
  if(dayTrips[id]){
   const [label,cost,e,h,m]=dayTrips[id]
-  const packed=id==='diner'?'bass':id==='kiosk'?'espresso':null
+  const packed=id==='diner'?'bass':null
   const stats=packed?'打包入背包 · '+foodEffect(meals[packed]):[e&&'精力 +'+e,h&&'健康 +'+h,m&&'心情 +'+m].filter(Boolean).join('，')
   return show(title,line('现金 ¥'+fmt(s.cash),'每日一次')+
    menuCard('outing:'+id,o.icon,label,stats,used?'今天已体验':cost?'¥'+cost:'免费',used||s.cash<cost)+
-   (id==='photoShop'?btn('album','查看人生相册'):id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','继续逛街'))
+   (id==='photoShop'?btn('album','查看人生相册'):'')+btn('guide','继续逛街'))
  }
- if(id==='metro')return show(title,'<p>坐地铁回股友小镇，酒店代驾会把车送回家门口。</p>'+btn('inside','返回股友小镇 · 免费','primary')+btn('close','再逛逛'))
  if(id==='club'){
   const j=journey()
   return show(title,line('街坊盲盘战绩',j.wins+' 胜 / '+j.duels+' 局')+
@@ -6381,7 +7056,7 @@ function visitOuting(o){
  }
  if(id==='hotel'){
   const reason=s.life.duty?'先完成手里的工作':jobProblem(1)
-  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。在酒店门口接上他，顺路取行李，再开到滨江路送客。</p>'+
+  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。在公寓门口接上他，顺路取行李，再开到滨江路送客。</p>'+
    line('占一次打工 · 精力 −'+energyCost(1),'另奖 ¥380')+btn('outing:hotel',reason||'接单 · 去取车','primary',!!reason))
  }
  if(id==='conference'){
@@ -6401,6 +7076,12 @@ function outing(id,choice,asOf){
   if(jobProblem(1))return toast(jobProblem(1))
   return job(1,{from:'hotel',to:'ferry',name:here('ferry').name,bonus:380})
  }
+ if(ferryPorts[id]){
+  const trip=boardFerry(id)
+  if(!trip)return toast('请在码头登船，滨江路当日票需要 12 元')
+  refreshArrival();check();render()
+  return ferryTrip(trip.from,trip.to,trip.first)
+ }
  if(usedTrip(id))return toast('今天体验过了，明天再来')
  if(id==='conference'){
   const best=marketSnapshot(1,false,Number(asOf)||completedDay()).sectors[0]
@@ -6415,8 +7096,8 @@ function outing(id,choice,asOf){
  }
  const [title,cost,e,h,m,note]=dayTrips[id]
  if(s.cash<cost)return toast('现金不足')
- if(id==='diner'||id==='kiosk'){
-  const key=id==='diner'?'bass':'espresso'
+ if(id==='diner'){
+  const key='bass'
   const err=packMeal(key,cost)
   if(err)return toast(err)
   stampTrip(id);render();openBag('food',key,title+'已打包')
@@ -6424,7 +7105,6 @@ function outing(id,choice,asOf){
  }
  stampTrip(id);spend(cost);adjust(e,h,m)
  log('生活',title+(cost?'，花费 '+cost+' 元。':'。'))
- if(id==='ferry'){check();render();return ferryTrip()}
  if(id==='photoShop'){
   memory('滨江路的黄昏',note,'','outing')
   check();render();return album()
@@ -6537,12 +7217,13 @@ function crossing(p,t,opening=false){
  halo(p,145,29,103,'#ffbb5873')
  p.restore()
 }
-function ferryTrip(){
- show(icon('pin')+'黄浦江 · 一程晚风',stage('ferryTrip','阿强登上轮渡，在暮色中驶过上海天际线')+
-  '<p>“看岸边那些灯。一盏一盏亮起来，总有一盏是给你留的。”</p>'+
-  line('船票 ¥12','精力 +5　心情 +15')+btn('close','回到码头','primary'),true)
+function ferryTrip(from,to,first){
+ const arrival=districts[to.zone].name
+ show(icon('pin')+districts[from.zone].name+' → '+arrival,stage('ferryTrip','阿强乘船横渡黄浦江')+
+  line('抵达'+to.name,first?'精力 +5　心情 +15':'当日船票有效')+btn('close','下船 · '+arrival,'primary'),true)
  modal.classList.add('suite')
  stageLoop($('ferryTrip'),(p,t)=>{
+  if(from.zone===2){p.translate(384,0);p.scale(-1,1)}
   crossing(p,reduce.matches?6000:t)
   return reduce.matches
  })
@@ -8651,7 +9332,7 @@ const rounds={
  lan:['noodle 试新菜','noodle 开火熬汤','noodle 备料','noodle 午市出餐','store 买调味料','noodle 晚市出餐','noodle 试新菜'],
  landlord:['home 守夜','home 晒被子','home 巡水表','home 做午饭','home 择菜','home 等房客','home 守夜'],
  captain:['ferry 巡夜','ferry 开早班船','ferry 收缆绳','diner 吃江鲜','ferry 查船票','fishing 看潮水','ferry 巡夜'],
- analyst:['conference 校对讲稿','conference 布置会场','conference 主持路演','kiosk 约人喝咖啡','conference 开会','bull 广场散步','conference 校对讲稿'],
+ analyst:['conference 校对讲稿','conference 布置会场','conference 主持路演','club 约见股友','conference 开会','bull 广场散步','conference 校对讲稿'],
  chen:['club 看海外市场','bull 晨跑','club 开晨会','hotel 见客户','conference 听路演','club 开复盘会','club 看海外市场']
 }
 const projects={
@@ -8676,7 +9357,7 @@ function itinerary(o,k=cycleSlot()){
   return {x:o.x,y:o.y,task:here(o.venue).name+' · '+job}
  }
  let slot=rounds[o.id][k]
- if(r.rebuilding&&k===5)slot=['station 驿站兼职','diner 小馆兼职','metro 地铁口兼职','grill 烧烤摊帮工'][o.zone]
+ if(r.rebuilding&&k===5)slot=['station 驿站兼职','diner 小馆兼职','pier 码头兼职','grill 烧烤摊帮工'][o.zone]
  else if(r.stage===2&&[0,5,6].includes(k)){
   slot=({zhou:'home 回家陪阿敏',lin:'home 回新家',lan:'noodle 深夜面摊',captain:'fishing 江边新家',wang:'home 新家楼下',analyst:'club 陪小陆散步'})[o.id]||slot
  }
@@ -9010,6 +9691,7 @@ function residentPage(id){
   line('换仓间隔 · 约 '+prefs[2]+' 个交易日','兼职补贴 '+priceTag(r.personal))+
   s.life.posts.filter(x=>x.id===id).slice(0,2).map(x=>entry([x.day,'生活',x.text])).join('')+
   btn(near?'assist:'+id:'locate:'+id,near?r.helpDay===date()?'今天已经帮过忙':prefs[4]+' · 精力 −9':'去'+(o.venue?here(o.venue).name:districts[o.zone].name)+'找'+o.name+' · '+prefs[4],'primary',near&&(s.energy<9||r.helpDay===date()))+
+  giftButton(id)+
   (near&&o.venue?btn('visit:'+o.venue,'返回'+here(o.venue).name):'')+
   (romances[id]&&s.life.dates[id]?btn('love:'+id,'一起出去走走'):'')+
   lifePair(btn('friends','其他街坊'),lifeBack()))
@@ -9063,7 +9745,7 @@ function lovePage(id){
    return row('outingDate:'+id+':'+k,lifeIcon(ico,title),'精力 −'+energy+'　亲密 +'+points+' 起',problem||priceTag(cost),!!problem)
   }).join('')
  }
- lifeShow(lines[0]+(partner?F.married?' · 爱人':' · 恋人':' · 初识'),body+lifePair(btn('friend:'+id,'近况与委托'),btn('family','爱情与家庭')))
+ lifeShow(lines[0]+(partner?F.married?' · 爱人':' · 恋人':' · 初识'),body+giftButton(id)+lifePair(btn('friend:'+id,'近况与委托'),btn('family','爱情与家庭')))
  seePal(id)
 }
 function datePhoto(id){
@@ -9709,7 +10391,17 @@ function newDuty(id,trip=null){
 }
 function migrateDuty(){
  const old=s.life.duty
- if(!old||old.version===2)return
+ if(!old)return
+ if(old.version===2){
+  for(const stop of [...old.stops,old.trip,old.vehicle,old.vehicle?.target]){
+   if(!stop)continue
+   for(const key of ['to','from','transferTo','id']){
+    if(stop[key]==='metro'||stop[key]==='kiosk')stop[key]='pier'
+   }
+  }
+  if(old.trip?.to==='pier')old.trip.name=here('pier').name
+  return
+ }
  // Legacy contracts have different milestones. Preserve earned bonuses and
  // fractional progress, never hand out money when merely loading a save.
  const d=newDuty(old.id),n=[2,3,2,5,3,3][old.id]
@@ -9725,7 +10417,7 @@ function dutyStop(d=activeDuty()){
  if(!step)return null
  const goal=here(step.to)
  // Boarding and changing districts are physical actions, never paid steps.
- if(!d.vehicle&&(step.road||goal.zone!==zoneId()))return {to:'vehicle',act:'上车出发',pic:'taxi',board:true}
+ if(!d.vehicle&&(step.road||goal.zone!==zoneId()&&!(zoneId()===2&&!carHere())))return {to:'vehicle',act:'上车出发',pic:'taxi',board:true}
  if(d.vehicle&&!step.road)return {to:d.vehicle.transferTo,act:'停车下车',pic:'pin',park:true}
  return step
 }
@@ -10106,7 +10798,7 @@ const meals={
  onion:{name:'葱油拌面',pic:'ramen',fill:46,e:30,m:5,desc:'上海面馆打包的面，葱油单独装。'},
  croaker:{name:'黄鱼面',pic:'fishBowl',fill:68,e:50,h:5,m:15,desc:'阿岚多加了个荷包蛋。'},
  bass:{name:'清蒸鲈鱼套餐',pic:'fishBowl',fill:65,e:46,h:6,m:8,desc:'来自滨江路，鱼肉还带着一点葱姜香。'},
- espresso:{name:'双份浓缩',pic:'coffee',fill:4,e:24,m:2,desc:'街角咖啡打包的浓缩，不能拿来当饭吃。'},
+ espresso:{name:'双份浓缩',pic:'coffee',fill:4,e:24,m:2,desc:'打包的浓缩咖啡，不能拿来当饭吃。'},
  porridge:{name:'街坊爱心粥',pic:'ramen',fill:32,e:8,m:4,desc:'街坊捎来的热粥。先把肚子填饱。'}
 }
 const pastimes={
@@ -10249,7 +10941,7 @@ function playWith(key){
 }
 
 
-const bagPages={all:'全部',food:'食物',wear:'穿戴',fun:'娱乐',assets:'家当'}
+const bagPages={all:'全部',food:'食物',wear:'穿戴',fun:'娱乐',gifts:'礼物',assets:'家当'}
 let bagTab='all',bagPick='',shopTab='food',shopQty=1,emptySlot=null
 function bagItems(){
  const list=[]
@@ -10265,6 +10957,9 @@ function bagItems(){
   const reason=toyProblem(k)
   add(k,'fun',toy.name,toy.pic,bagState().used[k]===date()?'用过':'每日',toy.desc,
    '心情 +'+toyBoost(k)+(toy.minutes?'　耗时 '+toy.minutes+' 分钟':'　不耗时'),reason||toy.action,!!reason&&reason!=='出门放风筝')
+ }
+ for(const [key,g] of Object.entries(luxuryGoods)){
+  if(stockCount(key)>0)add(key,'gifts',g.name,key,'×'+stockCount(key),g.desc,giftEffect(g),'赠送')
  }
  const d=dresser()
  for(const id of d.owned){
@@ -10362,6 +11057,7 @@ function paintBag(message=''){
  detail.innerHTML=choice?`<div class="bagArt">${itemArt(choice)}</div><div class="bagCopy"><h3>${choice.name}</h3>
   <p>${choice.desc}</p><strong>${choice.effect}</strong></div>
   ${btn('bagUse:'+choice.key,choice.action,'primary',choice.blocked)}`:
+  bagTab==='gifts'?'<div class="bagArt">'+icon('luxBag')+'</div><div class="bagCopy"><h3>还没有礼物</h3><p>金融街中央商场有售。</p></div>'+btn('locate:mall','去商场','primary'):
   '<div class="bagArt">'+icon('satchel')+'</div><div class="bagCopy"><h3>还没装东西</h3><p>下一趟出门，记得去便利店补给。</p></div>'+btn('bagShop','去逛商店','primary')
  for(const c of content.querySelectorAll('[data-look]')){
   const id=Number(c.dataset.look)
@@ -10383,6 +11079,7 @@ function paintBag(message=''){
 function bagUse(key){
  const items=bagItems(),item=items.find(o=>o.key===key)
  if(!item||item.blocked||s.ended||s.event!==null||bagPick!==key)return
+ if(item.group==='gifts')return pickRecipient(key)
  if(key==='duo')return openPocket()
  if(key==='home')return openFlat()
  if(key==='car'){if(!outdoors())travel(true);return locate('vehicle')}
@@ -10465,7 +11162,7 @@ function bagAction(a,v){
   case 'bagTab':bagTab=v;emptySlot=null;bagPick='';$('bagGrid').scrollTop=0;paintBag();break
   case 'bagItem':if(v!==bagPick)emptySlot=null;bagPick=v;paintBag();break
   case 'bagUse':bagUse(v);break
-  case 'bagShop':if(bagTab==='wear')fittingRoom();else shopView(bagTab==='fun'?'fun':bagTab==='assets'?'more':'food');break
+  case 'bagShop':if(bagTab==='gifts')mallView();else if(bagTab==='wear')fittingRoom();else shopView(bagTab==='fun'?'fun':bagTab==='assets'?'more':'food');break
   case 'autoSnack':{
    const b=bagState()
    b.auto=!b.auto
@@ -10576,7 +11273,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在股友小镇的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>在家摆好交易电脑，或使用爱疯duo手机即可交易。金融街仅限汽车经滨江路高架进入。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在股友小镇的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>在家摆好交易电脑，或使用爱疯duo手机即可交易。从滨江路去金融街可开车上高架，也可到码头乘船。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -10616,6 +11313,18 @@ function actions(act){
   case 'pocketSelect':pickQuote(id);break
   case 'pocketHome':marketUI.tab='stock';travel(false);document.querySelector('.exchange').scrollIntoView({block:'nearest'});break
   case 'tickets':orderBook(id||0);break
+  case 'mall':mallView();break
+  case 'inspectGift':inspectGift(v);break
+  case 'buyLuxury':
+   if(!buyLuxury(v))return toast('请在中央商场购买，并确认现金充足')
+   updateTown()
+   if(s.ended)return ending()
+   openBag('gifts',v,luxuryGoods[v].name+' 已放入背包');break
+  case 'bagTabGifts':openBag('gifts');break
+  case 'presents':pickGift(v);break
+  case 'recipients':pickRecipient(v);break
+  case 'wrapGift':wrapGift(v,u);break
+  case 'giveLuxury':giftReceipt(v,u);break
   case 'outing':outing(v,u,act.split(':')[3]);break
   case 'journal':journal();break
   case 'goal':navigateDuty();break

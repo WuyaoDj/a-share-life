@@ -2,26 +2,18 @@
 // The town is drawn in map pixels. Collision uses feet rather than the whole sprite.
 const world=$('world'),ctx=world.getContext('2d')
 const streetArt=districts.map(()=>document.createElement('canvas'))
-function loadStreet(zone){
- const canvas=streetArt[zone],art=districts[zone].art
- if(canvas.sheet)return
- const img=canvas.sheet=new Image()
- img.onload=async()=>{
-  if(document.fonts)await document.fonts.load("32px pixel").catch(()=>{})
-  paintDistrict(canvas,zone,img)
-  canvas.ready=true
-  lightCache[zone]=null
- }
- img.onerror=()=>{
-  img.onerror=null
-  if(img.src.includes('release/'))img.src='assets/'+art+'.png'
- }
- img.src=roomImage(art)
+async function loadStreet(zone){
+ const canvas=streetArt[zone]
+ if(canvas.loading||canvas.ready)return
+ canvas.loading=true
+ if(document.fonts)await document.fonts.load("32px pixel").catch(()=>{})
+ paintDistrict(canvas,zone)
+ canvas.ready=true
 }
 function simpleStreet(p,zone){
  const canvas=streetArt[zone]
  if(!canvas.fallback){
-  paintDistrict(canvas,zone,null)
+  paintDistrict(canvas,zone)
   canvas.fallback=true
  }
  p.drawImage(canvas,0,0,worldWidth,worldHeight)
@@ -30,11 +22,11 @@ const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let streetTime=0,oldLife=null,hoverTarget=null,previousGoal='',stick=null
 function local(){
- const town=journey().town??={outside:true,layout:4,x:here('home').x,y:here('home').y,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
+ const town=journey().town??={outside:true,layout:5,x:here('home').x,y:here('home').y,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
  // Older saves recorded the exchange session index for daily deliveries.
  if(town.sideDay>=0&&town.sideDay<calendar.length)town.sideDay=calendar[town.sideDay]
  migrateStreet(town)
- if(town.zone&&!zoneOpen(town.zone))returnToStreet(town)
+ if(town.zone&&!districts[town.zone])returnToStreet(town)
  return town
 }
 function outdoors(){return local().outside}
@@ -103,10 +95,15 @@ function camera(snap=false){
  const a=local(),v=view
  if(!v.width||!v.height)return
  const shot=streetFraming(a,activeDuty()?.vehicle||(carHere()?vehicleStop:{x:-10000,y:0}),v.width,v.height,v.zoom)
+ if(zoneId()===2&&!v.zoom){
+  shot.z=Math.max(v.width/worldWidth,v.height/worldHeight,Math.min(shot.z,v.height/1450))
+  shot.left=a.x-v.width/shot.z/2
+ }
  v.z=snap?shot.z:v.z+(shot.z-v.z)*.15
  v.w=v.width/v.z;v.h=v.height/v.z
  const cx=Math.max(0,Math.min(worldWidth-v.w,shot.left))
- const cy=Math.max(0,Math.min(worldHeight-v.h,a.y-v.h*(v.h>640&&!v.zoom?.53+.155*Math.max(0,Math.min(1,(1140-a.y)/110)):.53)))
+ const anchor=zoneId()===2&&!v.zoom?.79:v.h>640&&!v.zoom?.53+.155*Math.max(0,Math.min(1,(1140-a.y)/110)):.53
+ const cy=Math.max(0,Math.min(worldHeight-v.h,a.y-v.h*anchor))
  v.x=snap?cx:v.x+(cx-v.x)*.15
  v.y=snap?cy:v.y+(cy-v.y)*.15
  // Keep the prompt below the shoes, or above the name near the southern edge.
@@ -126,22 +123,21 @@ function moveTo(x,y,person=null){
  resetMove();route=pathTo(x,y);destination=person
  $('walkHelp').hidden=true;world.focus({preventScroll:true})
 }
-function walkAcross(link,id,trip){
- const a=local(),z=zoneId()
- if(!walkLink(z,link.next))return
- a.parkZone=parkedZone()
- a.zone=link.next
- a.x=link.arrivalX+(link.arrivalX<worldWidth/2?45:-45)
- a.y=link.arrivalY
- if(a.parkZone===a.zone)delete a.parkZone
+function refreshArrival(){
+ const a=local()
  resetMove();hoverTarget=null;streetTraffic=null;greeting=null
  planRounds(district(),carHere()?vehicleBounds(vehicleStop):null,true)
  loadStreet(a.zone);camera(true);syncTown();save()
+}
+function walkAcross(link,id,trip){
+ if(!walkLink(zoneId(),link.next))return
+ landOnFoot(link.next,link.arrivalX+(link.arrivalX<worldWidth/2?45:-45),link.arrivalY)
+ refreshArrival()
  if(id)locate(id,trip)
  else toast('已抵达 · '+district().name)
 }
 function headForExit(link,id=null,trip=null){
- if(link.bridge)return canRide()?locate('vehicle',{to:districts[link.next].places[0].id}):guide(2)
+ if(link.bridge)return canRide()?locate('vehicle',{to:districts[link.next].places[0].id}):locate(zoneId()===2?'pier':'ferry')
  moveTo(link.x,link.y,{link,id,trip})
 }
 function locate(id,trip=null){
@@ -156,9 +152,14 @@ function locate(id,trip=null){
  const target=here(here(id)?.venue||id)
  if(!target)return
  if(!outdoors())travel(true)
- if(!zoneOpen(target.zone))return guide(target.zone)
  if(target.zone!==zoneId()){
   if(walkLink(zoneId(),target.zone))return headForExit(connection(zoneId(),target.zone),id,trip)
+  const sameBank=(zoneId()===2)===(parkedZone()===2)
+  if(id==='vehicle'||!canRide()||!sameBank){
+   const dock=here(zoneId()===2?'pier':'ferry')
+   if(zoneId()!==dock.zone)return headForExit(connection(zoneId(),dock.zone),id,trip)
+   return moveTo(dock.x,dock.y,dock)
+  }
   return locate('vehicle',{to:target.id,walk:true})
  }
  let x=target.x,y=target.y
@@ -365,7 +366,8 @@ function streetScene(p,zone,t){
  if(zone===0){exchangeBoard(p);exchangeEffects(p,t)}
 }
 function exchangeBoard(p,board=boardSnapshot()){
- p.save();p.translate(1430,502);p.scale(.95,1.12);p.translate(-611,-110);p.textAlign='start'
+ const hall=here('hall')
+ p.save();p.translate(hall.x+77,hall.y-131);p.scale(.79,1);p.translate(-611,-110);p.textAlign='start'
  const classic=eraId(board.date)<2
  if(classic){
   p.fillStyle='#937765';p.fillRect(605,105,230,87)
