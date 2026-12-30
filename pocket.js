@@ -23,17 +23,21 @@ function pocketRate(q){
  if(!q.end)return '暂无'
  return !q.open?(marketClosed()?'休市':'停牌'):phase()==='盘前'?'盘前':rateText(q.change)
 }
+const pocketTitle=()=>hasTradingPhone()?tradingPhone.name+' · 随身交易':'随身看盘'
 function syncPocket(){
- const c=$('pocketGlyph'),era=eraId(date()),q=quote()
+ const c=$('pocketGlyph'),era=hasTradingPhone()?3:eraId(date()),q=quote()
  if(c.dataset.era!==String(era)){pocketGlyph(c,era);c.dataset.era=era}
  const key=$('pocketKey'),text=$('pocketQuote')
+ if(key.getAttribute('aria-label')!==pocketTitle()){
+  key.setAttribute('aria-label',pocketTitle());key.title=pocketTitle()+' (Q)'
+ }
  key.classList.toggle('pending',(s.priceAlerts||[]).some(a=>!a.hit))
  const html=`<span>${stocks[s.stock].name}</span><b class="${tone(q.change)}">${pocketRate(q)}</b>`
  if(text.innerHTML!==html)text.innerHTML=html
 }
 function openPocket(){
  const item=stocks[s.stock]
- show('随身看盘',`<div class="handset" id="handset">
+ show(pocketTitle(),`<div class="handset" id="handset">
   <div class="signal"><span class="barsSignal" aria-hidden="true">▂▄▆</span><span id="pocketDate">${dateStr(date())}</span><span id="pocketClock"></span><em id="pocketPhase"></em></div>
   <div class="pocketHead">
    ${btn('pocketList:all','<b>'+item.name+'</b> '+icon('down')+'<small>'+item.code+' · '+(item.simulated?'模拟股':industries[industryOf(s.stock)]?.[0]||'个股')+'</small>','pocketName')}
@@ -46,7 +50,9 @@ function openPocket(){
   <div class="pocketTools">
    ${btn('pocketList:owned',icon('case')+'持仓')+btn('pocketList:watch',icon('bars')+'自选')+btn('alerts',icon('bell')+'提醒')}
   </div>
- </div><div class="pocketActions">${btn('close','收起继续逛')+btn('pocketHome',icon('house')+'回家交易','primary')}</div>`)
+ </div><div class="pocketActions">${hasTradingPhone()
+  ?btn('close','收起')+btn('buy','买入','primary buy')+btn('sell','卖出','primary sell')
+  :btn('close','收起继续逛')+(placed(tradingComputer)?btn('pocketHome',icon('house')+'回家交易','primary'):btn('locate:hall','前往证券营业部','primary'))}</div>`)
  modal.classList.add('handheld')
  refreshPocket()
 }
@@ -79,10 +85,12 @@ function refreshPocket(){
 function pickQuote(id){
  if(!stocks[id]||!quote(id).end)return
  s.stock=id
- drawWallet();syncPocket();save();openPocket()
+ if(outdoors()){drawWallet();syncPocket();save()}
+ else render()
+ openPocket()
 }
 function openPicker(tab){
- show('随身看盘',`<div class="tabs" id="phoneTabs">${[['all','全部'],['owned','我的持仓'],['watch','自选股']].map(([key,label])=>btn('pocketList:'+key,label,key===tab?'active':'')).join('')}</div>
+ show(pocketTitle(),`<div class="tabs" id="phoneTabs">${[['all','全部'],['owned','我的持仓'],['watch','自选股']].map(([key,label])=>btn('pocketList:'+key,label,key===tab?'active':'')).join('')}</div>
  <input type="search" id="pocketSearch" aria-label="随身看盘搜索" placeholder="搜名称、原名或代码" data-group="${tab}">
  <button data-act="getMorePrices" data-download class="packProgress" ${gameBoot.notice()?'':'hidden'}>${gameBoot.notice()}</button>
  <div id="phoneRows"></div>${btn('pocket','‹ 返回分时')}`)

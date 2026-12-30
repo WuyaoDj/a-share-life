@@ -1,6 +1,17 @@
 'use strict'
 // Paper accounts have their own cash and inventory. Nobody reads a later bar.
 const neighbors={
+ qinshu:['稳健派',.3,16,'忙完这阵，留半小时给自己松松肩吧。','一起分装药草'],
+ luyao:['科技爱好者',.6,7,'昨晚修了八台电脑，最难修的还是我的持仓。','帮忙换键帽'],
+ fangyuan:['耐心布局',.35,21,'一盘棋还长，别急着抢这一步。','陪她摆残局'],
+ atan:['落袋为安',.42,9,'我喜欢收摊数现金，听着硬币响就踏实。','帮忙穿烤串'],
+ bailu:['慢品长线',.28,22,'泡茶看火候，我的股票也得慢慢等。','整理茶具'],
+ suwan:['慢慢攒戏票',.32,17,'一出戏得磨上好几年，我挑股票也没那么着急。','帮忙对戏'],
+ yening:['趋势派',.68,6,'橱窗一周换一次。我的自选股也差不多。','给新款挑面料'],
+ liman:['分批落袋',.48,10,'唱完最后一首就收工。可这止盈啊，我还在练。','帮忙调话筒'],
+ shenzhi:['小额定投',.25,22,'每天卖完花，我就往开店的信封里塞一点。','一起扎花束'],
+ tangyan:['逆向选股',.72,9,'发动机响了得先查毛病。股价跌了也一样。','一起换轮胎'],
+ mengqiu:['长线观察',.39,28,'我把每次下单的心情画成了小人，攒了满满一本。','为画稿选配色'],
  uncle:['十年老茶客',.55,12,'只要菜市场还开门，日子就过得下去。','老茶馆续杯'],
  k:['追逐热点',.82,3,'视频标题想好了，就差收盘那张截图。','拍一期复盘'],
  wang:['满仓派',.98,5,'仓位不到九成，我都不好意思叫自己老王。','切磋看盘'],
@@ -35,6 +46,7 @@ function residentValue(r){
 }
 function makeResidents(){
  for(const o of people){
+  if(s.life.friends[o.id])continue
   const amount=o.id==='chen'?500000:o.id==='zhou'?25000:100000
   const r=s.life.friends[o.id]={base:amount,cash:amount,stock:0,qty:0,turn:0,last:amount,personal:0}
   if(canTradeNow())residentBuy(o,r)

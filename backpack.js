@@ -19,6 +19,8 @@ const pastimes={
  kite:{name:'燕子风筝',pic:'kite',price:78,m:18,minutes:15,action:'放风筝',desc:'放飞后陪你逛街 45 分钟。在滨江路放飞，心情额外 +8。'},
  camera:{name:'拍立得',pic:'camera',price:890,m:15,minutes:5,action:'拍张纪念照',desc:'把此刻的地点、穿搭和关注的股价留在人生相册。'}
 }
+const tradingPhone={name:'爱疯duo手机',price:4999,desc:'随身看盘可直接买卖股票，交易地点不限。'}
+const hasTradingPhone=()=>!!bagState()?.stock.duo
 const stockedGoods=['egg','box',null,'pot']
 const workMeals=[4,4,2,8,4,3]
 const bagState=()=>s.life?.bag
@@ -97,6 +99,14 @@ function requestMeal(){
  return true
 }
 function buyPocketItem(key,n=1){
+ if(key==='duo'){
+  if(n!==1||s.ended||s.event!==null)return '商品已变化'
+  if(hasTradingPhone())return '已拥有'+tradingPhone.name
+  if(s.cash<tradingPhone.price)return '现金不足'
+  spend(tradingPhone.price);storeItem(key)
+  log('生活','花费 '+priceTag(tradingPhone.price)+' 买下'+tradingPhone.name+'，现在可以随地交易了。')
+  return
+ }
  const item=meals[key]||pastimes[key]
  if(!item?.price||![1,5].includes(n)||s.ended||s.event!==null)return '商品已变化'
  if(pastimes[key]&&(stockCount(key)||n!==1))return '已经有这件玩具了'
@@ -169,6 +179,7 @@ function bagItems(){
  if(s.car)add('car','assets','车钥匙','carKey','',cars[s.car][0]+' · 养护费 ¥'+upkeep[s.car]+' / 天',
   activeDuty()?.vehicle?'正在出车 · '+district().name:'停在'+district().name+' · '+parkedAt().name,activeDuty()?.vehicle?'正在驾驶':'去找我的车',!!activeDuty()?.vehicle)
  if(s.food)add('daily','assets','日用品','supplies','×'+s.food,'米面和洗护用品。饭团单独存放在食物栏。','还可抵扣 '+s.food+' 天开支','每日自动使用',true)
+ if(hasTradingPhone())add('duo','assets',tradingPhone.name,'duo','随身',tradingPhone.desc,'交易时段内可用','打开随身交易')
  if(s.course)add('course','assets','编程课证书','codebook','','小林教过你的本事，随时都能接活。','已解锁接单写代码','查看职业')
  for(const o of Object.values(roomState().owned)){
   const [name,,,,desc]=decor[o.id]
@@ -276,6 +287,7 @@ function paintBag(message=''){
 function bagUse(key){
  const items=bagItems(),item=items.find(o=>o.key===key)
  if(!item||item.blocked||s.ended||s.event!==null||bagPick!==key)return
+ if(key==='duo')return openPocket()
  if(key==='home')return openFlat()
  if(key==='car'){if(!outdoors())travel(true);return locate('vehicle')}
  if(key==='course')return professionPage(4)
@@ -328,6 +340,8 @@ function shopView(tab='food',qty=1){
   const desc=fun?'心情 +'+item.m+' · '+item.desc:foodEffect(item)
   cards.push(menuCard('pocketBuy:'+key,item.pic,item.name+(food?' ×'+qty:''),desc,have?'已拥有':priceTag(price),!!have||price>s.cash))
  }
+ if(tab==='more')cards.push(menuCard('pocketBuy:duo','duo',tradingPhone.name,tradingPhone.desc,
+  hasTradingPhone()?'已拥有':priceTag(tradingPhone.price),hasTradingPhone()||s.cash<tradingPhone.price))
  if(food){offer('rice');offer('cake')}
  if(fun)for(const k of ['handheld','kite','camera'])offer(k)
  if(!fun)for(const id of food?[0,1,3,2]:[4,5]){
@@ -344,6 +358,7 @@ function shopView(tab='food',qty=1){
   (food?'<div class="tabs">'+[1,5].map(n=>btn('shopQty:'+n,'×'+n,n===qty?'active':'')).join('')+'</div>':'')+'</div>'+
   (food?streetJob(2):'')+
   '<div class="menuList">'+cards.join('')+'</div>'+
+  (tab==='more'&&!roomState().owned[tradingComputer]?btn('viewDecor:'+tradingComputer,'交易电脑 · '+priceTag(decor[tradingComputer][1])):'')+
   (tab==='more'?btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家'):'')+
   '<small>'+guide+'</small>')
  modal.classList.add('storePanel')
@@ -374,6 +389,7 @@ function bagAction(a,v){
    if(err)return toast(err)
    check();render()
    if(s.ended)return ending()
+   if(!direct&&v==='duo'){openBag('assets','duo','已开启随身交易，点手机图标或按 Q 即可下单。');break}
    if(direct&&id>=4){finish(id===5?'已学会编程，证书已放入背包。':'看完门诊，健康已恢复。');break}
    const key=direct?stockedGoods[id]||'rice':v
    openBag(shopTab,key,(direct?goods[id][0]:(meals[key]||pastimes[key]).name)+' ×'+n+' 已入包')

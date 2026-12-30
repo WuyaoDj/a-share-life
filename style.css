@@ -634,7 +634,22 @@ button.sectorLine:hover{background:#8eaeff10}
 /* Apartment, showroom and scrapbook */
 .homeLink{position:absolute;bottom:13px;left:50%;translate:-50% 0;min-height:38px;gap:6px;font-size:16px}
 #flatPreview{cursor:pointer}
-.decorated .monitor,.decorated .talk,.decorated .cat{display:none}
+.venueHost{display:block;width:100%;padding:0;background:#182340;border:1px solid #676490;border-radius:7px;overflow:hidden}
+.venueHost:hover,.venueHost:focus-visible{border-color:var(--gold)}
+.venueHost span{display:block;text-align:left;padding:9px 12px;color:#d0dbee;font-size:16px}
+.venueHost b{color:#ffdb8c}
+.venueHost em{float:right;font-style:normal;color:#70e6cd}
+#venueArt{display:block;width:100%;height:auto;border-radius:6px;image-rendering:pixelated}
+.pcWindow .stack{gap:10px}
+.pcScreen{display:grid;grid-template-columns:repeat(2,1fr);padding:16px;gap:12px;border:4px ridge #7396b7;border-radius:8px;background:radial-gradient(ellipse at 90% 90%,#327d86,transparent 60%),linear-gradient(145deg,#123e65,#171d42)}
+.pcApp{display:grid;justify-items:center;gap:8px;min-height:88px;padding:10px;color:#fff7db;background:#10264c88;border:1px solid #75c6e080;border-radius:5px;text-shadow:1px 2px #162238}
+.pcApp:hover,.pcApp:focus-visible{background:#28598e}
+.pcApp i{width:38px;height:38px}
+.pcPad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.pcPad button{padding:6px;min-height:42px;touch-action:manipulation}
+.pcWindow summary{cursor:pointer}
+@media(max-width:540px){.atlas .mapTabs button i{display:none}.atlas .mapTabs button{padding-inline:2px}}
+.decorated img,.decorated #room,.decorated .monitor,.decorated .talk,.decorated .cat{display:none}
 .diary #albumBtn{margin-left:auto;margin-right:18px}
 dialog.suite{width:min(800px,95vw)}
 .suite #content{padding:15px 18px 19px}
@@ -1037,7 +1052,7 @@ dialog.suite.atlas{width:min(998px,96vw);max-height:95dvh;background:radial-grad
 .atlas #content{padding:14px 18px 17px}
 .atlas .modalhead{padding-bottom:8px;margin-bottom:10px}
 .atlas .stack{gap:12px}
-.atlas .mapTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#081727aa;border:1px solid #485665;border-radius:7px}
+.atlas .mapTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:#081727aa;border:1px solid #485665;border-radius:7px}
 .mapTabs button{position:relative;gap:9px;min-height:38px;color:#aabccc;border:1px solid transparent;border-radius:4px;font-size:17px}
 .mapTabs button[aria-pressed=true]{background:linear-gradient(140deg,#325759,#1e444b);color:#fff0c1;border-color:#b59760;box-shadow:inset 0 0 0 2px #142f36}
 .mapTabs button:hover{background-color:#34525a}
@@ -1059,6 +1074,7 @@ dialog.suite.atlas{width:min(998px,96vw);max-height:95dvh;background:radial-grad
 #mapStops canvas{background:#3f5266;border-radius:3px}
 #mapStops .rival span{color:#ffcf74}
 #mapStops .destination small{margin-left:auto;color:#91e4ce}
+#mapStops .destination span small{display:block;text-align:left;font-size:.86em;line-height:1.2}
 #mapStops .primary{width:100%}
 .driveMap #mapStops section>div{grid-template-columns:1fr;gap:8px}
 .driveMap #mapStops button.destination{padding:5px 15px;font-size:17px;gap:14px;max-height:76px}

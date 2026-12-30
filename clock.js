@@ -85,7 +85,10 @@ function sleepNow(){
 function updateClock(elapsed){
  if(s.ended||s.event!==null){streaming=false;return drawClock()}
  const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
+ const seatActive=modal.open&&$('netTime'),startedAt=seatActive&&dayNumber()*dayMs+s.clockMs
  const playing=streaming,oldNeeds=needsSignature(),beforeLow=Math.min(s.satiety,s.mood),newDay=tickClock(elapsed)
+ if(seatActive&&!s.ended&&s.event===null)updateSeat(dayNumber()*dayMs+s.clockMs-startedAt)
+ if(modal.open&&$('pcClock'))$('pcClock').textContent=clockLabel()
  if(oldNeeds!==needsSignature())refreshNeeds(beforeLow)
  if(playing!==streaming||(beforeLow<=15)!==danger())syncStream()
  drawClock()

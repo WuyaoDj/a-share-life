@@ -28,7 +28,7 @@ function chat(id,text,options){
  const o=here(id),a=local()
  if(id==='lin'||id==='zhou')options.push(streetJob(id==='lin'?4:3))
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
- show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
+ show(o.name+' · '+o.role+(o.startAge?' · '+(o.startAge+age()-s.startAge)+' 岁':''),`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  chatPortrait($('portrait'),o)
  const node=content.querySelector('.conversation p')
  const rideLine=s.car===4?'新电驴不错，今天又跑了几单？':s.car===5?'保时捷都开上了，最近抓了几个涨停？':s.car===6?'车停贵宾位，来喝杯好茶。':s.car?'新车蛮精神的，路上慢点开。':''
@@ -44,6 +44,26 @@ function bond(id,n=1){
 function updateTown(){
  check();render()
 }
+const nightTalk={
+ qinshu:['先坐一会儿。你刚才进来还在低头看手机呢。','你怎么知道我在盯盘？','隔壁网吧的小陆也这样，开盘之后连茶都忘了喝。','老位置给你留着了，今天想泡汤还是推拿？'],
+ luyao:['靠窗那台我刚换了新键盘，按起来特别脆。','你也玩拼砖吗？','当然。我有次快破纪录，手一抖按了旋转，至今还记得那块砖。','今天想不想再冲一下最高分？'],
+ fangyuan:['黑棋先走，你瞧这盘还有救吗？','你会认输吗？','当然会。把这一盘下明白了，下回才有机会赢。','今天咱们换个颜色，轮到你执白。'],
+ atan:['听这声儿，油一滴到炭上，这条街的人就都饿了。','你最爱烤什么？','馒头片。刷一层薄油，翻两回就脆了，小时候我爸常烤给我。','我猜猜，还是老样子，多辣少盐？'],
+ bailu:['刚开了一罐新茶，你闻闻，像不像雨后的竹林？','喝茶也有讲究吗？','我只讲究一件事，喝的时候把手机搁远点。','还记得你喜欢淡一点，今天给你早些出汤。'],
+ suwan:['我刚练完一段水袖。袖子落下去，台下的人才看清我的眼睛。','水袖这么长，怎么收回来？','手腕轻轻一翻，等它自己回来。等一下你帮我念一句，我演给你看。','前排给你留了座，今晚别迟到。'],
+ yening:['街对面的橱窗换了三次，我还是想用第一版。你站远一点看呢？','为什么选这套白西装？','路过的人总爱看自己的倒影。白西装一亮，看着就像穿在自己身上。','你来得正巧，下季的样衣想听你先挑。'],
+ liman:['台上那盏红灯一亮，底下就只剩一片影子。刚才是你在打拍子吗？','今晚最后一首唱什么？','留给末班车司机的。他每晚开过去都摇下车窗，刚好够听半段。','又坐老位置啊？今天这首慢歌，送给你。'],
+ shenzhi:['这束花是客人订给十年后的自己的。我劝她先拿回家，明年再订一束。','花店里你最喜欢哪种花？','栀子呀。每年第一朵开的时候，我妈就会打电话问，上海热了吧？','今天多留了一枝栀子，你带回去插在窗边吧。'],
+ tangyan:['嘘，听那辆车过弯。链条有点松，明天准来找我。','你第一辆车是什么样的？','一箱零件，外加两只轮子。我爸打赌我拼不起来，输了我一年早饭。','等老车修好，咱们去江边兜一圈。'],
+ mengqiu:['我在画同一条街的十二个时辰，还差一张天刚亮的。','为什么画里没有招牌？','我怕店换了名字，就记不住当时的人了。你看，那个低头看行情的像谁？','画册扉页给你留着呢，帮我写句话吧。']
+}
+function meetNightNeighbor(id,reply=false){
+ const [hello,question,answer,familiar]=nightTalk[id]
+ const text=reply?answer:(local().bond[id]||0)>=3?familiar:hello
+ const options=reply?[]:[btn('nightReply:'+id,question,'primary')]
+ const venue=here(id).venue
+ chat(id,text,[...options,venue?btn('visit:'+venue,'返回'+here(venue).name):btn('close','回头见')])
+}
 function visit(id){
  if(dutyStop()?.to===id)return startDutyAction(id)
  if(activeDuty()?.vehicle)return driveDutyTo()
@@ -54,6 +74,7 @@ function visit(id){
  if(o.role)a.dir=a.x<o.x?1:-1
  if(romances[id]){meetPartner(id);save();return lovePage(id)}
  if(['chen','landlord'].includes(id))return residentPage(id)
+ if(nightTalk[id])return meetNightNeighbor(id)
  if(o.zone)return visitOuting(o)
  if(a.parcel?.to===id){
   const {fee}=a.parcel
@@ -70,7 +91,7 @@ function visit(id){
   if(a.stage===2)return story('give')
   if(a.stage===3)return story('whisper')
   if(a.stage===4)return chat(id,'怎么，还不信我？K姐今天也在街上。你去问问她，别说是我说的。',[btn('locate:k','找 K姐核实'),talkBtn('whisper','再讲一遍')])
-  if(a.stage===5)return chat(id,'我的茶还没凉，你就来问结果了？等到 '+dateStr(calendar[a.hint.end])+' 再说。',[btn('visit:hall','去营业部看看'),btn('close','好，回头见')])
+  if(a.stage===5)return chat(id,'我的茶还没凉，你就来问结果了？等到 '+dateStr(calendar[a.hint.end])+' 再说。',[btn('locate:hall','去营业部看看'),btn('close','好，回头见')])
   if(a.stage===6)return story('truth')
   if(a.stage>=11)return chat(id,'哎，老熟人！我这儿又听到一个消息。还是老规矩，记在小本子上，过几天来见分晓。',[talkBtn('repeat','又是哪只股票？'),btn('journal','翻翻之前的记录')])
   return chat(id,'老王今天又在吹上个月的战绩。你问他为啥只说上个月，他准急。',[btn('goal','继续街区任务'),btn('journal','看看交情')])
@@ -106,7 +127,7 @@ function visit(id){
  }
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部','<div class="stack" id="liveHall">'+hallQuotes()+'</div>'+
-  btn('inside','打开交易终端')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓'))
+  btn('terminal','打开交易终端','primary')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓'))
  if(id==='store')return shopView()
  if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+streetJob(5)+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
 }
@@ -177,7 +198,7 @@ function story(step){
   if(gift)celebrate()
   return chat('uncle','这一回你得了 '+gift+' 元。'+(a.round===1?'那边长椅旁的老王爱跟人比看盘。去跟他较量一把，告诉他是我派你来的。':'下次再来，兴许我又听到什么了。'),[btn('journal','翻看见闻录'),a.round===1?btn('locate:wang','去挑战老王','primary'):btn('close','回头见')])
  }
- case 'chart':return chat('k','我把每笔成交标在日 K 上。B 是买入，S 是卖出。你回去点股票名称，就能切换股票看记录。',[btn('inside','打开交易终端')])
+ case 'chart':return chat('k','我把每笔成交标在日 K 上。B 是买入，S 是卖出。你回去点股票名称，就能切换股票看记录。',[btn('terminal','打开交易终端','primary')])
  case 'wang':return chat('wang','名字得响亮，比赛可得看十日均线。高于均线我就满仓，低一点就半仓，低 3% 以上就空仓。',[btn('arena',icon('cup')+'进入 K 线擂台','primary')])
  case 'dev':bond('lin');remember(9);return visit('lin')
  case 'learn':

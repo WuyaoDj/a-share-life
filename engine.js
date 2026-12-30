@@ -146,6 +146,7 @@ function validLot(qty,sell){
  return Number.isSafeInteger(qty)&&qty>0&&(qty%100===0||sell&&qty===available())
 }
 function trade(qty,sell){
+ if(!canPlaceOrder())return tradeLocationHint
  const {price,open}=quote(),id=s.stock,pos=position()
  if(s.intraday&&!canTradeNow())return sessionMessage()
  if(!open||!id||price<=0)return '当前不可交易'

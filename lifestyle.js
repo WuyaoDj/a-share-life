@@ -89,14 +89,24 @@ function freeFeet(){
 }
 function updateCover(){
  const flat=roomState(),preview=$('flatPreview')
- document.querySelector('.scene').classList.toggle('decorated',!!flat.cover)
- preview.hidden=!flat.cover
- if(flat.cover)paintHome(preview.getContext('2d'),homeFrame(),1800)
- $('homeLink').textContent=flat.cover?'进入房间':'我的家'
+ const decorated=s.atHall||!placed(tradingComputer)||flat.cover
+ document.querySelector('.scene').classList.toggle('decorated',!!decorated)
+ preview.hidden=!decorated
+ if(s.atHall){
+  const p=preview.getContext('2d')
+  p.fillStyle='#192439';p.fillRect(0,0,384,216)
+  p.save();p.translate(0,40);roomStrip(p,'上海证券营业部',1800);p.restore()
+  p.fillStyle='#ffda62';p.font='15px pixel,sans-serif'
+  p.fillText('营业部交易终端',16,149)
+  p.fillStyle='#e5efff';p.font='13px pixel,sans-serif'
+  p.fillText(stocks[s.stock].name+'   ¥'+fmt(quote().price)+'     '+phase(),16,170)
+ }else if(decorated)paintHome(preview.getContext('2d'),homeFrame(),1800)
+ preview.setAttribute('aria-label',s.atHall?'从证券营业部回家':'进入房间')
+ $('homeLink').textContent=s.atHall?'回家':decorated?'进入房间':'我的家'
  $('albumBtn').classList.toggle('gold',!!s.reviewReady)
 }
 function openFlat(message='',mode='walk',item=null){
- if(outdoors())travel(false)
+ if(outdoors()||s.atHall)travel(false)
  freeFeet()
  const flat=roomState(),annex=mode==='annex'&&s.house>0,objects=annex?annexObjects(s.house):roomBases(flat.owned),edit=mode==='edit',moving=!!item
  const feet=annex?(flat.annex??={x:192,y:172,dir:0}):flat
@@ -105,7 +115,7 @@ function openFlat(message='',mode='walk',item=null){
  const tools=annex?`<div class="inline">${btn('flat','返回客厅')+btn('useNear','靠近互动','primary')+btn('album','相册')}</div>`:moving?`<div class="flatNav editTools">${btn('turnDecor','旋转 R')+btn('packDecor:'+item.id,'收纳')+btn('resell:'+item.id,'二手出售')+btn('placeDecor','放在这里','primary')}</div>${btn('layoutHome','取消移动')}`:
  edit?`<div class="inventory">${choices||'<small>还没添置家具，去家具店挑一件吧。</small>'}</div><div class="inline">${btn('decor','去买家具')+btn('flat','完成布置','primary')}</div>`:
  `<div class="inline">${btn('layoutHome','布置房间')+btn('useNear','靠近互动','primary')+btn('decor','家具店')}</div>
- <div class="flatNav">${btn('bag',icon('satchel')+'我的背包')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+btn('cover',flat.cover?'看盘特写':'设为封面')+btn('street','出门逛街')}</div>`
+ <div class="flatNav">${btn('bag',icon('satchel')+'我的背包')+btn('family',icon('heart')+'家庭')+btn('album',icon('book')+'相册')+btn('estate',icon('sedan')+'买房买车')+(placed(tradingComputer)?btn('cover',flat.cover?'看盘特写':'设为封面'):btn('locate:hall','去证券营业部'))+btn('street','出门逛街')}</div>`
  show(icon('house')+(annex?annexNames[s.house]:homes[s.house][0]),
   ribbon(annex?objects.slice(1).map(x=>x.label).join('　·　'):s.house&&!edit?btn('annex',annexNames[s.house]+' ›','gold'):homeFeatures[s.house],'¥'+fmt(s.cash,0))+stage('flatStage','房间，可点击走动或使用方向键')+
   '<div id="flatHint" class="flatHint" role="status"></div>'+tools,true)
@@ -146,7 +156,7 @@ function openFlat(message='',mode='walk',item=null){
    check();render();return
   }
   if(o.id===-4){hint.textContent=pet()||'橘子已经睡熟了。';check();render();return}
-  if(o.id===-2){dismiss();marketUI.tab='stock';renderMarket();document.querySelector('.exchange').scrollIntoView({block:'nearest'});return}
+  if(o.id===tradingComputer)return computerView('desktop')
   if(o.id===4||o.id===7)return panelScreens(o.id)
   let msg=o.id===-1?rest()||'午觉睡醒了。':useDecor(o.id)
   hint.textContent=msg
@@ -172,14 +182,14 @@ function openFlat(message='',mode='walk',item=null){
   if(!annex&&!edit&&!placed(1)&&distance(point,{x:36,y:96})<12){
    target={id:-4,x:36,y:110,w:56,h:24};route=roomPath(objects,hero,target);hint.textContent='去摸摸橘子';return
   }
-  const o=objects.slice().sort((a,b)=>b.y-a.y).find(o=>Math.abs(o.x-point.x)<=o.w/2+3&&point.y<=o.y+o.h/2+3&&point.y>=o.y-o.h/2-(o.id===7?43:[-2,4,6].includes(o.id)?34:24))
+  const o=objects.slice().sort((a,b)=>b.y-a.y).find(o=>Math.abs(o.x-point.x)<=o.w/2+3&&point.y<=o.y+o.h/2+3&&point.y>=o.y-o.h/2-(o.id===7?43:[tradingComputer,4,6].includes(o.id)?34:24))
   if(edit){
    if(o?.id>=0)return editDecor(o.id)
-   hint.textContent='床、看盘桌和出入口是固定的。点下方物品开始布置。';return
+   hint.textContent='床和出入口是固定的。点下方物品开始布置。';return
   }
   target=o;active=null
   route=roomPath(objects,hero,o||point)
-  hint.textContent=o?.id===-2?'去看盘 · '+stocks[s.stock].name:o?o.label:idle
+  hint.textContent=o?.id===tradingComputer?'打开电脑 · '+stocks[s.stock].name:o?o.label:idle
  }
  c.focus({preventScroll:true})
  stageLoop(c,(p,t,dt)=>{
@@ -203,9 +213,9 @@ function openFlat(message='',mode='walk',item=null){
     else hint.textContent='这条路被挡住了。可以先挪一下家具。'
    }
    near=objects.filter(o=>roomGap(hero,o)<17).sort((a,b)=>roomGap(hero,a)-roomGap(hero,b))[0]
-   if(!target&&!active&&(near?.id===-2||hint.dataset.quote)){
+   if(!target&&!active&&(near?.id===tradingComputer||hint.dataset.quote)){
     const q=quote()
-    if(near?.id===-2){
+    if(near?.id===tradingComputer){
      hint.dataset.quote='on'
      const info=stocks[s.stock].name+'　'+(q.price?fmt(q.price)+'　'+signed(q.change)+'%':'暂无报价')+'　·　'+phase()
      if(hint.textContent!==info)hint.textContent=info
@@ -260,6 +270,7 @@ function monitorQuotes(count){
  return cards
 }
 function deskSample(id){
+ if(id===tradingComputer)return {single:deskFeed()}
  return [4,7].includes(id)?{multi:deskFeed(id===4?2:6)}:undefined
 }
 function decorShop(){

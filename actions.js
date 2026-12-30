@@ -59,11 +59,21 @@ function actions(act){
   return
  }
  switch(a){
+  case 'nightReply':meetNightNeighbor(v,true);break
+  case 'night':nightOrder(v,Number(u));break
+  case 'pc':computerView(v);break
+  case 'deskTrade':dismiss();marketUI.tab='stock';openExchange();break
   case 'dockOpen':toggleMonitor();break
   case 'stream':toggleStream();break
   case 'closings':closingBook();break
   case 'hideSlip':hideClosing();break
   case 'street':travel(true);break
+  case 'terminal':
+   if(outdoors()&&hasTradingPhone()&&!atHallDoor()){openPocket();break}
+   marketUI.tab='stock'
+   if(!atHallDoor()&&!s.atHall&&!placed(tradingComputer))locate('hall')
+   else openExchange()
+   break
   case 'inside':travel(false);break
   case 'guide':guide();break
   case 'pocket':openPocket();break
@@ -79,7 +89,7 @@ function actions(act){
   case 'interact':if(nearest)visit(nearest.id);break
   case 'visit':visit(v);break
   case 'story':story(v);break
-  case 'tipstock':marketUI.tab='stock';s.stock=local().hint.id;travel(false);break
+  case 'tipstock':actions('select:'+local().hint.id);break
   case 'meal':{
    const key=id?'croaker':'onion',err=packMeal(key,streetPrices().meals[id])
    if(err)return toast(err)
@@ -146,10 +156,8 @@ function actions(act){
   case 'stocks':stockTab=0;stockList();break
   case 'tab':stockTab=id;stockList();break
   case 'select':
-   marketUI.tab='stock';s.stock=id
-   if(outdoors())travel(false)
-   else{if(modal.open)dismiss();render()}
-   document.querySelector('.exchange').scrollIntoView({block:'nearest'})
+   if(outdoors()&&hasTradingPhone()&&!atHallDoor())pickQuote(id)
+   else{marketUI.tab='stock';s.stock=id;openExchange()}
    break
   case 'expand':large(s.stock);break
   case 'index':large(id||0);break

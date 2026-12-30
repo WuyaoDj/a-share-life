@@ -135,7 +135,7 @@ function bindMap(c,zone,choose,v=null){
   for(const b of list.querySelectorAll('[data-point]'))b.classList.toggle('traced',b.dataset.point===active)
   const open=zoneOpen(zone),goal=here(active)
   info.textContent=!open?(zone===1?'需小电驴或汽车':'需购买汽车'):
-   hover?hover.name+(hover.role?' · '+itinerary(hover).task:''):
+   hover?hover.name+(hover.host?' · '+here(hover.host).name:hover.role?' · '+itinerary(hover).task:''):
    goal?.zone===zone?(v?'目的地 · ':'任务 · ')+goal.name:v?'点选地标即可导航':'点击地标或街坊寻路'
  }
  function focus(o){hover=o;emphasize()}
@@ -152,10 +152,10 @@ function bindMap(c,zone,choose,v=null){
   const point=o=>{
    const rival=o.id==='wang',at=v&&near&&o===d.places[v.at]
    const image=o.role?'<canvas width="30" height="30" aria-hidden="true"></canvas>':icon(o.icon)
-   return `<button data-point="${o.id}" class="destination${rival?' rival':''}" ${open?'':'disabled'}>${image}<span>${rival?'老王·擂台':o.name}</span>${v?'<small>'+(at?'已停靠':'›')+'</small>':''}</button>`
+   return `<button data-point="${o.id}" class="destination${rival?' rival':''}" ${open?'':'disabled'}>${image}<span>${rival?'老王·擂台':o.name}${!v&&o.host?'<small>'+here(o.host).name+'</small>':''}</span>${v?'<small>'+(at?'已停靠':'›')+'</small>':''}</button>`
   }
   const group=(label,items)=>`<section><h3>${label}</h3><div>${items.map(point).join('')}</div></section>`
-  list.innerHTML=group(v?'选择目的地':'街区地标',v?d.places:walkDoors(d))+(v?'':group('街坊',d.people))+
+  list.innerHTML=group(v?'选择目的地':'街区地标',v?d.places:walkDoors(d))+(v||!d.people.length?'':group('街坊',d.people))+
    (open?'':btn('estateTab:car',icon('sedan')+'去车行','primary'))
   for(const b of list.querySelectorAll('[data-point]')){
    const o=here(b.dataset.point),canvas=b.querySelector('canvas')

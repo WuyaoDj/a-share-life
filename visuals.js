@@ -30,7 +30,7 @@ function skyline(){
 skyline()
 window.addEventListener('resize',skyline)
 function animate(t){
- if(outdoors()){
+ if(outdoors()||!$('flatPreview').hidden){
   if(!reduce.matches)requestAnimationFrame(animate)
   return
  }

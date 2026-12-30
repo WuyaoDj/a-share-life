@@ -1,6 +1,17 @@
 'use strict'
 // One 43-pixel figure for every adult. Clothes, hair and accessories carry identity.
 const streetLooks={
+ qinshu:[6,13,['#f0fffc','#89d9ce','#306980','#fff5d4','#354568'],['#2d2342','#584056','#a86b71']],
+ luyao:[1,12,['#b3a4ff','#704baf','#3c306c','#40fff6','#212947'],['#201c43','#514177','#9e85d7']],
+ fangyuan:[5,12,['#dcf7cd','#4e937c','#225051','#ffb870','#353446'],['#1c192e','#353450','#656580']],
+ atan:[7,13,['#ff8d55','#b53732','#712436','#ffe49e','#38354a'],['#211826','#4f2e2c','#8a5154']],
+ bailu:[6,13,['#f8d6f3','#a16fbe','#5c3768','#fbce6a','#452f58'],['#241930','#4b2c4c','#9e5c73']],
+ suwan:  [6,13,['#e1fff0','#75cfc0','#25757e','#ffcd78','#e2f6ee'],['#211836','#39304c','#6e6083']],
+ yening: [5,14,['#fff6d8','#eadcd0','#ad8099','#693d8a','#373052'],['#221934','#412e52','#9d7598']],
+ liman:  [6,13,['#ff7384','#c82f52','#761c48','#ffe4a1','#51223f'],['#421932','#852940','#e36857']],
+ shenzhi:[6,13,['#f7fffe','#bce7ff','#579ace','#fff6cc','#efb998'],['#45283a','#744534','#bc7752']],
+ tangyan:[1,13,['#887396','#37334b','#1a1832','#ff773b','#312f4a'],['#6d2530','#ce4b32','#ffac59']],
+ mengqiu:[7,12,['#ffdb79','#cf8746','#864544','#fff3bb','#354367'],['#38253b','#623347','#a86157']],
  //                     coat  eyes      cloth highlights, base, shade, trim, pants       hair shadow, body, glint
  uncle:   [7,14,['#e18e58','#954435','#632635','#f6ae4a','#34314e'],['#83707b','#e1c4ab','#fff1cf']],
  k:       [4,13,['#d69beb','#813d9a','#452d6a','#f4b957','#402d53'],['#38213f','#643767','#b15c83']],
@@ -27,17 +38,141 @@ const pedestrianStyles=[
  {coat:4,cap:8,eyes:13,locks:streetLooks.wang[3]},
  {coat:7,cap:8,eyes:13,locks:streetLooks.mom[3],role:'braid'}
 ]
+// Clothing and hair use the same head and hip anchors as the walking figure.
+function nightLook(p,look,t,side,back,walk){
+ const [b,edge]=brushes(p),[dark,hair,shine]=look.locks,[hi,base,lo,trim]=look.fabric
+ const gold='#ffd57c',ivory='#fff4d8',ink='#1b1832',skin='#ffca9c'
+ const swing=walk?Math.round(Math.sin(t*.016)*2):0
+ const x=side?3:0
+ function flower(u,v,c){
+  b(u-2,v-1,5,3,c);b(u-1,v-2,3,5,c);b(u,v,1,1,gold)
+ }
+ function skirt(start,end,radius){
+  for(let v=start;v<=end;v++){
+   const w=Math.round(5+(radius-5)*(v-start)/(end-start))-(side?1:0)
+   b(-w-1,v,w*2+2,1,ink);b(-w,v,w*2,1,v===end?trim:base)
+   if(v!==end){b(-w,v,2,1,lo);b(w-2,v,1,1,hi)}
+  }
+ }
+ function locks(length){
+  if(back){b(-7,-33,14,length,hair);b(-6,-34+length,12,2,dark)}
+  for(const u of side?[-10]:[-10,7]){
+   edge(u,-34,4,length,dark);b(u+1,-34,2,length-2,hair);b(u+1,-32,1,4,shine)
+  }
+ }
+ switch(look.role){
+  case 'suwan':{
+   skirt(-16,-5,9)
+   for(let i=-1;i<=1;i++)b(i*4,-14,1,8,hi)
+   if(!back)for(let j=0;j<6;j++){
+    b(x-5+j,-23+j,3,1,ivory)
+    if(!side)b(3-j,-23+j,2,1,'#468e9b')
+   }
+   b(-6,-17,12,2,'#df7777');b(x-1,-17,3,2,gold)
+   for(const u of side?[-9]:[-11,6]){
+    edge(u,-19,6,11,hi);b(u+1,-11,4,2,base)
+   }
+   locks(15)
+   const u=side?-6:0
+   edge(u-5,-46,10,6,dark);b(u-3,-45,6,3,hair);b(u-2,-45,4,1,shine)
+   b(u-6,-41,15,1,gold);flower(u+6,-39,'#fe8a97')
+   b(u+8,-38,1,6,gold);b(u+8,-32,2,2,ivory)
+   break
+  }
+  case 'yening':
+   locks(10)
+   b(-8,-39,15,3,hair);b(-7,-38,6,1,shine)
+   for(let j=0;j<5;j++)b(-4-j,-37+j,6,1,hair)
+   if(!back){
+    b(x-2,-22,4,7,ink);b(x-1,-21,2,2,trim)
+    b(-6,-15,12,1,trim);b(x,-15,2,1,gold)
+    b(side?-5:-9,-26,2,3,gold)
+   }
+   edge(-12,-14,7,6,trim);b(-11,-15,5,1,gold);b(-9,-12,2,1,gold)
+   break
+  case 'liman':
+   skirt(-16,-7,7)
+   if(!back){
+    for(const u of side?[-4]:[-8,5]){
+     b(u,-22,3,4,skin);b(u,-18,3,1,gold)
+    }
+   }
+   if(!back){
+    b(x-4,-22,side?6:9,2,skin);b(x-2,-20,4,1,skin)
+    b(x-3,-21,6,1,gold);b(x,-20,1,2,ivory)
+    b(x-4,-18,8,1,hi);b(x-4,-17,8,1,base)
+    b(side?6:-1,-25,3,1,'#c5274a')
+    for(let j=0;j<5;j++)b(x+2-Math.floor(j/2),-13+j,1+j,1,lo)
+   }
+   locks(14)
+   for(let j=0;j<4;j++){
+    const u=-11+j%2
+    b(u,-35+4*j,4,4,hair);b(u,-35+4*j,2,2,shine)
+   }
+   for(let j=0;j<5;j++)b(1+j,-38+j,4,1,hair)
+   b(0,-38,5,1,shine);b(-8,-27,1,4,gold);b(-9,-23,3,2,ivory)
+   if(!back){
+    b(8,-18,2,7,ink);edge(6,-21,5,5,'#bed5ed');b(7,-20,2,1,ivory)
+    b(8,-14,2,2,skin)
+   }
+   break
+  case 'shenzhi':
+   skirt(-16,-8,8)
+   for(let j=-6;j<=6;j+=3)b(j,-12,1,4,ivory)
+   b(-6,-16,12,2,hi)
+   if(!back){
+    for(const u of [-4,1])b(x+u,-22,3,3,ivory)
+    b(x-2,-20,4,2,'#5499bf');b(x,-20,1,2,gold)
+   }
+   locks(9)
+   for(const u of side?[-10]:[-10,7]){
+    for(let j=0;j<5;j++)edge(u+j%2,-28+j*2,4,4,hair)
+    b(u,-18,5,2,base);b(u+1,-16,2,2,dark)
+   }
+   flower(side?-6:7,-35,ivory)
+   if(!back){
+    b(-9,-16,2,6,'#498666');flower(-10,-17,'#fca5ae');flower(-7,-16,ivory)
+   }
+   break
+  case 'tangyan':{
+   const u=-12+swing
+   edge(u,-39,6,12,hair);b(u+1,-38,2,7,shine);b(u-1,-30,4,5,dark)
+   b(-10,-39,3,4,trim);b(u,-32,2,4,hair);b(u-1,-26,2,1,shine)
+   edge(-8,-40,16,5,ink)
+   for(const v of [-6,1]){b(v,-39,5,3,'#438ca3');b(v,-39,3,1,'#c6fff9')}
+   b(-6,-15,12,2,trim);b(-1,-15,3,2,ivory);b(0,-15,1,1,ink)
+   if(!back){
+    b(x-2,-22,4,7,ink);b(x-1,-19,2,3,trim)
+    for(let j=0;j<4;j++)b(x-4+j,-22+j,2,2,hi)
+    b(-10,-19,4,2,trim)
+   }
+   break
+  }
+  case 'mengqiu':
+   locks(11)
+   edge(-11,-41,19,6,'#ad463d');edge(-8,-43,14,4,'#cd5b42')
+   b(-7,-42,10,3,'#d96c47');b(-6,-42,5,1,'#ffab74');b(-3,-44,2,2,ink)
+   b(-8,-37,15,2,'#843438');b(-6,-23,12,2,'#387f7b')
+   if(!back){
+    b(-5,-21,3,7,'#5fb299')
+    edge(x-3,-18,9,8,'#f7dbab');b(x-2,-17,1,6,'#b47455')
+    b(x,-16,4,1,'#63414a');b(x,-14,3,1,'#b47455')
+   }
+   break
+ }
+}
 function citizenDetails(p,look,t,side,back,walk,bob){
  const [b,edge]=brushes(p),id=look.role
  const ink='#19162c',gold='#ffcb61',white='#fff4d5',x=side?3:0
- if(['k','rain','lan','landlord','analyst','mom','braid'].includes(id)){
+ if(['suwan','yening','liman','shenzhi','tangyan','mengqiu'].includes(id))return nightLook(p,look,t,side,back,walk)
+ if(['k','rain','lan','landlord','analyst','mom','braid','qinshu','bailu','fangyuan'].includes(id)){
   const [shadow,hair,light]=look.locks
   if(!side&&!back){
    b(-9,-34,2,12,ink);b(-8,-34,2,11,hair);b(-7,-25,1,4,shadow)
    b(8,-34,2,12,ink);b(8,-33,1,10,hair)
    b(-6,-36,3,3,hair);b(-5,-34,1,2,shadow)
   }
-  if(id==='landlord'||id==='mom'){
+  if(id==='landlord'||id==='mom'||id==='bailu'||id==='qinshu'){
    edge(side?-10:-4,-45,9,6,hair);b(side?-8:-3,-44,5,1,light);b(side?-9:-4,-41,7,1,gold)
   }else if(id!=='lan'){
    const dx=side?-11:-9,dy=walk?Math.round(Math.sin(t*.016)):0
@@ -48,7 +183,21 @@ function citizenDetails(p,look,t,side,back,walk,bob){
    }
   }
  }
- if(id==='uncle'||id==='wang'||id==='captain'){
+ if(id==='bailu'){
+  b(-9,-40,16,1,gold);edge(-10,-42,5,5,'#eb86b4');b(-9,-38,1,6,gold)
+ }else if(id==='qinshu'){
+  edge(-10,-38,20,4,white);b(-8,-37,16,1,'#6fd3ca')
+ }else if(id==='luyao'){
+  edge(-9,-42,18,4,'#302553')
+  for(const u of side?[-6]:[-11,7]){edge(u,-33,5,8,'#523476');b(u+1,-31,3,3,'#56f4d8')}
+ }else if(id==='atan'){
+  edge(-10,-40,20,5,'#dd5542');b(-8,-39,15,1,gold)
+  if(!back){edge(x-5,-21,10,11,'#352a3b');b(x-3,-16,6,1,'#ffad57');b(x-3,-26,7,1,'#59283a')}
+ }else if(id==='fangyuan'&&!back){
+  edge(x-4,-19,9,8,'#f6bf71')
+  for(const u of [0,1,2]){b(x-2+u*2,-18,1,6,'#ae6840');b(x-3,-18+u*2,7,1,'#ae6840')}
+  b(x,-16,2,2,ink);b(x-2,-18,2,2,white)
+ }else if(id==='uncle'||id==='wang'||id==='captain'){
   if(!back){
    const beard=id==='wang'?'#492839':white
    b(x-3,-26,7,1,beard);b(x-4,-25,3,1,beard);b(x+2,-25,2,1,beard)
@@ -98,7 +247,7 @@ function citizenDetails(p,look,t,side,back,walk,bob){
 let streetTraffic=null
 function passers(t,dt){
  const zone=zoneId(),d=district(),hour=minuteOfDay()/60,year=Math.max(0,eraId(date()))
- const wet=cityWeather()==='雨',count=hour<6||hour>=22?2:hour<9||hour>=17&&hour<20?6:4
+ const wet=cityWeather()==='雨',count=zone===3?Number(hour>=18||hour<2):hour<6||hour>=22?2:hour<9||hour>=17&&hour<20?6:4
  const out=[],actors=[local(),...d.people],bayBox=vehicleBounds(vehicleStop)
  function room(x,y,half){
   let a=1
@@ -113,7 +262,7 @@ function passers(t,dt){
  for(let i=0;i<count;i++){
   const dir=i%2?1:-1,speed=42+(i*17)%24
   const progress=(i*293+t*speed/1000)%1756
-  const x=dir===1?progress-110:1646-progress,y=[402,464,476][zone]+(i%3)*9
+  const x=dir===1?progress-110:1646-progress,y=[402,464,476,477][zone]+(i%3)*9
   if(x<view.x-65||x>view.x+view.w+65||y<view.y||y>view.y+view.h+130)continue
   const fade=room(x,y,wet?42:22)
   out.push({x,y,dir,walk:true,fade,look:pedestrianStyles[(i+year*2)%pedestrianStyles.length],
@@ -154,6 +303,13 @@ function streetLine(o){
  if(o.id==='k'&&a.stage===4)return '又是爷叔说的？'
  const red=quote(0).change>0
  const lines={
+  qinshu:'进来歇歇脚吧。',luyao:'今天冲个新纪录？',fangyuan:'看看这步棋。',atan:'刚烤好，趁热吃！',bailu:'来杯新茶？',
+  suwan:weather==='雨'?'别让水袖沾了雨。':'听得见我的笛声吗？',
+  yening:m>=1080?'今晚有场小秀。':'你喜欢哪块布？',
+  liman:m>=1080?'给你留了首慢歌。':'我在找一段旋律。',
+  shenzhi:weather==='雨'?'花也在喝水呢。':'闻闻，今天的栀子。',
+  tangyan:s.car?'让我听听车声。':'骑车去吹吹风？',
+  mengqiu:m>=1080?'霓虹倒影真好看。':'先别动，借我画两笔。',
   uncle:marketClosed()?'休市，陪我下盘棋？':a.stage===0?'小伙子，听个消息？':m<570?'茶泡好了，等开盘。':red?'指数红了，茶都甜了。':'慢慢来，茶别凉了。',
   k:m>=900?'我正写复盘呢。':'消息有出处吗？',
   wang:journey().duel&&!journey().duel.done?'上盘还没分胜负！':'来，五根 K 线定输赢！',

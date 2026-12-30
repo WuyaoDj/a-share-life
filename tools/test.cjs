@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const code=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','backpack.js'].map(file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8')).join('\n')
 Function('assert',code+'\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
+ const brokerageLife=(...args)=>({...newLife(...args),atHall:true})
  assert.equal(stocks.length,STOCK_CATALOG.length+1)
  assert.equal(industries.length,12)
  assert.deepEqual(HISTORY.slice(1).map(x=>x[0]),STOCK_CATALOG.map(x=>x[0]))
@@ -11,17 +12,17 @@ function regression(assert){
  assert.ok(industries.every(([,ids])=>ids.length>10))
  assert.ok(stocks.slice(1).every(x=>!x.simulated&&x.rows.length>0))
  for(const d of [20140603,20150612,20180102,20200102,20240102]){
-  s=newLife(d)
+  s=brokerageLife(d)
   const groups=marketSnapshot(1,true).sectors
   assert.equal(groups.length,12)
   assert.ok(groups.every(g=>g.members.length>=10))
  }
- s=newLife()
+ s=brokerageLife()
  delete s.historicalQuotes
  assert.equal(stocks.filter(item=>item.simulated).length,30)
  assert.deepEqual(stocks[21].rows,simulatedRows('sz300308',20120410))
  assert.ok(!marketSnapshot(1,true).listed.some(x=>x.simulated))
- s=newLife()
+ s=brokerageLife()
  assert.equal(stocks[21].rows,historyByCode.get('sz300308'))
  assert.deepEqual(industries.flatMap(([,ids])=>ids).sort((a,b)=>a-b),stocks.slice(1).map((_,i)=>i+1))
  assert.equal(quoteRows(chartItem(-1).rows,date()).price,18098.27)
@@ -34,7 +35,7 @@ function regression(assert){
   assert.equal(held.value,marketValue())
   assert.equal(held.profit,round2(held.value-s.book[1].cost-s.book[2].cost))
   assert.equal(held.rows[1].rate,(quote(2).price*100-position(2).cost)*100/position(2).cost)
-  s=newLife()
+  s=brokerageLife()
  }
  const snapshot=marketSnapshot()
  assert.equal(snapshot.ranked.length,snapshot.up+snapshot.down+snapshot.flat)
@@ -45,16 +46,16 @@ function regression(assert){
  assert.equal(banks.move,banks.members.reduce((sum,x)=>sum+quote(x.id).change,0)/banks.members.length)
  s.civilDate=20150614
  assert.deepEqual(marketSnapshot().ranked.map(x=>x.move),snapshot.ranked.map(x=>x.move))
- s=newLife(20040102)
+ s=brokerageLife(20040102)
  assert.equal(marketSnapshot(5).ranked.length,0)
  assert.equal(marketSnapshot().ranked.length,0)
- s=newLife(20150720)
+ s=brokerageLife(20150720)
  for(const n of [5,20]){
   let factor=1
   for(let i=s.day-n+1;i<=s.day;i++)factor*=1+quote(1,calendar[i]).change/100
   assert.ok(Math.abs(marketSnapshot(n).ranked.find(x=>x.id===1).move-(factor-1)*100)<1e-8)
  }
- s=newLife()
+ s=brokerageLife()
  console.log('Historical indices, sector weights, periods, holiday and first session checks passed.')
  assert.equal(stocks[1].name,'桂州猫台')
  assert.equal(new Set(stocks.slice(1).map(item=>item.code)).size,STOCK_CATALOG.length)
@@ -86,10 +87,10 @@ function regression(assert){
  s.event=0
  tickClock(1800000)
  assert.equal(date(),20150615)
- s=newLife(20251231)
+ s=brokerageLife(20251231)
  tickClock(1800000)
  assert.ok(s.ended)
- s=newLife()
+ s=brokerageLife()
  // Sleeping skips exactly one calendar night, using the same accounting as midnight.
  trade(100,false)
  s.energy=21;s.shift=2;s.rest=true;s.clockMs=dayMs-1
@@ -119,12 +120,12 @@ function regression(assert){
  s.event=0
  assert.equal(sleepUntilMorning(),false)
  assert.equal(date(),20150615)
- s=newLife(20251231)
+ s=brokerageLife(20251231)
  sleepUntilMorning()
  assert.ok(s.ended)
  assert.equal(sleepUntilMorning(),false)
  console.log('Early sleep, weekend, clock resume, daily reset, pending event and retirement checks passed.')
- s=newLife()
+ s=brokerageLife()
  const ledger=()=>assert.equal(worth(),round2(s.fund+s.income-s.expenses+s.profit))
  // Minute paths reproduce all listed equities and indices, including after cache eviction.
  for(const {rows} of [...stocks,...otherIndices]){
@@ -141,7 +142,7 @@ function regression(assert){
   assert.deepEqual(minuteTape(rows,raw),t)
  }
  const toMinute=m=>elapseGame(m*minuteMs-s.clockMs)
- s=newLife()
+ s=brokerageLife()
  const raw=quote().r,rows=stocks[1].rows
  beginSession(true)
  assert.equal(clockLabel(),'09:30')
@@ -228,7 +229,7 @@ function regression(assert){
  s.stock=16
  assert.ok(!quote().open)
  assert.ok(trade(100,false))
- s=newLife(20150716);beginSession(true)
+ s=brokerageLife(20150716);beginSession(true)
  trade(100,false)
  streaming=true
  sleepUntilMorning()
@@ -241,12 +242,12 @@ function regression(assert){
  assert.equal(trade(110,true),undefined)
  ledger()
  // An alert at an intraday extreme must fire once, even if the close misses it.
- s=newLife();beginSession(true)
+ s=brokerageLife();beginSession(true)
  s.priceAlerts=[{id:1,up:true,target:raw[3]/100},{id:1,up:false,target:raw[4]/100}]
  toMinute(closeAt);toMinute(920)
  assert.ok(s.priceAlerts.every(a=>a.hit===date()))
  assert.equal(s.log.filter(l=>l[2].includes('价格提醒')).length,2)
- s=newLife()
+ s=brokerageLife()
  trade(100,false)
  const balance=worth()
  beginSession()
@@ -259,13 +260,13 @@ function regression(assert){
  assert.equal(phase(),'早盘')
  assert.equal(available(),100)
  ledger()
- s=newLife(20150626);beginSession(true)
+ s=brokerageLife(20150626);beginSession(true)
  elapseGame(dayMs*2)
  assert.equal(date(),20150626)
  assert.equal(clockLabel(),'15:00')
  assert.notEqual(s.event,null)
  assert.equal(sleepUntilMorning(),false)
- s=newLife(20251231);beginSession(true)
+ s=brokerageLife(20251231);beginSession(true)
  trade(100,false)
  toMinute(closeAt)
  const finalWorth=worth()
@@ -274,7 +275,7 @@ function regression(assert){
  assert.equal(worth(),finalWorth)
  ledger()
  console.log('Intraday paths, ledger, sessions, alerts, legacy migration and reloading passed.')
- s=newLife()
+ s=brokerageLife()
  assert.equal(quote(0).price,5166.35)
  assert.equal(quote(1).price,266)
  assert.equal(maxBuy(),300)
@@ -294,29 +295,29 @@ function regression(assert){
  changeAsset('car',1);assert.ok(work(1)>0)
  shop(2);assert.equal(s.food,7);ledger()
  changeAsset('car',0);ledger()
- s=newLife(20150716)
+ s=brokerageLife(20150716)
  trade(100,false);advance()
  assert.equal(position().qty,110);ledger()
  assert.ok(!trade(110,true));ledger()
- s=newLife()
+ s=brokerageLife()
  assert.ok(advance(60)<60);assert.notEqual(s.event,null)
  resolveEvent(1);assert.equal(s.event,null);ledger()
- s=newLife(20070101,500000,45)
+ s=brokerageLife(20070101,500000,45)
  changeAsset('house',1);changeAsset('car',1);trade(200,false)
  const count=advance(6000,true)
  assert.equal(date(),20251231)
  assert.ok(s.ended);assert.ok(count>4500);assert.equal(age(),63);ledger()
  console.log('full life',count,'sessions,',s.health,'health, net worth',worth())
  for(let i=1;i<stocks.length;i++){
-  s=newLife(20150612,500000);s.stock=i
+  s=brokerageLife(20150612,500000);s.stock=i
   if(!quote().open)continue
   trade(100,false);advance(2600,true);ledger()
   assert.equal(date(),20251231)
  }
- s=newLife(20150612,5000)
+ s=brokerageLife(20150612,5000)
  for(let i=0;i<15&&!s.ended;i++){advance(240);if(s.event!==null)resolveEvent(1)}
  assert.ok(s.ended)
- s=newLife(20070101)
+ s=brokerageLife(20070101)
  deliverLetters()
  assert.equal(reply('mom',1),true);ledger()
  assert.equal(reply('mom',1),false)
@@ -334,12 +335,12 @@ function regression(assert){
   assert.equal(journey().duels,i+1);ledger()
  }
  // Legacy homes keep their cost basis. Moving and selling do not create money.
- s=newLife(20150612,10000000);delete s.basis
+ s=brokerageLife(20150612,10000000);delete s.basis
  s.house=2;s.car=3;s.cash-=560000+420000
  migrateHome();assert.equal(property(),980000);ledger()
  assert.ok(!changeAsset('house',0));assert.equal(s.cash,s.fund-420000-84000);ledger()
  assert.ok(!changeAsset('car',0));ledger()
- s=newLife(20150612,30000000)
+ s=brokerageLife(20150612,30000000)
  check()
  for(const type of ['house','car']){
   const catalog=type==='house'?homes:cars
@@ -377,7 +378,7 @@ function regression(assert){
  s.energy=0;useDecor(3);assert.equal(s.energy,60)
  useDecor(3);assert.equal(s.energy,60)
  s.mood=10;useDecor(0);useDecor(0);assert.equal(s.mood,14)
- s=newLife(20150715,500000)
+ s=brokerageLife(20150715,500000)
  trade(100,false);advance();assert.equal(date(),20150716)
  const proceeds=orderCost(100,true)[0]
  assert.equal(trade(100,true),undefined)
@@ -403,7 +404,7 @@ function regression(assert){
  advance(10,true);assert.equal(slip.value,frozen);ledger()
  assert.ok(s.photos.some(f=>f.tag==='firsthouse'))
  assert.ok(s.photos.some(f=>f.tag==='firstcar'))
- s=newLife(20150612,1)
+ s=brokerageLife(20150612,1)
  assert.ok(changeAsset('house',1));assert.ok(furnish(1));assert.equal(s.cash,1)
  console.log('House, car, furniture, legacy basis, 90-day sale comparisons and photo checks passed.')
  console.log('Letters, bonuses, cat and 100 blind duels passed.')
