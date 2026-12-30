@@ -2489,11 +2489,11 @@ function positions(){
  show('我的持仓',btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
 }
 function positionBody(){
- let list=Object.keys(s.book).map(id=>{
-  const p=s.book[id],change=round2(quote(id).price*p.qty-p.cost)
-  return row('select:'+id,stocks[id].name+(stocks[id].simulated?' · 模拟':'')+'　'+p.qty+' 股','成本 '+fmt(p.cost/p.qty)+' · 可卖 '+(p.qty-p.locked)+' 股',colorNum(change))
- }).join('')
- return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
+ const {rows,value}=holdingsSnapshot()
+ const list=rows.map(({id,qty,average,sellable,profit})=>
+  row('select:'+id,stocks[id].name+(stocks[id].simulated?' · 模拟':'')+'　'+qty+' 股','成本 '+fmt(average)+' · 可卖 '+sellable+' 股',colorNum(profit))
+ ).join('')
+ return line('持仓市值',fmt(value)+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
  show(icon('face')+'阿强 · '+age()+' 岁',btn('bag',icon('satchel')+'背包 · 饱腹 '+s.satiety+'　心情 '+s.mood)+lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))
@@ -3849,6 +3849,52 @@ function watchRows(){
  (sorted.length?stockRows(sorted):term?'<div class="marketEmpty">没有匹配的已上市股票</div>':
  '<div class="marketEmpty">点 ☆ 添加自选，随本局进度保存</div><div class="boardLine">可选股票</div>'+stockRows(listed))
 }
+// Use the live book, including suspended shares and lots locked by T+1.
+// Floating P/L uses the remaining purchase cost, including buy fees.
+function holdingsSnapshot(){
+ let value=0,cost=0
+ const rows=Object.entries(s.book).map(([key,p])=>{
+  const id=Number(key),q=quote(id),amount=q.price*p.qty
+  value+=amount;cost+=p.cost
+  return {id,qty:p.qty,sellable:p.qty-p.locked,price:q.price,average:p.cost/p.qty,
+   profit:round2(amount-p.cost),rate:p.cost?(amount-p.cost)*100/p.cost:null,
+   suspended:!q.open&&!marketClosed()}
+ })
+ return {rows,value:round2(value),profit:round2(value-cost)}
+}
+function holdingsBoard(board,keep){
+ const {rows,value,profit}=holdingsSnapshot()
+ const links=()=>`<div class="holdingLinks">${btn('tickets',icon('book')+'成交回单','link')}${btn('closings',icon('bell')+'收盘账单','link')}</div>`
+ if(!rows.length){
+  if(!keep||!$('noPositions'))board.innerHTML=`<div id="noPositions">${icon('case')}<b>还没有持仓</b>
+   <small>买入股票后，在这里跟踪持仓盈亏。</small>${btn('stocks','去选股','primary')}</div>`+links()
+  return
+ }
+ // Preserve row buttons across quote ticks so the keyboard focus and taps stay put.
+ if(!keep||!$('heldValue')){
+  board.innerHTML=`<div class="holdingTotals">
+   <span>持仓市值 · ${rows.length} 只<b id="heldValue"></b></span>
+   <span>浮动盈亏<b id="heldProfit"></b></span></div>
+   <div class="holdingLine holdingLabels"><span>股票</span><span>持有/可卖</span><span>现价/成本</span><span>盈亏/收益率</span></div>`+
+   rows.map(({id,qty,sellable,suspended})=>{
+    const item=stocks[id]
+    return `<button class="holdingLine heldStock" id="held-${id}" data-act="select:${id}">
+     <span>${item.name}<small>${item.code}${suspended?' 停牌':item.simulated?' 模拟':''}</small></span>
+     <span>${fmt(qty,0)}<small class="${qty>sellable?'gold':''}">${fmt(sellable,0)}</small></span>
+     <span></span><span></span></button>`
+   }).join('')+
+   '<div class="boardNote">点股票交易'+(rows.some(x=>x.qty>x.sellable)?' · 今日买入下个交易日可卖':'')+'</div>'+links()
+ }
+ $('heldValue').textContent='¥'+fmt(value)
+ $('heldProfit').textContent=signed(profit)
+ $('heldProfit').className=tone(profit)
+ for(const x of rows){
+  const cells=$('held-'+x.id).children
+  cells[2].innerHTML=fmt(x.price)+'<small>'+fmt(x.average)+'</small>'
+  cells[3].className=tone(x.profit)
+  cells[3].innerHTML=signed(x.profit)+'<small>'+rateText(x.rate)+'</small>'
+ }
+}
 function renderMarket(keep=false){
  drawSession()
  const {tab,span,historyOnly}=marketUI,board=$('boardView')
@@ -3857,7 +3903,9 @@ function renderMarket(keep=false){
  board.hidden=tab==='stock'
  if(tab==='stock'){ticker();chart();return}
  const scroll=keep?board.scrollTop:0
- if(tab==='watch'){
+ if(tab==='positions'){
+  holdingsBoard(board,keep)
+ }else if(tab==='watch'){
   if(keep&&$('watchRows'))return watchRows()
   board.innerHTML='<input type="search" id="watchSearch" aria-label="搜索添加自选股" placeholder="搜名称、原名或代码，点 ☆ 加自选"><div id="watchRows"></div>'
   $('watchSearch').value=marketUI.search
@@ -9576,7 +9624,12 @@ function actions(act){
   case 'confirm':submitOrder(!!id);break
   case 'stocks':stockTab=0;stockList();break
   case 'tab':stockTab=id;stockList();break
-  case 'select':marketUI.tab='stock';s.stock=id;travel(false);break
+  case 'select':
+   marketUI.tab='stock';s.stock=id
+   if(outdoors())travel(false)
+   else{if(modal.open)dismiss();render()}
+   document.querySelector('.exchange').scrollIntoView({block:'nearest'})
+   break
   case 'expand':large(s.stock);break
   case 'index':large(id||0);break
   case 'logs':show('人生日志',s.log.map(l=>entry(l)).join('')+'<small>保留最近 500 条记录</small>');break

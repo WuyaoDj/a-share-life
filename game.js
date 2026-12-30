@@ -168,11 +168,11 @@ function positions(){
  show('我的持仓',btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
 }
 function positionBody(){
- let list=Object.keys(s.book).map(id=>{
-  const p=s.book[id],change=round2(quote(id).price*p.qty-p.cost)
-  return row('select:'+id,stocks[id].name+(stocks[id].simulated?' · 模拟':'')+'　'+p.qty+' 股','成本 '+fmt(p.cost/p.qty)+' · 可卖 '+(p.qty-p.locked)+' 股',colorNum(change))
- }).join('')
- return line('持仓市值',fmt(marketValue())+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
+ const {rows,value}=holdingsSnapshot()
+ const list=rows.map(({id,qty,average,sellable,profit})=>
+  row('select:'+id,stocks[id].name+(stocks[id].simulated?' · 模拟':'')+'　'+qty+' 股','成本 '+fmt(average)+' · 可卖 '+sellable+' 股',colorNum(profit))
+ ).join('')
+ return line('持仓市值',fmt(value)+' 元')+line('累计交易盈亏（含分红）',colorNum(s.profit))+(list||'<p>还没有持仓。点击股票名称可以切换标的。</p>')+btn('stocks','查看股票市场','primary')+btn('profile','资产与人生档案')
 }
 function profile(){
  show(icon('face')+'阿强 · '+age()+' 岁',btn('bag',icon('satchel')+'背包 · 饱腹 '+s.satiety+'　心情 '+s.mood)+lifePair(btn('dressing',icon('shirt')+'我的衣柜'),btn('tailor',icon('cart')+'买衣服'))+btn('life',icon('book')+'沪上人生','primary')+btn('parallel','看看平行人生')+netGraph()+line('开局模式',s.mode==='adventure'?'股海冒险':'时光回溯')+line('入市日期',dateStr(calendar[s.start]))+line('初始本金',fmt(s.fund)+' 元')+line('净资产 / 历史最高',fmt(worth())+' / '+fmt(s.high))+line('交易 '+s.trades+' 次',colorNum(s.profit))+line('打工 '+s.worked+' 次 · 含其他收入',fmt(s.income)+' 元')+line('家庭存款 / 待还本金',priceTag(savings())+' / '+priceTag(owed('house')+owed('car')))+line('累计生活开销及折旧',fmt(s.expenses)+' 元')+line(homes[s.house][0]+' · '+cars[s.car][0],fmt(property())+' 元')+line('生活物资',s.food+' 天')+'<h3>成就 '+s.medals.length+' / 8</h3><p>'+(s.medals.join('　·　')||'人生才刚开始。')+'</p>'+btn('album','我的人生相册')+btn('estate','管理房车')+btn('positions','查看持仓'))

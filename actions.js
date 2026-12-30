@@ -145,7 +145,12 @@ function actions(act){
   case 'confirm':submitOrder(!!id);break
   case 'stocks':stockTab=0;stockList();break
   case 'tab':stockTab=id;stockList();break
-  case 'select':marketUI.tab='stock';s.stock=id;travel(false);break
+  case 'select':
+   marketUI.tab='stock';s.stock=id
+   if(outdoors())travel(false)
+   else{if(modal.open)dismiss();render()}
+   document.querySelector('.exchange').scrollIntoView({block:'nearest'})
+   break
   case 'expand':large(s.stock);break
   case 'index':large(id||0);break
   case 'logs':show('人生日志',s.log.map(l=>entry(l)).join('')+'<small>保留最近 500 条记录</small>');break

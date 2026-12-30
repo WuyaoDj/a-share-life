@@ -418,7 +418,8 @@ h1{font-size:27px;gap:4px;letter-spacing:1px}h1 i{width:30px;height:30px}
 .exchange>.heading{padding-bottom:0}
 .exchange h2{padding-bottom:10px}
 #marketTabs,.rangeTabs{display:flex;align-items:center}
-#marketTabs button{position:relative;color:var(--dim);font-size:18px;padding:0 10px 10px}
+#marketTabs button{position:relative;color:var(--dim);font-size:18px;padding:0 8px 10px}
+.exchange>.heading h2{white-space:nowrap}
 #marketTabs button[aria-pressed=true]{color:var(--gold)}
 #marketTabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:-2px;inset-inline:7px;background:var(--gold);height:4px;box-shadow:0 -3px #ffda6219}
 .marketBody,#stockView{display:flex;flex:1;flex-direction:column;min-width:0}
@@ -474,8 +475,35 @@ h1{font-size:27px;gap:4px;letter-spacing:1px}h1 i{width:30px;height:30px}
 .marketRow small{display:block;font-size:12px;color:var(--dim)}
 .marketRow .spark{width:100%;max-width:58px;display:block}
 #watchSearch{margin-top:12px;font-size:16px;padding:8px 10px}
+.holdingTotals{display:flex;justify-content:space-between;gap:6px;margin:12px 0 3px;padding:10px 12px;background:linear-gradient(115deg,#29404b,#172838);border:1px solid #aa946258;border-radius:4px;box-shadow:inset 3px 0 #dbb978;color:var(--dim);font-size:14px}
+.holdingTotals span:last-child{text-align:right}
+.holdingTotals b{display:block;margin-top:4px;font:600 clamp(15px,4.6cqi,21px)/1.25 var(--num);color:var(--white);overflow-wrap:anywhere}
+.holdingTotals span:first-child b{color:var(--gold)}
+.holdingLine{display:grid;width:100%;align-items:center;grid-template-columns:1.15fr 1fr 1fr 1.3fr;gap:4px;text-align:right;padding:8px 3px}
+.holdingLine span:first-child{text-align:left}
+.holdingLabels{position:sticky;top:0;background:var(--base);color:var(--dim);font-size:14px;z-index:1}
+.heldStock{border-block:1px solid var(--line);margin-bottom:-1px;min-height:64px;font-size:16px;white-space:normal;overflow-wrap:anywhere}
+.heldStock:hover,.heldStock:focus-visible{background:#97c9ed13}
+.heldStock span:not(:first-child){font:600 clamp(12px,3.8cqi,16px)/1.3 var(--num)}
+.heldStock small{display:block;font:400 clamp(12px,3.3cqi,14px)/1.3 var(--num);margin-top:3px}
+.heldStock span:last-child small{color:inherit}
+.holdingLinks{display:flex;justify-content:center;gap:7%;border-top:1px solid var(--line);padding:8px 0}
+.holdingLinks button{font-size:15px;min-height:36px;color:#ffe1a5}
+.holdingLinks i{width:18px;height:18px}
+#noPositions{display:grid;justify-items:center;gap:7px;padding:28px 0 24px}
+#noPositions i{width:54px;height:54px;filter:drop-shadow(0 4px #0b121c)}
+#noPositions b{font-size:19px}
+#noPositions small{color:var(--dim);text-align:center}
+#noPositions button{height:38px;padding-inline:29px;margin-top:9px;font-size:16px}
+@container (max-width:375px){
+ .holdingLabels{font-size:12px}
+ .holdingLine{padding-inline:0;gap:2px}
+ .holdingTotals{padding:9px 8px;font-size:13px}
+ .heldStock{font-size:14px}
+ .holdingLinks button,.boardNote{font-size:13px}
+}
 @container (max-width:410px){
- #marketTabs button{font-size:16px;padding-inline:7px}
+ #marketTabs button{font-size:16px;padding-inline:6px}
  .exchange h2{font-size:17px;gap:5px}
  .indexCard{padding:7px}
  .indexCard>b,.heat b{font-size:17px}
@@ -511,6 +539,12 @@ h1{font-size:27px;gap:4px;letter-spacing:1px}h1 i{width:30px;height:30px}
  #stock small{font-size:11px}
  #price b{font-size:17px}
  #ma{font-size:10px}
+}
+@container (max-width:300px){
+ #marketTabs button{font-size:14px;padding-inline:4px}
+ .exchange>.heading h2{font-size:15px;letter-spacing:0}
+ .holdingLabels{font-size:11px}
+ .holdingTotals b{font-size:14px}
 }
 
 .indexDetail{display:flex;align-items:center;gap:24px;background:#141d35;padding:12px;border-radius:4px}
