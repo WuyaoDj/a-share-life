@@ -1037,11 +1037,12 @@ for(const [ticker,realName,name,start] of STOCK_CATALOG){
 const homes=[['出租屋',0,0],['郊区一居室',180000,1],['市区两居室',580000,2],['黄浦江景房',1680000,4],['陆家嘴大平层',5800000,6],['独栋别墅',16880000,8]]
 const cars=[['共享单车',0,0],['二手桑塔纳',32000,90],['国产新能源',128000,180],['宝马五系',428000,250],['小电驴',2800,0],['保时捷 911',1580000,390],['劳斯莱斯',6600000,620]]
 const jobs=[
- ['送外卖',32,148,205,-2,'骑上小电驴，和倒计时赛跑。'],
- ['跑滴滴',36,240,320,-3,'穿过晚高峰，挣点油钱。'],
- ['便利店值班',22,90,130,1,'整理货架，顺便听听街坊的消息。'],
- ['工地搬砖',52,235,300,-6,'一块一块，把本金搬回来。'],
- ['接单写代码',42,310,460,-4,'修好了别人的程序，能修好账户吗？']
+ ['送外卖',32,148,205,-2,'认清门牌、绕开路障，把两份餐送对。'],
+ ['跑滴滴',36,240,320,-3,'变道接人，踩准刹车，平稳送到站。'],
+ ['便利店值班',22,90,130,1,'看小票，用零钱给两位顾客找零。'],
+ ['工地搬砖',52,235,300,-6,'看准吊钩，垒起一面整齐的砖墙。'],
+ ['接单写代码',42,310,460,-4,'读测试用例，修好三段出错的程序。'],
+ ['家教辅导',28,180,260,2,'看学生的草稿，讲思路、改错题、做练习。']
 ]
 const goods=[
  ['泡面加蛋',12,18,0,-2,0,'精力 +18，心情 -2'],
@@ -1171,7 +1172,7 @@ function work(id,quiet=false){
  const wage=Math.round(low+rnd()*(high-low))+wageExtra(id)
  adjust(-energyCost(id),id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
  if(s.life)creditWork(id,wage)
- if(!quiet){log('打工',(s.life?localJob(id):title)+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！'][id])}
+ if(!quiet){log('打工',(s.life?localJob(id):title)+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！','这道题他终于会举一反三了！'][id])}
  return wage
 }
 function shop(id){
@@ -1256,6 +1257,7 @@ function advance(count=1,auto=false,singleDay=false){
     if((s.energy<energyCost(id)||s.mood<45||s.health<65)&&!s.rest){s.rest=true;adjust(45,4,10)}
     gain+=work(id,true)
   }
+  if(s.life)startDayBook()
   const old=marketValue(),lastAge=age()
   if(s.intraday)s.clockMs=0
   const tomorrow=new Date(utcDate(date())+86400000)
@@ -1871,10 +1873,8 @@ function skyline(){
 }
 skyline()
 window.addEventListener('resize',skyline)
-let jobScene=null
 function animate(t){
  if(outdoors()){
-  if(jobScene&&$('job'))drawJob(t)
   if(!reduce.matches)requestAnimationFrame(animate)
   return
  }
@@ -1925,44 +1925,9 @@ function animate(t){
  p.fillStyle='#ffc96980';p.fillRect(476+Math.floor(t/130)%72,171,1,54)
  for(let i=0;i<7;i++){p.fillStyle=Math.floor(t/420+i*1.7)%3?'#ff686b':'#64efb4';p.fillRect(679,165+i*7,Math.floor(3+Math.sin(t/300+i)*2),1)}
  if(journey().hat)stamp(p,hats[journey().hat],106,251+Math.round(Math.sin(t/510)),2)
- if(jobScene&&$('job'))drawJob(t)
  if(!reduce.matches)requestAnimationFrame(animate)
 }
 reduce.addEventListener('change',()=>{if(!reduce.matches)requestAnimationFrame(animate)})
-function drawJob(t){
- const p=$('job').getContext('2d'),j=jobScene.id
- const box=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(Math.floor(x),Math.floor(y),w,h)}
- const ink='#161933',base='#354060',sun='#ffde76',teal='#48c8d3',coral='#ec6663'
- box(0,0,216,84,'#83bfea');box(0,30,216,28,'#ffbd96');box(166,10,14,14,sun)
- for(let n=0;n<2;n++)for(let k=0;k<13;k++){
-  const x=k*23-((j<2?t/(95-n*60):0)%276)-23,y=12+(k*13)%21+n*14
-  box(x,y,21,48,n?'#545382':'#9889af')
-  for(let u=0;u<4;u++)for(let v=0;v<5;v++)box(x+2+5*u,y+3+6*v,2,3,(v+k+u)%3?base:sun)
- }
- box(0,55,216,9,'#c8a59e');box(0,64,216,20,base)
- for(let k=0;k<8;k++)box(k*38-(t/14%38),74,20,2,'#ffe9ac')
- const sprite=(name,x,y,scale)=>sprites[name].trim().split('\n').forEach((row,i)=>[...row].forEach((q,k)=>{if(palette[q])box(x+k*scale,y+i*scale,scale,scale,palette[q])}))
- const bob=Math.floor(t/190)%2
- if(j===0){drawMotor(p,4,104,72,1,1,t,true,true);box(45,60,22,1,sun);box(62,65,13,1,sun)}
- if(j===1){
-  const car=canRide()?s.car:1
-  drawMotor(p,car,105,72,92/vehicleSizes[car][0],1,t,true,true)
- }
- if(j===2||j===4){
-  box(0,0,216,84,base);box(4,4,208,60,j===2?'#ffc595':'#675587')
-  for(let k=0;k<4;k++)for(let i=0;i<19;i++){box(8+i*11,12+13*k,8,10,[teal,base,sun,coral][(i+k)%4]);box(5,20+13*k,206,3,ink)}
-  drawFigure(p,93,88,1.6,wearing(),t,0,false,age()>=42)
-  box(0,61,216,23,ink);box(0,63,216,7,'#b57255')
-  box(107,39,48,24,base);box(110,42,42,18,ink)
-  for(let i=0;i<4;i++)box(113,45+i*4,Math.abs(Math.sin(i+t/600))*32+2,2,teal)
-  if(j===2)sprite('cart',32,40,1.5)
- }else if(j===3){
-  box(0,60,216,24,'#996955')
-  for(let k=0;k<4;k++)for(let i=0;i<4;i++)box(5+15*k,41+i*9,14,8,coral)
-  const x=66+Math.abs(120-t/19%240)
-  drawFigure(p,x+10,65,.9,{...wearing(),cap:8},t,1,true,age()>=42);box(x,28+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
- }
-}
 let period=-1
 const colorUp='#ff626f',colorDown='#41dbab'
 function barsFor(id,period){
@@ -1976,15 +1941,15 @@ function barsFor(id,period){
  }
  return items
 }
-function chart(id=s.stock,big=false){
- const root=$(big?'large':'graph')
+function chart(id=s.stock,big=false,dock=false){
+ const root=$(dock?'dockGraph':big?'large':'graph')
  if(!root)return
  const c=root.querySelector('canvas'),tip=root.querySelector('.tooltip'),p=c.getContext('2d')
  const w=root.clientWidth,h=root.clientHeight,scale=window.devicePixelRatio||1
  if(!w||!h)return
  c.width=w*scale;c.height=h*scale;p.scale(scale,scale);tip.hidden=true
  c.onpointermove=c.onpointerdown=c.onpointerleave=c.onpointercancel=null
- const legend=$(big?'bigMa':'ma')
+ const legend=$(dock?'dockMa':big?'bigMa':'ma')
  legend.textContent=''
  if(period===-1)return drawTape(id,c,p,tip,legend,w,h)
  delete c.dataset.hover
@@ -1997,7 +1962,7 @@ function chart(id=s.stock,big=false){
  const label=(v,x,y,col='#99a9cd')=>{p.fillStyle=col;p.fillText(v,x,y)}
  const ma=(n,k)=>k<n?null:all.slice(k-n,k).reduce((a,b)=>a+b[2],0)/n
  const showMA=k=>{
-  const el=$(big?'bigMa':'ma')
+  const el=legend
   if(el)el.innerHTML=[5,10].map(n=>'<span>MA'+n+' '+(k<n?'--':(ma(n,k)/100).toFixed(2))+'</span>').join('')
  }
  const draw=hover=>{
@@ -2237,6 +2202,7 @@ function render(){
   if(reduce.matches)animate(0)
  }
  $('age').textContent=age()+' 岁'
+ $('workLabel').textContent=s.life.duty?'继续工作':'去打工'
  $('stats').innerHTML=[['heart','健康',s.health,'#ff6275'],['bolt','精力',s.energy,'#ffda5d'],['smile','心情',s.mood,'#54e2ab']].map(([ico,n,val,col])=>`<div class="stat"><div>${icon(ico)}${n}<b>${val}</b></div><span><em style="width:${val}%;--bar:${col}"></em></span></div>`).join('')
  $('talk').textContent=s.speech
  $('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
@@ -2245,6 +2211,7 @@ function render(){
  updateCover()
  syncTown()
  if(!outdoors())renderMarket()
+ dockScreen()
  save()
 }
 function drawWallet(){
@@ -2264,7 +2231,6 @@ function drawWallet(){
 function show(title,body,wide=false,lock=false){
  stopArcade()
  $('tradeNotice')?.remove()
- jobScene=null
  if($('toast').parentElement===content)document.body.append($('toast'))
  modal.className=wide?'wide':''
  modal.dataset.lock=lock?'yes':''
@@ -2272,10 +2238,11 @@ function show(title,body,wide=false,lock=false){
  if(place)body='<canvas id="roomStrip" width="384" height="86" aria-hidden="true"></canvas>'+body
  content.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${lock?'':btn('close','×','close')}</div><div class="stack">${body}</div>`
  if(!modal.open)modal.showModal()
+ dockScreen()
  modal.scrollTop=0
  if(place)stageLoop($('roomStrip'),(p,t)=>{roomStrip(p,place,t);return reduce.matches})
 }
-function dismiss(){stopArcade();jobScene=null;modal.close()}
+function dismiss(){stopArcade();modal.close();dockScreen()}
 function finish(message){
  check();dismiss();render()
  if(s.ended)ending()
@@ -2288,7 +2255,7 @@ function result(error,message){
 }
 function lifeEvent(){
  const [name,text,...options]=choices[s.event]
- show('人生际遇 · '+name,line(dateStr(date())+' · 今日盈亏',colorNum(s.pnl))+'<p>'+text+'</p>'+options.map(([label,delta,m,h],i)=>row('resolve:'+i,label,'心情 '+signed(m,0)+'　健康 '+signed(h,0),delta?signed(delta,0)+' 元':'免费',delta<0&&s.cash< -delta)).join(''),false,true)
+ show('人生际遇 · '+name,(s.life.duty?'<small>已保留'+localJob(s.life.duty.id)+'进度。做完选择可继续工作。</small>':'')+line(dateStr(date())+' · 今日盈亏',colorNum(s.pnl))+'<p>'+text+'</p>'+options.map(([label,delta,m,h],i)=>row('resolve:'+i,label,'心情 '+signed(m,0)+'　健康 '+signed(h,0),delta?signed(delta,0)+' 元':'免费',delta<0&&s.cash< -delta)).join(''),false,true)
 }
 function trading(sell){
  const q=quote(),pos=position(),name=stocks[s.stock].name+(stocks[s.stock].simulated?' · 模拟行情':'')
@@ -2341,7 +2308,7 @@ function stockList(){
  $('search').oninput()
 }
 function positions(){
- show('我的持仓',btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
+ show('我的持仓',btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
 }
 function positionBody(){
  let list=Object.keys(s.book).map(id=>{
@@ -2379,17 +2346,7 @@ function asset(type,id){
   return reduce.matches
  })
 }
-function job(id){
- const pay=takeShift(id)
- if(!pay)return toast(jobProblem(id))
- check();render()
- if(s.ended)return ending()
- show(icon(jobIcons[id])+localJob(id),'<canvas id="job" width="216" height="84"></canvas>'+wageSlip(pay)+
-  '<div class="inline">'+btn('work','再找份工作')+btn('close',outdoors()?'继续逛街':'回家看盘','primary')+'</div>')
- jobScene={id};drawJob(0)
- if(pay.promoted)celebrate()
-}
-const jobIcons=['bike','taxi','store','bricks','laptop']
+const jobIcons=['bike','taxi','store','bricks','laptop','book']
 const goodsIcons=['ramen','bento','supplies','hotpot','medical','codebook']
 function menuCard(action,sprite,name,desc,amount,disabled=false,cost=0){
  const energy=cost?`<span class="energyCost" aria-label="消耗精力 ${cost}">${icon('bolt')}−${cost}</span>`:''
@@ -2402,7 +2359,7 @@ function menuStats(left,a,right,b){
 }
 function jobCards(arcade=false){
  const stats=menuStats('bolt','精力 '+s.energy+' / 100','calendar','今日打工 '+s.shift+' / 2')
- return stats+'<div class="menuList">'+jobs.map(([name,cost,l,h,,desc],i)=>{
+ return stats+'<div class="menuList">'+jobs.slice(0,arcade?5:jobs.length).map(([name,cost,l,h,,desc],i)=>{
   const extra=wageExtra(i),reason=jobProblem(i)
   const reward=arcade?'去挑战':`¥${l+extra}~${h+extra}`
   const hint=arcade?(i<2?'变道捡金币，避开路障':'把握时机，连续命中目标'):desc
@@ -2419,8 +2376,12 @@ function shopView(){
  show(icon('cart')+'生活商店',stats+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function workView(){
- show(icon('case')+'打工补仓',btn('career',icon('cup')+'职业生涯 · 晋升 / 排班 / 创业')+btn('arcade',icon('stick')+'街机打工 · 亲自上阵赚奖金','primary arcadeEntry')+
- '<small>赶时间？点下面的工作可直接结算基础工资。</small>'+jobCards()+
+ const d=s.life.duty
+ if(d)return show(icon(jobIcons[d.id])+'未完工 · '+localJob(d.id),
+  '<p>'+dutyTypes[d.id][3]+'</p>'+line('已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
+  btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续这班工作'),'primary',!!jobProblem(d.id))+btn('dropDuty','放弃这班，换份工作'))
+ show(icon('case')+'打工补仓','<small>亲手完工才结薪。每班推进约 1 小时，中途可暂离。下方为底薪，表现好另有奖金。</small>'+jobCards()+
+ btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+btn('arcade',icon('stick')+'街机挑战 · 另选玩法')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }
 function showPnl(){
@@ -2594,35 +2555,36 @@ function duelEnd(){
 
 ;
 'use strict'
-// Protect base wages even if the player exits or reloads midway through the challenge.
+// Both wages and bonuses are earned only at the end of a completed challenge.
 let match=null
 function stopArcade(){
  if(match){cancelAnimationFrame(match.frame);match=null}
 }
 function arcadeMenu(){
- show(icon('stick')+'街机打工',jobCards(true)+btn('work',icon('case')+'返回快速打工'))
+ if(s.life.duty)return workView()
+ show(icon('stick')+'街机打工',jobCards(true)+btn('work',icon('case')+'返回打工大厅'))
 }
 function arcadeReady(id){
  const road=id<2
  show(icon(jobIcons[id])+localJob(id),`<canvas class="race" id="playfield" width="384" height="214"></canvas>
  <p>${road?'点击车道或按 ↑ ↓ / W S 变道，吃金币，避开红色路障。每枚金币 25 元，撞到路障扣 20 元奖金。':'瞄准绿色区域，按空格或点按钮出手。共 5 次机会，命中一次加 50 元，正中黄心再加 25 元。'}</p>
- <small>开工就结算基础工资，退出也不会丢失。完美通关可解锁橘子的骑手头盔。</small>
+ <small>完成全程并至少收集 5 枚金币或命中 3 次才结薪。提前退出不计班次。完美通关可解锁橘子的骑手头盔。</small>
  ${btn('launch:'+id,'开工 · 精力 -'+energyCost(id),'primary')+btn('arcade','换个工作')}`)
  paintArcade({id,time:0,track:1,items:[{x:190,lane:1},{x:190,lane:0,bad:true},{x:310,lane:2}],effects:[],center:.6})
 }
 function launchArcade(id){
  if(jobProblem(id))return toast(jobProblem(id))
- const pay=takeShift(id);check();render()
- if(s.ended)return ending()
+ if(s.life.duty)return workView()
  const road=id<2
  show(icon(jobIcons[id])+localJob(id)+' · 加班挑战',`<div class="line"><b id="rscore" class="gold"></b><b id="remaining"></b></div><canvas id="playfield" class="race" width="384" height="214"></canvas>
  <div class="inline">${road?btn('lane:-1','↑ 上移','primary')+btn('lane:1','↓ 下移','primary'):btn('lane:0',['','','扫码！','放砖！','提交！'][id],'primary')}</div>
- <div class="inline">${btn('pause','暂停')+btn('cashout','提前收工')}</div>`,false,true)
- const g=match={id,road,pay,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}
+ <div class="inline">${btn('pause','暂停')+btn('cashout','退出 · 不结薪')}</div>`,false,true)
+ const g=match={id,road,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}
  if(road){
-  let lane=1
+  // A parked player can collect only four coins, below the five-coin minimum.
+  const offset=Math.floor(rnd()*3)
   for(let i=0;i<12;i++){
-   lane=i===0?1:lane===1?rnd()<.5?0:2:1
+   const lane=(offset+i+(Math.floor(i/3)%2?1:0))%3
    const x=405+i*176
    g.items.push({x,lane})
    const bad=(lane+1+(rnd()<.5?1:0))%3
@@ -2693,6 +2655,10 @@ function tickArcade(t){
 function cashout(){
  const g=match
  if(!g)return
+ const complete=g.road?g.items.at(-1).x<0:g.tries>=5
+ if(!complete||g.hits<(g.road?5:3))return show('本次未完工','<p>'+(complete?'还差一点，'+(g.road?'至少收集 5 枚金币。':'至少命中 3 次。'):'已退出挑战。')+'不发工资，也不扣精力和班次。</p>'+btn('play:'+g.id,'再试一次','primary')+btn('work','换个工作'))
+ g.pay=takeShift(g.id)
+ if(!g.pay){stopArcade();return finish(jobProblem(g.id))}
  const j=journey(),perfect=g.hits===(g.road?12:5)
  if(g.road){j.orders+=g.hits;j.streetBest=Math.max(j.streetBest,g.hits)}
  if(perfect){if(!j.perfect)j.hat=1;j.perfect++}
@@ -3545,7 +3511,8 @@ function story(step){
 
 ;
 'use strict'
-const clockRate=48
+const clockRate=48,streamRate=600
+let streaming=false
 const dayMs=86400000
 
 function clockLabel(){
@@ -3554,7 +3521,7 @@ function clockLabel(){
 
 function drawClock(){
  const label=clockLabel()
- const rate=s.ended?'结束':s.event!==null?'暂停':clockRate+'×'
+ const rate=s.ended?'结束':s.event!==null?'暂停':(streaming?streamRate:clockRate)+'×'
  if($('clock').textContent!==label){$('clock').textContent=label;updateLifeHUD()}
  if($('rate').textContent!==rate)$('rate').textContent=rate
  const device=$('pocketClock')
@@ -3563,7 +3530,7 @@ function drawClock(){
 
 // One path for natural time, fast-forward and early bed. Stop for decisions.
 function elapseGame(amount){
- const start=date()
+ const start=date(),alerts=streaming?(s.priceAlerts||[]).filter(a=>!a.hit):[]
  while(amount>0&&!s.ended&&s.event===null){
   const now=s.clockMs||0
   let stop=dayMs
@@ -3571,11 +3538,15 @@ function elapseGame(amount){
    const m=minuteOfDay()
    stop=closeAt*minuteMs
    // Holdings can hit a new peak or a game ending even during a skip.
-   if(Object.keys(s.book).length)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
+   if(Object.keys(s.book).length||streaming)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
   }
   const step=Math.min(amount,stop-now)
   markTo(now+step)
   amount-=step
+  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
+   streaming=false
+   break
+  }
   if(s.clockMs>=dayMs){
    advance(1,false,true)
    // No next date exists on the final historical session. Keep its closing valuation.
@@ -3584,8 +3555,13 @@ function elapseGame(amount){
  }
  return start!==date()
 }
+const streamAllowed=()=>!s.ended&&s.event===null&&unfinished()
 function tickClock(elapsed){
- return elapseGame(elapsed*clockRate)
+ if(!streaming)return elapseGame(elapsed*clockRate)
+ if(!streamAllowed()){streaming=false;return false}
+ // Streaming shares all normal price, fee and alert boundaries. Bound a
+ // delayed frame so a backgrounded browser cannot race through a session.
+ return elapseGame(Math.min(1500,elapsed)*streamRate)
 }
 function sleepUntilMorning(){
  if(s.ended||s.event!==null)return false
@@ -3613,16 +3589,20 @@ function sleepNow(){
 }
 
 function updateClock(elapsed){
- if(s.ended||s.event!==null)return drawClock()
+ if(s.ended||s.event!==null){streaming=false;return drawClock()}
  const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
- const newDay=tickClock(elapsed)
+ const playing=streaming,newDay=tickClock(elapsed)
+ if(playing!==streaming)syncStream()
  drawClock()
  const current=phase(),changed=before!==current
  if(newDay||s.ended||s.event!==null||(changed&&current==='已收盘')){
   showNewDay(wasReady)
  }else if(changed||(unfinished()&&index!==minuteIndex(minuteOfDay()))){
   refreshQuotes()
- }else drawSession()
+ }else{
+  drawSession()
+  if(!monitorDock.hidden&&$('dockPhase').textContent.indexOf(clockLabel())<0)paintMonitor()
+ }
 }
 
 function showNewDay(wasReady){
@@ -3654,6 +3634,8 @@ function startClock(){
  setInterval(update,250)
  setInterval(()=>save(),15000)
  document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)streaming=false
+  syncStream()
   update()
   if(document.hidden)save()
  })
@@ -5628,12 +5610,12 @@ function drive(trip={}){
  const job=s.car===4?0:1
  const jobName=s.car===4?'送餐':s.car===6?'贵宾接送':s.car>=3?'商务专车':'网约车'
  const reward=s.car===4?60:s.car===6?360:s.car===5?220:95
- const ready=s.car&&!jobProblem(job)
+ const ready=s.car&&!s.life.duty&&!jobProblem(job)
  show(rideEmblem+cars[s.car][0]+' · 沪上兜风',mapPanel(true)+
   '<div class="tripLine"><b id="driveSpeed"></b><span id="driveHint"></span><small id="remaining"></small></div>'+
   '<div class="drivingKeys"><div class="drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
-  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
-  '<small>点建筑或车位导航，方向键接管。下车保存行程并结算订单，途中关闭会回到原处。</small>',true)
+  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:s.life.duty?'有工作待完成':jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
+  '<small>点建筑或车位导航，方向键接管。抵达后手动完成片区配送或接送才结薪。途中关闭会回到原处。</small>',true)
  modal.classList.add('suite','atlas','driveMap')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
  function navigate(o,walk=false){
@@ -5685,7 +5667,7 @@ function drive(trip={}){
   const title=preview?'选择目的地':canPark?stop.name+'下车':'开到 P 位下车'
   if(park.textContent!==title)park.textContent=title
   park.disabled=!canPark
-  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已送达 · 下车领工资':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
+  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已到片区 · 下车开工':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
   if(hint.textContent!==msg)hint.textContent=msg
   const speed=Math.round(v.speed*.105)+' km/h'
   if($('driveSpeed').textContent!==speed)$('driveSpeed').textContent=speed
@@ -5709,11 +5691,10 @@ function parkVehicle(){
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
  let message='已停靠 · '+district().name+' · '+stop.name
  if(v.job){
-  const {job,bonus}=v.job,pay=takeShift(job)
-  if(pay){
-   payBonus(pay,bonus);log('打工','跨区送达'+stop.name+'，额外奖金 '+bonus+' 元。')
-   message='送达 · '+paySummary(pay)
-  }else message=jobProblem(job)
+  const {job:id,bonus}=v.job
+  ride=null;resetMove();finish();camera(true)
+  if(!modal.open)job(id,{name:stop.name,bonus})
+  return
  }
  ride=null;resetMove();finish(message);camera(true)
  if(v.walk&&!modal.open&&v.target===stop)locate(v.walk)
@@ -5756,8 +5737,8 @@ function visitOuting(o){
    btn('locate:wang',icon('pin')+'去找老王','primary')+btn('close','先逛逛'))
  }
  if(id==='hotel'){
-  const reason=jobProblem(1)
-  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。开车把他送到滨江路，停车下客后结算工资和奖金。</p>'+
+  const reason=s.life.duty?'先完成手里的工作':jobProblem(1)
+  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。导航到滨江路，再手动变道、靠站，完成接送后领工资和奖金。</p>'+
    line('占一次打工 · 精力 −'+energyCost(1),'另奖 ¥380')+btn('outing:hotel',reason||'接单 · 去取车','primary',!!reason))
  }
  if(id==='conference'){
@@ -5773,6 +5754,7 @@ function visitOuting(o){
 function outing(id,choice,asOf){
  if(here(id)?.zone!==zoneId()||!outdoors())return
  if(id==='hotel'){
+  if(s.life.duty)return workView()
   if(jobProblem(1))return toast(jobProblem(1))
   return locate('vehicle',{to:'ferry',bonus:380})
  }
@@ -5944,6 +5926,7 @@ function refreshQuotes(){
  if(!outdoors())renderMarket(true)
  else{drawSession();syncPocket()}
  if(modal.open)refreshMarketDialog()
+ paintMonitor()
  if(s.log[0]?.[1]==='市场')$('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
 }
 function refreshMarketDialog(){
@@ -6045,7 +6028,8 @@ const paths=[
  ['快车司机','专车司机','车队队长','运营经理','沪上车队',9600,305],
  ['便利店员','领班','店长','区域经理','弄堂便利店',4200,195],
  ['搬运工','砌筑师傅','包工头','项目经理','装修工作室',7200,260],
- ['程序学徒','开发工程师','技术主管','合伙人','软件公司',12000,420]
+ ['程序学徒','开发工程师','技术主管','合伙人','软件公司',12000,420],
+ ['陪读助教','家教老师','主讲老师','教研组长','社区自习室',5800,210]
 ]
 const levels=[0,3,8,16]
 const rankOf=c=>levels.filter(n=>c.shifts>=n).length-1
@@ -6057,7 +6041,12 @@ const dayFrom=n=>Number(new Date(n*86400000).toISOString().slice(0,10).replaceAl
 const yearsFrom=d=>Math.floor((date()-d)/10000)
 const priceTag=n=>'¥'+fmt(n,Number.isInteger(n)?0:2)
 function startChronicle(legacy=false){
- if(s.life){startBlock();return}
+ if(s.life){
+  // Preserve the original career indices and append careers missing in older saves.
+  while(s.life.jobs.length<paths.length)s.life.jobs.push({shifts:0,wages:0,owner:0,returns:0})
+  if(!s.life.dayBook)startDayBook(true)
+  startBlock();return
+ }
  const base=worth()
  s.life={since:date(),legacy,base,baseProfit:s.profit,index:quote(0).price,fees:0,first:null,
   jobs:paths.map(()=>({shifts:0,wages:0,owner:0,returns:0})),wages:0,returns:0,vault:0,split:0,
@@ -6065,6 +6054,7 @@ function startChronicle(legacy=false){
   friends:{},posts:[],interviews:{},dates:{},family:{support:false,partner:null,married:0,child:0},
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
+ startDayBook(legacy)
  makeResidents();startBlock()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
@@ -6118,10 +6108,25 @@ function trackLifeOrder(id,sell,qty,price,cost,f){
  if(sell)journey().records.at(-1).net=cost
  marketFeeling()
 }
+// Start just before the midnight costs, so the following 15:00 snapshot
+// includes rent, loan interest and business income, never yesterday's evening.
+function startDayBook(partial=false){
+ const l=s.life
+ l.dayBook={wages:l.wages,income:s.income,expenses:s.expenses,net:worth(),partial}
+}
+function closeDayBook(){
+ const l=s.life,b=l.dayBook
+ const wages=l.wages-b.wages,other=round2(s.income-b.income-wages)
+ const slip={date:date(),pnl:s.pnl,wages,other,spent:round2(s.expenses-b.expenses),
+  net:round2(worth()-b.net),worth:worth(),index:quote(0).change,partial:b.partial}
+ const list=l.closings??=[]
+ list.unshift(slip);list.length=Math.min(list.length,20)
+}
 function settleChronicle(){
  const l=s.life
  if(!l||l.settled===date())return
  l.settled=date()
+ closeDayBook()
  l.lowDays=s.pnl<0?l.lowDays+1:0
  l.redDays+=s.pnl>0?1:0
  if(l.lowDays>=2)temperament(-Math.min(6,l.lowDays),'连续 '+l.lowDays+' 个交易日亏损')
@@ -6232,22 +6237,6 @@ function newCalendarDay(session){
  }
  houseDay()
  if(eraId(date())!==eraId(dayFrom(n-1)))note('新年代 · '+eras[eraId(date())][1])
-}
-// One shift per calendar day. The normal clock handles all intermediate prices and stops.
-function runShifts(id,count){
- const initial=s.life.jobs[id].wages
- let done=0
- for(let k=0;k<count&&!s.ended&&s.event===null;k++){
-  if(s.life.family.appointment&&dayNumber()>=s.life.family.appointment)break
-  if(s.energy<energyCost(id)&&!s.rest)rest()
-  if(!work(id,true))break
-  done++
-  if(s.mood<65&&!s.rest)rest()
-  elapseGame(dayMs-(s.clockMs||0)+8*3600000)
- }
- const earned=s.life.jobs[id].wages-initial
- if(done)log('打工',localJob(id)+'共上 '+done+' 班，收入 '+priceTag(earned)+'。')
- return {done,earned}
 }
 
 ;
@@ -7922,22 +7911,19 @@ function careerPage(){
    c.owner?'营业中':level===3?'可创业':'再上 '+(levels[level+1]-c.shifts)+' 班')
  }).join('')
  lifeShow(lifeIcon('case','职业生涯'),lifeCard(earnedLine('工资与奖金',l.wages)+earnedLine('经营净收入',l.returns))+
-  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。街机和普通打工都算班次。兼职跑腿计入奖金。</small>'+
+  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。街机挑战和普通打工都要完工才算班次。兼职跑腿计入奖金。</small>'+
   lifePair(btn('arcade','街机打工'),lifeBack()))
 }
 function professionPage(id){
  const path=paths[id],c=s.life.jobs[id],level=rankOf(c),extra=wageExtra(id)
  const problem=jobProblem(id),req=id===1&&!canRide()||id===4&&!s.course
  const pay=jobs[id].slice(2,4).map(x=>priceTag(x+extra)).join(' ~ ')
- const allow=!req&&s.shift<2&&(!s.rest||s.energy>=energyCost(id))
  const ladder=levels.map((n,i)=>`<div class="${i<=level?'passed':''}">${path[i]}<small>${n} 班</small></div>`).join('')
- const blocked=s.life.family.appointment===dayNumber()
  lifeShow(lifeIcon(jobIcons[id],localJob(id)+' · '+path[level]),
   lifeCard('<div class="ranks">'+ladder+'</div>'+lifeBar(c.shifts/16*100)+line('已上 '+c.shifts+' 班',pay+' / 班')+earnedLine('工资与奖金',c.wages))+
   line('精力 '+s.energy+' / 100','今日已上 '+s.shift+' / 2 班')+
-  (req?btn(id===1?'estateTab:car':'shop',problem+' · 前往','primary'):lifePair(btn('job:'+id,problem||'立即上班','primary',!!problem),btn('play:'+id,'亲自上阵','btn',!!problem)))+
-  lifeCard('<h3>连续排班</h3><small>每天上 1 班，必要时午睡，结算开支与持仓并睡到次日。遇到人生际遇、约会日或无法上班就停下。</small>'+
-   (blocked?btn('family','今天有约 · 去赴约'):lifePair(...[1,5,30,90].map(n=>btn('shifts:'+id+':'+n,n+' 天','btn',!allow)))))+
+  lifeCard('<h3>'+dutyTypes[id][0]+'</h3><small>'+dutyTypes[id][3]+' 完成本班后结算工资和奖金，暂离可继续。</small>'+
+   (req?btn(id===1?'estateTab:car':'shop',problem+' · 前往','primary'):btn('job:'+id,problem||'亲自上班','primary',!!problem)))+
   lifeCard('<h3>'+path[4]+'　'+c.owner+' / 3</h3><small>升至最高职级可开张。每家每日预计净收入 '+priceTag(path[6])+'，实际金额有波动。</small>'+
    earnedLine('累计经营收入',c.returns)+
    (c.owner<3?btn('openBiz:'+id,(c.owner?'再开一家':'自主创业')+' · '+priceTag(businessCost(id)),'primary',level!==3||s.cash<businessCost(id)):'<small>已全部开张。</small>'))+
@@ -8098,11 +8084,6 @@ function lifeAction(a,v,u){
   }
   case 'career':careerPage();break
   case 'profession':professionPage(id);break
-  case 'shifts':{
-   const {done,earned}=runShifts(id,k)
-   lifeResult(()=>professionPage(id),done?'完成 '+done+' 班 · 收入 '+priceTag(earned):jobProblem(id)||'有约在先，今天不排班')
-   break
-  }
   case 'openBiz':run(expandBusiness(id),()=>professionPage(id),paths[id][4]+' 开张！');break
   case 'assets':assetPage();break
   case 'goalSet':l.goal={type:v,id:k,loan:!!loanOffer(v,k,true).principal};lifeResult(assetPage);break
@@ -8322,6 +8303,581 @@ function wageSlip({id,wage,bonus,stored,promoted}){
 }
 
 ;
+'use strict'
+// The same live screen moves into the native dialog's top layer. The task,
+// keyboard controls and market selection remain independent of the screen.
+const monitorDock=document.createElement('aside')
+monitorDock.id='monitorDock'
+monitorDock.setAttribute('aria-label','随行看盘')
+monitorDock.innerHTML=`<div class="dockHead"><strong>随行看盘</strong><span id="dockPhase"></span>
+ <button data-act="stream" aria-label="随行看盘连播" title="每秒走 10 个交易分钟，收盘或触发提醒时结束">连播</button></div>
+ <button class="dockQuote" data-act="dockOpen" aria-label="展开或收起行情细节">
+  <span id="dockTitle"></span><b id="dockPrice"></b><span id="dockChange"></span>
+  <canvas id="dockMini" width="180" height="64" aria-hidden="true"></canvas><span id="dockShort"></span>
+ </button>
+ <div id="dockDetail">
+  <div class="dockPeriods">${['分时','日K','周K','月K'].map((name,i)=>btn('period:'+(i-1),name,'')).join('')}<small id="dockMa"></small></div>
+  <div id="dockGraph" class="graph"><canvas aria-label="随行分时或 K 线图"></canvas><div class="tooltip" hidden></div></div>
+  <div id="dockPosition"></div><div id="dockTotal"></div>
+ </div><div id="dockSlip"></div><button class="btn" id="dockDuty" data-act="work" hidden></button>`
+const compactMonitor=matchMedia('(max-width: 1000px), (max-height: 535px)')
+let dockLife,shownSlip,dockExpanded=false
+function streamControlAllowed(){
+ return streamAllowed()&&!(modal.open&&$('quantity'))&&!document.hidden
+}
+function toggleStream(){
+ if(!streaming&&!streamControlAllowed())return toast('下次开盘后可连播')
+ streaming=!streaming
+ drawClock();paintMonitor()
+ if(streaming)toast('连播中 · 每秒 10 分钟，收盘或触发提醒时结束')
+}
+function syncStream(){
+ const allow=streamControlAllowed()
+ if(!allow)streaming=false
+ for(const button of document.querySelectorAll('button[data-act=stream]')){
+  button.textContent=streaming?'结束连播':'连播'
+  button.setAttribute('aria-pressed',String(streaming))
+  button.disabled=!allow
+ }
+}
+function toggleMonitor(){
+ dockExpanded=!dockExpanded
+ dockScreen()
+}
+function dockScreen(){
+ if(!s.life||modal.open&&$('opening')||s.ended){
+  if(s.ended)hideClosing()
+  monitorDock.hidden=true
+  modal.classList.remove('monitorOn')
+  streaming=false
+  return
+ }
+ const latest=s.life.closings?.[0]
+ if(dockLife!==s){
+  dockLife=s;shownSlip=latest;dockExpanded=false;streaming=false;hideClosing()
+ }
+ const on=modal.open||outdoors()||compactMonitor.matches
+ const host=modal.open?modal:$('monitorSlot')
+ if(monitorDock.parentElement!==host)host.append(monitorDock)
+ modal.classList.toggle('monitorOn',modal.open)
+ document.body.classList.toggle('dockExpanded',dockExpanded)
+ monitorDock.hidden=!on
+ $('monitorSlot').classList.toggle('onStreet',!modal.open&&outdoors())
+ if(shownSlip!==latest&&latest){
+  shownSlip=latest
+  ringClosing(latest)
+ }
+ const ticket=$('closingTicket')
+ if(ticket){
+  const container=on?$('dockSlip'):document.body
+  if(ticket.parentNode!==container){
+   if(on)container.replaceChildren(ticket)
+   else container.append(ticket)
+  }
+ }
+ paintMonitor()
+}
+function paintMonitor(){
+ syncStream()
+ if(monitorDock.hidden||!monitorDock.isConnected)return
+ const d=s.life.duty,task=$('dockDuty')
+ task.hidden=modal.open||!d||compactMonitor.matches
+ if(!task.hidden)task.textContent='继续'+localJob(d.id)+'　'+d.step+' / '+dutyLimit(d)+' ›'
+ const q=quote(),pos=position(),delta=round2(pos.qty*q.price-pos.cost)
+ const tag=phase()+' '+clockLabel()
+ $('dockPhase').textContent=dateStr(date()).slice(5)+'　'+tag
+ $('dockPhase').className=canTradeNow()?'live':''
+ $('dockTitle').innerHTML=stocks[s.stock].name+'<small>'+stocks[s.stock].code+(stocks[s.stock].simulated?' · 模拟股':'')+'</small>'
+ $('dockPrice').textContent=q.end?fmt(q.price):'--'
+ $('dockChange').textContent=pocketRate(q)
+ $('dockPrice').className=$('dockChange').className=tone(q.change)
+ $('dockShort').innerHTML=tag+'　今日 '+colorNum(s.pnl)
+ $('dockPosition').innerHTML=pos.qty?
+  line('持有 '+fmt(pos.qty,0)+' 股','可卖 '+fmt(available(),0)+' 股')+line('成本 '+fmt(pos.cost/pos.qty),'浮盈亏 '+colorNum(delta)):
+  line('未持有','可用 '+priceTag(s.cash))
+ $('dockTotal').innerHTML=line('今日盈亏',colorNum(s.pnl))+line('净资产',priceTag(worth()))
+ for(const button of monitorDock.querySelectorAll('.dockPeriods button'))button.setAttribute('aria-pressed',String(button.dataset.act==='period:'+period))
+ monitorDock.querySelector('.dockQuote').setAttribute('aria-expanded',String(dockExpanded))
+ if(compactMonitor.matches)miniTrace(q)
+ if(!$('closingTicket'))$('dockSlip').innerHTML=latestSummary()
+ chart(s.stock,false,true)
+}
+function latestSummary(){
+ const a=s.life.closings?.[0]
+ return a?'<span>'+dateStr(a.date).slice(5)+' 收盘　净变动 '+colorNum(a.net)+'</span>':'<span>模拟分时　·　15:00 收盘结算</span>'
+}
+function miniTrace(q){
+ const p=$('dockMini').getContext('2d')
+ p.clearRect(0,0,180,64)
+ const end=unfinished()?minuteIndex(minuteOfDay()):240
+ const data=period===-1&&q.open&&end>=0?
+  minuteTape(stocks[s.stock].rows,stocks[s.stock].rows[q.end-1]).prices.slice(0,end+1):
+  barsFor(s.stock,Math.max(0,period)).slice(-32).map(r=>r[2])
+ if(!data.length)return
+ const hi=Math.max(...data),lo=Math.min(...data)
+ const x=i=>4+i*172/Math.max(1,data.length-1),y=v=>hi===lo?32:6+(hi-v)*52/(hi-lo)
+ p.strokeStyle='#4a667a';p.setLineDash([6,5]);p.beginPath();p.moveTo(0,32);p.lineTo(180,32);p.stroke();p.setLineDash([])
+ p.beginPath();data.forEach((v,i)=>p.lineTo(x(i),y(v)))
+ p.lineWidth=3;p.strokeStyle='#7ee9ff';p.stroke()
+ p.fillStyle='#ffda88';p.fillRect(x(data.length-1)-4,y(data.at(-1))-4,8,8)
+}
+compactMonitor.addEventListener('change',dockScreen)
+new ResizeObserver(()=>{if(!monitorDock.hidden)chart(s.stock,false,true)}).observe(monitorDock.querySelector('#dockGraph'))
+
+let bellTimer
+function slipRemark(a){
+ if(a.pnl<0&&a.wages>=-a.pnl)return '收盘绿了，今天的工资扳回一局。'
+ if(a.pnl<0&&a.wages)return '今天的辛苦钱，替账户挡了 '+priceTag(a.wages)+'。'
+ if(a.pnl>0&&a.wages)return '两头都有进账，今晚给橘子加餐。'
+ if(a.pnl>0)return '今天收红，回家路上买份生煎。'
+ if(a.pnl<0)return '先合上电脑，去江边吹吹风。'
+ return a.wages?'今天的底气，来自这份工。':'收市铃响了，去街上走走吧。'
+}
+function slipBody(a){
+ return `<div class="slipFigure"><span>${a.partial?'续档后':'今日'}净资产变化</span>${colorNum(a.net)}</div>
+  ${line('证券盈亏',colorNum(a.pnl))}${line('打工收入',colorNum(a.wages))}
+  ${a.other?line('其他收入',colorNum(a.other)):''}${line('生活开支与折旧',colorNum(a.spent?-a.spent:0))}
+  ${line('收盘净资产',priceTag(a.worth))}<p>${slipRemark(a)}</p>
+  ${a.partial?'<small>首日只统计续档后的收支和净变动，证券盈亏为全天数据。</small>':''}`
+}
+function hideClosing(){
+ clearTimeout(bellTimer)
+ $('closingTicket')?.remove()
+ if($('dockSlip')&&s.life)$('dockSlip').innerHTML=latestSummary()
+}
+function ringClosing(a){
+ hideClosing()
+ const ticket=document.createElement('div')
+ ticket.id='closingTicket';ticket.setAttribute('role','status')
+ ticket.innerHTML=`<div class="closeRibbon">${icon('bell')}${dateStr(a.date)}　15:00　收盘
+ <button data-act="hideSlip" aria-label="收起收盘账单">×</button></div>
+ <div class="closeBody">${slipBody(a)}</div>
+ <div class="closeSmall">打工 +${fmt(a.wages,0)}　支出 ${fmt(a.spent,0)}　净 ${colorNum(a.net)}</div>`
+ document.body.append(ticket)
+ beep(a.pnl<0?2:1)
+ if(!reduce.matches){
+  const figure=ticket.querySelector('.slipFigure b'),start=performance.now()
+  function count(t){
+   if(!ticket.isConnected)return
+   const k=Math.min(1,(t-start)/720)
+   figure.textContent=signed(round2(a.net*(1-(1-k)**3)))
+   if(k<1)requestAnimationFrame(count)
+  }
+  requestAnimationFrame(count)
+ }
+ bellTimer=setTimeout(hideClosing,7800)
+}
+function closingBook(){
+ hideClosing()
+ const entries=s.life.closings||[]
+ show(icon('bell')+'收盘账单','<small>最近 20 个交易日 · 每天 15:00 截账，晚间收支不计入收盘快照。</small>'+
+  (entries.map((a,i)=>`<details class="closingRecord" ${i?'':'open'}><summary>${dateStr(a.date)}　上证 ${colorNum(a.index,'%')}　${colorNum(a.net)}</summary>${slipBody(a)}</details>`).join('')||'<p>首份账单会在交易日 15:00 送到。</p>')+btn('close','合上账本','primary'))
+}
+
+;
+'use strict'
+// A contract stores only the player's progress. Payroll stays in takeShift,
+// called once, after the final verifiable action. Job puzzles use a separate seed.
+const dutyTypes=[
+ ['双单配送',2,60,'按门牌送两单，少绕路、别送错。'],
+ ['街头接送',3,55,'接客后依次停两站，车头进绿色站台再刹车。'],
+ ['收银找零',2,35,'算清客人给的钱，用零钱凑出应找金额。'],
+ ['吊装砌墙',5,32,'瞄准墙上的虚线放砖，越靠中心越好。'],
+ ['修复程序',3,70,'每个工单都有一组测试，选出能通过的代码。'],
+ ['一对一辅导',3,50,'先帮学生理清思路，再订正错题，最后举一反三。']
+]
+const lunchBoxes=[['bento','红烧肉饭'],['ramen','葱油拌面'],['hotpot','小馄饨'],['supplies','生煎套餐']]
+const streetUnits=['书店','花店','茶室','报社','诊所','画室','公寓','琴行']
+const dutyLimit=d=>dutyTypes[d.id][1]
+const dutyScore=d=>Math.max(0,d.bonus-d.mistakes*10)
+function newDuty(id,trip=null){
+ const seed=[date(),s.worked,id].join('-'),rand=tapeRandom(seed),pick=n=>Math.floor(rand()*n)
+ const d={id,seed,step:0,bonus:0,mistakes:0,trip}
+ if(id===0){
+  const a=pick(4),b=(a+1+pick(3))%4,first=pick(8)
+  d.orders=[{cell:[2,3,7][pick(3)],dish:a,store:first},{cell:[8,9,10,11][pick(4)],dish:b,store:(first+1+pick(7))%8}]
+  d.block=pick(2)?5:6;d.cell=0;d.moves=0
+  d.budget=deliveryDistance(d,0,d.orders[0].cell)+deliveryDistance(d,d.orders[0].cell,d.orders[1].cell)+1
+ }else if(id===1){
+  const lane=pick(2)*2
+  d.stops=[[lane,['弄堂口','面馆门前','营业部'][pick(3)]+'接客'],[2-lane,['花店取花','驿站取件','便利店取货'][pick(3)]],[1,trip?.name||['轮渡码头','写字楼','江畔餐厅'][pick(3)]]]
+  d.lane=1
+ }else if(id===2)d.paid=0
+ else if(id===3)d.wall=[]
+ return d
+}
+function deliveryDistance(d,start,end){
+ const dist={[start]:0},queue=[start]
+ for(const n of queue){
+  if(n===end)return dist[n]
+  for(const step of [-4,-1,1,4]){
+   if(!canDeliverStep(d,n,step)||dist[n+step]!==undefined)continue
+   queue.push(n+step);dist[n+step]=dist[n]+1
+  }
+ }
+}
+function canDeliverStep(d,n,step){
+ const next=n+step
+ return [-4,-1,1,4].includes(step)&&next>=0&&next<12&&next!==d.block&&
+  (Math.abs(step)===4||Math.floor(n/4)===Math.floor(next/4))
+}
+function dutyPuzzle(d){
+ const rand=tapeRandom(d.seed+':'+d.step),pick=n=>Math.floor(rand()*n)
+ const a=7+pick(4),b=2+pick(5),c=2+pick(4)
+ function quiz(title,body,answer,wrong,hint){
+  const options=[...wrong]
+  options.splice(pick(3),0,answer)
+  return {title,body,answer,options,hint}
+ }
+ if(d.id===2){
+  const items=[['牛奶',4],['面包',7],['咖啡',9],['饭团',6],['汽水',3]]
+  const i=pick(items.length),j=(i+1+pick(4))%5
+  const qty=1+pick(2),bill=items[i][1]*qty+items[j][1],cash=bill<20?20:50
+  return {title:['早班 · 上班族','交班前 · 老顾客'][d.step],body:items[i][0]+' × '+qty+'　¥'+items[i][1]*qty+'　 /　'+items[j][0]+'　¥'+items[j][1],cash,bill,answer:cash-bill}
+ }
+ if(d.id===4){
+  const snippets=[
+   ['配送费','每单 '+a+' 元，'+b+' 单应收 '+a*b+' 元','单价 × 单数',['单价 + 单数','单价 ÷ 单数'],'相同的单价要累加多次。'],
+   ['优惠券','满 '+a*10+' 可用，刚好 '+a*10+' 元也要通过','金额 ≥ '+a*10,['金额 > '+a*10,'金额 < '+a*10],'别漏掉正好到门槛的订单。'],
+   ['循环越界','数组下标从 0 到 '+(a-1)+'，按顺序遍历','i < '+a,['i ≤ '+a,'i < '+(a-1)],'最后一次应访问下标 '+(a-1)+'。'],
+   ['库存同步','剩 '+(a+b)+' 件，卖出 '+a+' 件，预期剩 '+b+' 件','库存 − 销量',['库存 + 销量','销量 − 库存'],'用原库存减去本次销量。'],
+   ['登录条件','密码正确且账号正常，才允许登录','密码对 且 正常',['密码对 或 正常','只看密码'],'两个条件缺一不可。'],
+   ['清空购物车','付款后不管有几件，件数都要归零','件数 = 0',['件数 − 1','件数 + 1'],'多件商品也要一次清掉。']
+  ]
+  return quiz(...snippets[2*d.step+pick(2)])
+ }
+ if(d.id===5){
+  const item=['苹果','橘子','包子'][pick(3)],total=a*b
+  if(pick(2)){
+   if(d.step===0)return quiz('读题 · 谁多谁少','小宇有 '+a+' 本书，比小宁多 '+b+' 本，怎么求小宁有几本？',
+    a+' − '+b,[a+' + '+b,b+' − '+a],'小宁的书更少，从小宇的本数里减去相差的本数。')
+   if(d.step===1)return quiz('订正 · 单位要一致','小宇说，'+b+' 米加 '+a+' 厘米等于 '+(b+a)+' 厘米，应该先做什么？',
+    '米换成厘米',['直接相加','去掉单位'],'同一种单位才可以相加，1 米等于 100 厘米。')
+   return quiz('练习 · 一共多久','从 9:'+String(a+10)+' 到 10:0'+c+'，过去了多少分钟？',
+    String(50-a+c),[String(50-a-c),String(10+a+c)],'先算距 10 点还差几分钟，再加过了整点的分钟数。')
+  }
+  if(d.step===0)return quiz('读题 · 先讲思路','把 '+total+' 个'+item+'平均分给 '+b+' 人，怎么算每人分到的数量？',
+   total+' ÷ '+b,[total+' − '+b,total+' × '+b],'平均分，就是看总数里有几份。')
+  if(d.step===1)return quiz('订正 · 错在哪一步','小宇写下　'+a+' + '+b+' × '+c+' = '+((a+b)*c)+'　该先算什么？',
+   b+' × '+c,[a+' + '+b,a+' × '+c],'没有括号，乘除要比加减先算。')
+  return quiz('练习 · 换一道试试','买了 '+b+' 盒'+item+'，每盒 '+a+' 个，送出 '+c+' 个，还剩几个？',
+   String(total-c),[String(total+c),String(total)],'先算 '+b+' × '+a+'，再减去送出的 '+c+' 个。')
+ }
+}
+function judgeDuty(d,action,value,motion={}){
+ if(!d||d.step>=dutyLimit(d))return
+ const miss=msg=>{d.mistakes++;return {miss:true,msg}}
+ let bonus=dutyTypes[d.id][2]
+ if(d.id===0){
+  if(action==='move'){
+   if(!canDeliverStep(d,d.cell,value))return {msg:'这条路不通，换个方向。'}
+   d.cell+=value;d.moves++
+   return {msg:d.cell===d.orders[d.step].cell?'到了！核对订单，把餐递给客人。':''}
+  }
+  if(action!=='give'||d.cell!==d.orders[d.step].cell)return
+  if(value!==d.orders[d.step].dish)return miss('客人摇摇头，看看小票上的餐名。')
+  if(d.moves>d.budget)bonus=20
+ }else if(d.id===1){
+  if(action==='steer'){
+   d.lane=Math.max(0,Math.min(2,d.lane+value));return {msg:''}
+  }
+  if(action!=='brake'||!Number.isFinite(motion.x))return
+  if(d.lane!==d.stops[d.step][0]||Math.abs((motion.track??d.lane)-d.lane)>.45)return miss('先变到有绿色站台的车道。')
+  const gap=Math.abs(motion.x-94)
+  if(gap>46)return miss(motion.x>94?'刹早了，等车头进站。':'过站啦，再绕一圈。')
+  if(gap>18)bonus=35
+ }else if(d.id===2){
+  if(action==='coin'){
+   if(![0,1,2,5,10,20].includes(value))return
+   d.paid=value?Math.min(99,d.paid+value):0
+   return {msg:''}
+  }
+  if(action!=='pay')return
+  const q=dutyPuzzle(d)
+  if(d.paid!==q.answer){
+   const more=d.paid>q.answer;d.paid=0
+   return miss((more?'找多了':'找少了')+'，应收 ¥'+q.bill+'，再试一次。')
+  }
+  d.paid=0
+ }else if(d.id===3){
+  if(action!=='drop'||!Number.isFinite(motion.x))return
+  const gap=Math.abs(motion.x-192)
+  if(gap>38)return miss('砖块落空，吊钩经过虚线中央时再放。')
+  if(gap>12)bonus=16
+  d.wall.push(Math.round(motion.x))
+ }else{
+  if(action!=='answer')return
+  const q=dutyPuzzle(d)
+  if(q.options[value]!==q.answer)return miss(q.hint)
+ }
+ d.bonus+=bonus;d.step++
+ return {done:true,msg:['送达，汤还热着！','停稳了，谢谢师傅。','找零正好！','这层稳了！','测试通过！','小宇点点头，懂了！'][d.id]}
+}
+function claimDuty(d){
+ if(!d||s.life.duty!==d||d.step!==dutyLimit(d)||s.ended||s.event!==null)return null
+ const pay=takeShift(d.id)
+ if(!pay)return null
+ delete s.life.duty
+ const bonus=dutyScore(d)+(d.trip?.bonus||0)
+ if(bonus)payBonus(pay,bonus)
+ log('打工',dutyTypes[d.id][0]+'完成'+(d.trip?' · 跨区到'+d.trip.name:'')+'，奖金 '+priceTag(bonus)+'。')
+ return pay
+}
+
+function job(id,trip=null){
+ const problem=jobProblem(id)
+ if(problem)return toast(problem)
+ const pending=s.life.duty
+ if(pending&&pending.id!==id)return workView()
+ const d=s.life.duty??=newDuty(id,trip)
+ if(d.step===dutyLimit(d))return finishDuty(d)
+ const [title,n]=dutyTypes[id]
+ show(icon(jobIcons[id])+localJob(id)+' · '+title,
+  '<div id="dutyTop"></div><canvas class="race" id="dutyStage" width="384" height="188" aria-label="'+dutyTypes[id][3]+'"></canvas>'+
+  '<div id="dutyOrder"></div><div id="dutyButtons"></div><div id="dutyHint" role="status"></div>'+
+  '<div class="shiftFoot">'+btn('leaveDuty','暂离 · 保留进度','link')+btn('dropDuty','放弃这班','link')+'</div>')
+ modal.classList.add('onDuty')
+ $('workLabel').textContent='继续工作'
+ const canvas=$('dutyStage')
+ const motion={x:380,t:0,dir:1,from:d.cell,frame:0,track:d.lane,slow:reduce.matches,paused:false}
+ const button=(a,v,label,cls='btn',locked=false)=>btn('duty:'+a+':'+v,label,cls,locked)
+ let task,prevStep=-1,prevControls=''
+ function refresh(msg='',miss=false){
+  const changed=prevStep!==d.step
+  prevStep=d.step
+  if(changed)task=dutyPuzzle(d)
+  const bonus=dutyScore(d)+(d.trip?.bonus||0)
+  $('dutyTop').innerHTML='<span>进度 '+d.step+' / '+n+'</span>'+lifeBar(d.step*100/n,'#7de7c1')+'<span>奖金 '+priceTag(bonus)+'</span>'
+  const controls=$('dutyButtons')
+  let prompt='',keys=''
+  if(id===0){
+   const o=d.orders[d.step],hereNow=d.cell===o.cell
+   prompt='<b>'+['首单','次单'][d.step]+'　'+streetUnits[o.store]+'</b>　'+lunchBoxes[o.dish][1]+'<small>已走 '+d.moves+' 格 · '+d.budget+' 格内送完有加奖 · 黄标是本单</small>'
+   keys=hereNow?lunchBoxes.map(([pic,label],i)=>button('give',i,icon(pic)+label)).join(''):
+    [-1,-4,4,1].map((u,i)=>button('move',u,['←','↑','↓','→'][i],'btn',!canDeliverStep(d,d.cell,u))).join('')
+   controls.className=hereNow?'boxes':'arrows'
+  }else if(id===1||id===3){
+   const driving=id===1
+   prompt=driving?'<b>第 '+(d.step+1)+' 站　'+d.stops[d.step][1]+'</b>　'+['上','中','下'][d.stops[d.step][0]]+'车道<small>车头进入绿色站台后刹车，停在黄线附近奖金更高。</small>':
+    '<b>第 '+(d.step+1)+' 层</b>　吊钩对准虚线后放砖<small>落在中心金线附近拿满奖金，越往上吊钩越快。</small>'
+   keys=(driving?button('steer',-1,'↑ 变道')+button('steer',1,'↓ 变道'):'')+button(driving?'brake':'drop',0,driving?'刹车停靠':'放砖','primary')+
+    button('slow',0,motion.slow?'恢复常速':'慢速')+button('pause',0,motion.paused?'继续':'暂停')
+   controls.className=driving?'steering':'crane'
+  }else if(id===2){
+   prompt='<b>'+task.body+'</b><small>收到 ¥'+task.cash+'　·　已取出 ¥'+d.paid+'　·　请找零</small>'
+   keys=[1,2,5,10,20].map(m=>button('coin',m,'¥'+m)).join('')+button('coin',0,'清空')+button('pay',0,'递给顾客','primary')
+   controls.className='cashKeys'
+  }else{
+   prompt='<b>'+task.title+'</b><small>'+task.body+'</small>'
+   keys=task.options.map((x,i)=>button('answer',i,x)).join('')
+   controls.className='choices'
+  }
+  $('dutyOrder').innerHTML=prompt
+  if(changed||keys!==prevControls){controls.innerHTML=keys;prevControls=keys}
+  const hint=$('dutyHint')
+  hint.classList.toggle('miss',miss)
+  hint.textContent=(miss?'奖金扣 ¥10 · ':'')+(msg||[d.cell===d.orders?.[d.step]?.cell?'选对餐盒交给客人。':'点相邻路口或按方向键移动。','↑ ↓ 变道，按 E 或点按钮刹车。','选面额，可重复点，多拿了可清空。','按 E 或点按钮放砖，慢速练习也有奖金。','选出能通过这组测试的代码。','选一条思路，帮小宇解开难题。'][id])
+  save()
+ }
+ function handle(a,v){
+  if(!canvas.isConnected||s.life.duty!==d||s.event!==null||s.ended)return
+  if(a==='pause'||a==='slow'){
+   if(a==='pause')motion.paused=!motion.paused
+   else motion.slow=!motion.slow
+   return refresh(motion.paused?'挑战已暂停，行情继续。':'')
+  }
+  if(motion.paused||motion.dwell>0)return
+  const old=d.cell,out=judgeDuty(d,a,v,motion)
+  if(!out)return
+  if(a==='move'&&old!==d.cell){
+   motion.from=old;motion.frame=reduce.matches?1:0
+   if(Math.abs(v)===1)motion.dir=v
+  }
+  if(out.done){
+   beep(1)
+   if(id===1||id===3)motion.dwell=reduce.matches?0:.42
+   motion.t=0;motion.x=380
+   // A one-hour shift is earned in steps. Use the normal clock, with all
+   // intervening quotes, alerts and close events, never bill tomorrow early.
+   const slice=60*minuteMs/n
+   elapseGame(Math.max(0,Math.min(slice,dayMs-1-s.clockMs)))
+   if(d.step===n&&s.event===null&&!s.ended)return finishDuty(d)
+   render()
+   if(s.ended)return ending()
+   if(s.event!==null)return lifeEvent()
+  }else if(out.miss)beep(2)
+  refresh(out.msg,out.miss)
+ }
+ $('dutyButtons').onclick=e=>{
+  e.stopPropagation()
+  const el=e.target.closest('[data-act]')
+  if(el&&!el.disabled){const [,a,v]=el.dataset.act.split(':');handle(a,Number(v))}
+ }
+ if(id===0)canvas.onclick=e=>{
+  const {x,y}=stagePoint(canvas,e)
+  const col=Math.round((x-45)/98),row=Math.round((y-37)/59)
+  if(col>=0&&col<4&&row>=0&&row<3)handle('move',row*4+col-d.cell)
+ }
+ localKeys(canvas,k=>{
+  const dir={a:-1,d:1,w:-4,s:4,arrowleft:-1,arrowright:1,arrowup:-4,arrowdown:4}[k]
+  if(!id&&dir)handle('move',dir)
+  if(id===1&&Math.abs(dir)===4)handle('steer',dir/4)
+  if(k==='e'&&(id===1||id===3))handle(id===1?'brake':'drop',0)
+ })
+ refresh()
+ stageLoop(canvas,(p,t,dt)=>{
+  if(document.hidden)return
+  if(!motion.paused&&motion.dwell>0)motion.dwell-=dt
+  else if(!motion.paused){
+   motion.t+=dt*(motion.slow ? .5 : 1)
+   motion.frame=Math.min(1,motion.frame+dt*7)
+   if(id===1){
+    motion.track+=(d.lane-motion.track)*Math.min(1,dt*16)
+    motion.x=395-(motion.t*(88+14*d.step))%470
+   }else if(id===3)motion.x=192+132*Math.cos(motion.t*(1.9+d.step*.32))
+  }
+  paintDuty(p,d,motion,task,reduce.matches?0:t)
+ })
+}
+function finishDuty(d){
+ const pay=claimDuty(d)
+ if(!pay)return toast(jobProblem(d.id)||'请先完成任务')
+ check();render()
+ if(s.ended)return ending()
+ const review=['两份餐都送到了，汤一滴也没洒。','谢谢师傅，五星好评！','钱数正好，下班回家咯。','最后一块落稳了，师傅点点头。','三个用例全绿，这次可以上线了。','小宇合上本子，说明天还想学。'][d.id]
+ show(icon(jobIcons[d.id])+localJob(d.id)+' · 完工',
+  '<p>'+review+'</p>'+line(dutyTypes[d.id][0]+'　'+d.step+' / '+dutyLimit(d),d.mistakes?'修正 '+d.mistakes+' 次':'一次过关')+
+  (d.trip?line(d.trip.name+' · 跨区加奖',priceTag(d.trip.bonus)):'')+wageSlip(pay)+
+  '<div class="inline">'+btn('work','再找份工作')+btn('close',outdoors()?'继续逛街':'回家看盘','primary')+'</div>')
+ if(pay.promoted||!d.mistakes)celebrate()
+}
+function dropDuty(){
+ if(!s.life.duty)return workView()
+ show('放弃这班？','<p>这班的进度和奖金会清空，不扣精力，不占班次。已经过去的时间不会倒退。</p>'+
+  btn('job:'+s.life.duty.id,'继续工作','primary')+btn('abandonDuty','确认放弃'))
+}
+
+function paintDuty(p,d,m,q,t){
+ const [b,edge,glow,dot]=brushes(p)
+ const ink='#172137',light='#fff1c2',gold='#ffcd62',mint='#7ef1cd',red='#ed7955'
+ function text(label,x,y,color=light,size=15){
+  p.fillStyle=color;p.textAlign='center';p.font=size+'px pixel,sans-serif';p.fillText(label,x,y)
+ }
+ const id=d.id
+ if(id===0){
+  b(0,0,384,188,'#596f56')
+  const X=n=>45+n%4*98,Y=n=>37+Math.floor(n/4)*59
+  for(let i=0;i<12;i++){
+   const x=X(i),y=Y(i)
+   if(i<8&&i%4!==3){
+    for(let k=0;k<3;k++){
+     const u=x+15+k*22,r=y+14
+     b(u+4,r+6,22,26,'#435945')
+     edge(u,r+5,21,22,['#ffc07e','#ebb991','#f6dea0'][k])
+     for(let j=0;j<3;j++)b(u+4+j*5,r+16,3,6,'#624e55')
+     edge(u-1,r,23,13,['#a85e4c','#446478','#c05743'][(k+i)%3])
+     b(u+1,r+2,19,2,'#ffdc9166')
+    }
+   }
+  }
+  for(let i=0;i<4;i++)b(X(i)-14,0,28,188,'#334453')
+  for(let i=0;i<3;i++)b(0,Y(4*i)-13,384,26,'#334453')
+  for(let j=0;j<12;j++){
+   const x=X(j),y=Y(j)
+   for(let k=0;k<4;k++)b(x+16+k*19,y,9,2,'#dbc790')
+   if(j<8)for(let k=0;k<2;k++)b(x,y+16+k*16,2,8,'#dbc790')
+   for(const dx of [-18,18]){
+    dot(x+dx,y+18,7,'#243e37');dot(x+dx,y+16,6,'#378560');dot(x+dx-1,y+13,4,'#93bd53')
+   }
+   if(j===d.block){
+    edge(x-18,y-9,36,16,'#e35749')
+    for(let k=-14;k<=10;k+=8)b(x+k,y-7,4,12,light)
+    b(x-13,y+6,4,8,ink);b(x+9,y+6,4,8,ink)
+   }else if(canDeliverStep(d,d.cell,j-d.cell)){
+    dot(x,y,5,'#214655');dot(x,y,3,mint)
+   }
+  }
+  for(const [i,o] of d.orders.entries()){
+   const current=i===d.step,x=X(o.cell),y=Y(o.cell),color=current?gold:i<d.step?mint:'#9caecb'
+   if(current)glow(x,y,35,'#ffd55fbb')
+   edge(x-26,y-34,52,19,color)
+   text((i<d.step?'✓':i+1+'·')+streetUnits[o.store],x,y-20,ink,14)
+   if(d.cell!==o.cell)stamp(p,'pin',x-7,y-12,1.5,{y:color})
+  }
+  const x=X(m.from)+(X(d.cell)-X(m.from))*m.frame,y=Y(m.from)+(Y(d.cell)-Y(m.from))*m.frame
+  drawMotor(p,4,x,y+12,.69,m.dir,t,true,m.frame<1,m.frame>=1)
+  const o=d.orders[d.step]
+  if(d.cell===o.cell){edge(x-26,y-34,52,19,gold);text(streetUnits[o.store],x,y-20,ink,14)}
+  return
+ }
+ if(id===1||id===3){
+  drawHarbor(p,t,minuteOfDay(),date())
+  if(id===1){
+   const y=i=>80+i*42
+   b(0,53,384,135,'#334057');b(0,52,384,5,'#d0b5a0')
+   for(let i=0;i<14;i++)for(const h of [100,142])b(i*34-(m.t*(88+14*d.step))%34,h,19,2,'#eed6a8')
+   if(m.dwell>0){
+    drawMotor(p,s.car,58,y(d.lane)+12,72/vehicleSizes[s.car][0],1,t,true,false,true)
+    text('到站  ✓',202,99,mint,21)
+    return
+   }
+   const lane=d.stops[d.step][0],py=y(lane)
+   b(m.x-46,py-18,92,37,'#287d6d');b(m.x-46,py-18,92,2,mint);b(m.x-46,py+17,92,2,mint)
+   for(const offset of [-46,44])b(m.x+offset,py-18,2,36,mint)
+   b(m.x-2,py-18,4,36,gold);text('P',m.x+23,py+7,light,20)
+   if(!d.step)drawFigure(p,m.x+35,py+12,.72,{coat:3,eyes:0,cap:0},t)
+   drawMotor(p,s.car,58,y(m.track)+12,72/vehicleSizes[s.car][0],1,t,true,!m.paused)
+   edge(6,6,126,23,ink)
+   text(d.lane===lane&&Math.abs(m.x-94)<=46?'现在刹车！':'距站 '+Math.max(0,Math.round(m.x-94))+' 米',69,23,mint)
+  }else{
+   b(0,150,384,38,'#4b3c49');b(0,149,384,5,'#ce8c62')
+   for(let i=0;i<8;i++)for(let j=0;j<3;j++)edge(5+26*j,136+i*6,25,7,red)
+   for(const x of [154,192,230])for(let j=0;j<26;j++)b(x,22+j*5,2,3,x===192?gold:light)
+   function brick(x,y){
+    edge(x-40,y,80,19,'#ab4d42');b(x-38,y+1,76,4,'#ffbc78')
+    for(let i=0;i<5;i++)b(x-36+i*15,y+7,12,7,'#853b3a')
+   }
+   d.wall.forEach((x,i)=>brick(x,131-i*19))
+   b(m.x-1,0,3,20,ink);edge(m.x-8,9,16,10,gold)
+   if(!(m.dwell>0))brick(m.x,18)
+   drawFigure(p,322,164,1.45,{...wearing(),cap:8},t,-1)
+  }
+  if(m.paused){b(0,0,384,188,'#050f21b0');text('暂停中',192,99,gold,23)}
+  return
+ }
+ // The desk reuses the player's outfit, warm window light and shop sprites.
+ b(0,0,384,188,'#7b4b43')
+ for(let i=0;i<16;i++)b(i*26,0,24,188,'#ad6d4e')
+ edge(7,6,370,136,'#563642')
+ edge(11,10,362,128,id===5?'#20524a':id===4?'#182640':'#425669','#ffcc83')
+ if(id===2){
+  for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+   const x=16+i*29,y=16+j*35
+   edge(x,y,28,30,'#34404d');stamp(p,['ramen','bento','supplies'][(i+j)%3],x+3,y+4,1.3)
+   b(x,y+27,29,4,'#be8055')
+  }
+  edge(196,16,170,100,'#11283a','#e8ac67')
+  text(q.title,281,40,gold,17)
+  text('实收   ¥'+q.cash,281,69,light,20)
+  text('找零   ¥'+d.paid,281,98,mint,20)
+ }else{
+  text(id===5?'弄堂小课堂   /   数学':'PATCH   /   工单 0'+(d.step+1),192,33,gold,17)
+  b(67,43,250,1,'#91daca66')
+  text(q.title,192,67,mint,17)
+  text(q.body,192,94,light,14)
+  if(id===5){
+   for(let j=0;j<5;j++)b(166+j*13,131,10,3,j%2?light:gold)
+  }else text('> 测试未通过 _',192,121,red)
+ }
+ drawFigure(p,53,172,1.53,wearing(),t,1,false,age()>=42)
+ drawFigure(p,323,178,id===5?1.2:1.5,{coat:3,cap:0,eyes:0},t,-1)
+ edge(0,153,384,36,'#603542');b(0,155,384,6,'#da9258')
+ for(let i=0;i<5;i++)b(0,161+i*6,384,1,'#744645')
+ stamp(p,id===2?'coins':id===5?'book':'laptop',166,124,2.8)
+ glow(215,133,72,'#ffd48438')
+}
+
+;
 function large(id){
  const item=chartItem(id)
  show(item.name+(item.simulated?' · 模拟行情':'')+' · <span id="largeDate">'+dateStr(calendar[s.day])+'</span>',`<div id="liveDetail">${indexDetail(item)}</div><div class="tools"><div>${periods()}</div><span id="bigMa"></span></div><div class="graph" id="large" data-stock="${id}"><canvas></canvas><div hidden class="tooltip"></div></div><small><b class="gold" id="detailTime">${phase()} ${clockLabel()}</b> · ${period===-1?'模拟分时 · 蓝线为现价，金线为均价':'不复权 K 线'} · 下方为成交量 · 滑动查看详情</small>`,true)
@@ -8363,7 +8919,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。排班会让时间往前走，遇到际遇或约会会停下。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。按 Q 或点顶部手机随身看盘，关掉后继续走。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 8 点，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。工作分段推进时间，完工才结薪，点「继续工作」能续上未完的一班。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 8 点，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -8371,13 +8927,20 @@ function source(){
 }
 function actions(act){
  const [a,v,u]=act.split(':'),id=Number(v)
+ if(['jump','sleep','skipTime','goDate','buy','sell','reset','settings','restore'].includes(a)&&streaming){
+  streaming=false;drawClock();syncStream()
+ }
  if(lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
  if(a==='period'){
-  period=id;$('periods').innerHTML=periods();chart()
+  period=id;$('periods').innerHTML=periods();chart();paintMonitor()
   if(modal.open&&$('large'))large(Number($('large').dataset.stock))
   return
  }
  switch(a){
+  case 'dockOpen':toggleMonitor();break
+  case 'stream':toggleStream();break
+  case 'closings':closingBook();break
+  case 'hideSlip':hideClosing();break
   case 'street':travel(true);break
   case 'inside':travel(false);break
   case 'guide':guide();break
@@ -8472,6 +9035,9 @@ function actions(act){
   case 'asset':asset(v,+u);break
   case 'work':workView();break
   case 'job':job(id);break
+  case 'leaveDuty':finish('已保留进度，点「继续工作」接着做');break
+  case 'dropDuty':dropDuty();break
+  case 'abandonDuty':delete s.life.duty;render();workView();break
   case 'jump':jumpMenu();break
   case 'skipTime':skipTime(id);break
   case 'alerts':alertsMenu();break
@@ -8497,12 +9063,12 @@ document.addEventListener('click',e=>{
  if(!button||button.disabled)return
  $('toast').className=''
  const act=button.dataset.act
- if(!['lane','sound'].includes(act.split(':')[0]))beep(act.startsWith('confirm')?1:0)
+ if(!['lane','sound','duty'].includes(act.split(':')[0]))beep(act.startsWith('confirm')?1:0)
  actions(act)
 })
 modal.addEventListener('cancel',e=>{if(modal.dataset.lock==='yes')e.preventDefault()})
 modal.addEventListener('click',e=>{if(e.target===modal&&modal.dataset.lock!=='yes')dismiss()})
-modal.addEventListener('close',()=>{if(!modal.open){jobScene=null;if(content.contains($('toast')))document.body.append($('toast'));content.replaceChildren()}})
+modal.addEventListener('close',()=>{if(!modal.open){if(content.contains($('toast')))document.body.append($('toast'));content.replaceChildren();dockScreen()}})
 let firstLaunch
 gameBoot.start(()=>{
  firstLaunch=!restore('auto')

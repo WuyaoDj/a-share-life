@@ -1,6 +1,6 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
@@ -20,6 +20,106 @@ function regression(assert){
   if(dayNumber()===d){sleepUntilMorning();settle()}
   assert.equal(dayNumber(),d+1)
  }
+ function completeShift(id,trip=null){
+  const cash=s.cash,income=s.income,energy=s.energy,shifts=s.shift
+  let d=s.life.duty=newDuty(id,trip)
+  const seed=s.seed
+  assert.equal(claimDuty(d),null)
+  for(let i=0;i<dutyLimit(d);i++){
+   // Reload in the middle of the task. Reject stale instances and wrong answers.
+   const prev=d
+   d=s.life.duty=JSON.parse(JSON.stringify(d))
+   assert.equal(claimDuty(prev),null)
+   if(!id){
+    const {cell,dish}=d.orders[i]
+    const before=d.cell
+    judgeDuty(d,'move',-99)
+    assert.equal(d.cell,before)
+    while(d.cell!==cell){
+     const ahead=[-1,1,-4,4].find(j=>canDeliverStep(d,d.cell,j)&&deliveryDistance(d,d.cell+j,cell)<deliveryDistance(d,d.cell,cell))
+     assert.notEqual(ahead,undefined)
+     judgeDuty(d,'move',ahead)
+    }
+    if(trip)assert.ok(judgeDuty(d,'give',(dish+1)%4).miss)
+    assert.ok(judgeDuty(d,'give',dish).done)
+   }else if(id===1){
+    assert.ok(judgeDuty(d,'brake',0,{x:300}).miss)
+    while(d.stops[i][0]!==d.lane)judgeDuty(d,'steer',Math.sign(d.stops[i][0]-d.lane))
+    assert.ok(judgeDuty(d,'brake',0,{x:95}).done)
+   }else if(id===2){
+    assert.ok(judgeDuty(d,'pay').miss)
+    const q=dutyPuzzle(d)
+    for(let n=0;n<q.cash-q.bill;n++)judgeDuty(d,'coin',1)
+    assert.ok(judgeDuty(d,'pay').done)
+   }else if(id===3){
+    assert.ok(judgeDuty(d,'drop',0,{x:54}).miss)
+    assert.ok(judgeDuty(d,'drop',0,{x:196}).done)
+   }else{
+    const q=dutyPuzzle(d)
+    assert.equal(new Set(q.options).size,3)
+    const index=q.options.indexOf(q.answer)
+    assert.ok(judgeDuty(d,'answer',(index+1)%3).miss)
+    assert.ok(judgeDuty(d,'answer',index).done)
+   }
+   assert.equal(d.step,i+1)
+   assert.equal(s.cash,cash);assert.equal(s.energy,energy);assert.equal(s.shift,shifts)
+   if(i+1<dutyLimit(d))assert.equal(claimDuty(d),null)
+  }
+  assert.equal(seed,s.seed)
+  const pay=claimDuty(d)
+  assert.ok(pay)
+  assert.equal(pay.bonus,dutyScore(d)+(trip?.bonus||0))
+  assert.equal(s.income-income,pay.wage+pay.bonus)
+  assert.equal(claimDuty(d),null)
+  assert.equal(s.energy,energy-energyCost(id))
+  assert.equal(s.shift,shifts+1);balanced()
+ }
+ for(let id=0;id<6;id++){
+  init()
+  if(id===1)changeAsset('car',1)
+  if(id===4)s.course=true
+  completeShift(id,id<2?{name:'码头',bonus:60}:null)
+ }
+ init()
+ s.life.jobs.pop();delete s.life.dayBook
+ const original=JSON.stringify(s.life.jobs)
+ startChronicle(true)
+ assert.equal(s.life.jobs.length,6)
+ assert.equal(JSON.stringify(s.life.jobs.slice(0,5)),original)
+ completeShift(5);completeShift(2);assert.ok(jobProblem(0))
+ markTo(closeAt*minuteMs)
+ assert.ok(s.life.closings[0].partial)
+ assert.equal(s.life.closings[0].wages,s.life.wages)
+ init()
+ assert.equal(trade(maxBuy(),false),undefined)
+ const size=position().qty
+ completeShift(5)
+ spend(16);earn(37)
+ markTo((closeAt-2)*minuteMs)
+ streaming=true;tickClock(1000)
+ assert.equal(minuteOfDay(),closeAt)
+ assert.equal(streaming,false)
+ assert.equal(position().qty,size);assert.equal(available(),0)
+ const slip=s.life.closings[0]
+ assert.equal(slip.net,round2(slip.pnl+slip.wages+slip.other-slip.spent))
+ assert.equal(slip.other,37);assert.equal(slip.worth,worth())
+ const frozen=JSON.stringify(slip)
+ spend(17);settleChronicle()
+ assert.equal(s.life.closings.length,1)
+ assert.equal(frozen,JSON.stringify(slip))
+ settle();tomorrow();tomorrow();tomorrow()
+ assert.equal(s.life.closings.length,1);assert.equal(available(),size)
+ markTo(closeAt*minuteMs)
+ assert.equal(s.life.closings.length,2)
+ const monday=s.life.closings[0]
+ assert.equal(monday.spent,streetPrices().food+streetPrices().rent)
+ assert.equal(monday.wages,0)
+ init()
+ s.priceAlerts=[{id:1,target:1,up:true}]
+ streaming=true;tickClock(1100)
+ assert.equal(minuteOfDay(),openAt+1);assert.equal(streaming,false)
+ assert.ok(s.priceAlerts[0].hit)
+ console.log('Six interactive shifts, interrupted work, once-only pay, closing snapshots, holidays and live replay stops passed.')
  init()
  // Quotes and paperwork use the actual fill, including sub-lot exits and buying fees.
  const initial=s.cash
@@ -145,14 +245,14 @@ function regression(assert){
  assert.equal(vaultMove(-1000000),false)
  init(20140707,5000)
  s.life.split=20
- assert.equal(runShifts(0,16).done,16)
+ for(let i=0;i<16;i++){completeShift(0);tomorrow()}
  assert.equal(rankOf(s.life.jobs[0]),3)
  assert.ok(savings()>0)
  assert.ok(expandBusiness(0));tomorrow()
  assert.ok(s.life.jobs[0].returns>0);balanced()
  assert.equal(s.trades,0)
- assert.equal(runShifts(1,1).done,0)
- assert.equal(runShifts(4,1).done,0)
+ assert.ok(jobProblem(1))
+ assert.ok(jobProblem(4))
  init(20140707)
  const r=meetPartner('lan')
  meetPartner('rain')
@@ -163,7 +263,10 @@ function regression(assert){
  tomorrow();together('lan',1)
  assert.ok(commitRelationship('lan'));assert.ok(together('rain',1))
  assert.ok(familyChoice('plan'));tomorrow()
- assert.equal(runShifts(2,5).done,0)
+ assert.equal(s.life.family.appointment,dayNumber())
+ const appointment=s.life.family.appointment
+ completeShift(2)
+ assert.equal(s.life.family.appointment,appointment)
  assert.ok(together('lan',0))
  markTo(18*3600000);assert.equal(together('lan',1),undefined)
  assert.equal(s.life.family.appointment,0)

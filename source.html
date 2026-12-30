@@ -33,6 +33,7 @@
 <button class="btn sleep" id="sleep" data-act="sleep" title="睡到明早 08:00，结算一天开支"><i data-i="moon"></i>提前睡觉</button>
 <div class="clock" title="现实 30 分钟为游戏一天"><time id="clock"></time><span id="rate">48×</span></div>
 </header>
+<div id="monitorSlot"></div>
 <div id="district" hidden>
 <canvas id="world" tabindex="0" aria-label="沪上街区，用方向键移动，E 互动，或直接点击人物和建筑"></canvas>
 <div class="hud">
@@ -74,7 +75,7 @@
 </div>
 </div>
 <nav>
-<button data-act="work"><i data-i="bike"></i>去打工</button>
+<button data-act="work"><i data-i="bike"></i><span id="workLabel">去打工</span></button>
 <button data-act="shop"><i data-i="cart"></i>逛商店</button>
 <button data-act="estate"><i data-i="house"></i>买房买车</button>
 <button data-act="rest"><i data-i="bed"></i>休息</button>
@@ -87,7 +88,7 @@
 <section class="money">
 <div class="panel wallet">
 <div class="heading"><h2><i data-i="coins"></i>净资产<span class="dim">（元）</span></h2><button class="link" data-act="positions">我的持仓 <i data-i="right"></i></button></div>
-<div class="worth"><strong id="worth"></strong><div>今日盈亏<span id="pnl"></span></div></div>
+<div class="worth"><strong id="worth"></strong><div><button class="link" data-act="closings" title="查看收盘账单">今日盈亏 <i data-i="right"></i></button><span id="pnl"></span></div></div>
 <div class="balances"><span>可用现金 <b id="cash"></b></span><span>持仓市值 <b id="marketValue"></b></span></div>
 </div>
 <div class="panel exchange">
@@ -99,6 +100,7 @@
 <button data-act="getMorePrices" class="packProgress" data-download hidden></button>
 <div id="sessionBar">
  <span id="sessionStatus"></span><span class="simTag">模拟分时</span>
+ <button data-act="stream" title="每秒走 10 个交易分钟，至收盘或价格提醒时恢复正常速度">连播</button>
  <button data-act="alerts" title="设置股价提醒"><i data-i="bell"></i>提醒<b id="alertCount"></b></button>
  <button data-act="jump"><i data-i="skip"></i><span id="skipLabel">快进</span></button>
 </div>
@@ -160,6 +162,8 @@
 <script src="life-pages.js"></script>
 <script src="pocket.js"></script>
 <script src="settlement.js"></script>
+<script src="monitor.js"></script>
+<script src="shifts.js"></script>
 <script src="actions.js"></script>
 </body>
 </html>

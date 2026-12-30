@@ -29,10 +29,8 @@ function skyline(){
 }
 skyline()
 window.addEventListener('resize',skyline)
-let jobScene=null
 function animate(t){
  if(outdoors()){
-  if(jobScene&&$('job'))drawJob(t)
   if(!reduce.matches)requestAnimationFrame(animate)
   return
  }
@@ -83,44 +81,9 @@ function animate(t){
  p.fillStyle='#ffc96980';p.fillRect(476+Math.floor(t/130)%72,171,1,54)
  for(let i=0;i<7;i++){p.fillStyle=Math.floor(t/420+i*1.7)%3?'#ff686b':'#64efb4';p.fillRect(679,165+i*7,Math.floor(3+Math.sin(t/300+i)*2),1)}
  if(journey().hat)stamp(p,hats[journey().hat],106,251+Math.round(Math.sin(t/510)),2)
- if(jobScene&&$('job'))drawJob(t)
  if(!reduce.matches)requestAnimationFrame(animate)
 }
 reduce.addEventListener('change',()=>{if(!reduce.matches)requestAnimationFrame(animate)})
-function drawJob(t){
- const p=$('job').getContext('2d'),j=jobScene.id
- const box=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(Math.floor(x),Math.floor(y),w,h)}
- const ink='#161933',base='#354060',sun='#ffde76',teal='#48c8d3',coral='#ec6663'
- box(0,0,216,84,'#83bfea');box(0,30,216,28,'#ffbd96');box(166,10,14,14,sun)
- for(let n=0;n<2;n++)for(let k=0;k<13;k++){
-  const x=k*23-((j<2?t/(95-n*60):0)%276)-23,y=12+(k*13)%21+n*14
-  box(x,y,21,48,n?'#545382':'#9889af')
-  for(let u=0;u<4;u++)for(let v=0;v<5;v++)box(x+2+5*u,y+3+6*v,2,3,(v+k+u)%3?base:sun)
- }
- box(0,55,216,9,'#c8a59e');box(0,64,216,20,base)
- for(let k=0;k<8;k++)box(k*38-(t/14%38),74,20,2,'#ffe9ac')
- const sprite=(name,x,y,scale)=>sprites[name].trim().split('\n').forEach((row,i)=>[...row].forEach((q,k)=>{if(palette[q])box(x+k*scale,y+i*scale,scale,scale,palette[q])}))
- const bob=Math.floor(t/190)%2
- if(j===0){drawMotor(p,4,104,72,1,1,t,true,true);box(45,60,22,1,sun);box(62,65,13,1,sun)}
- if(j===1){
-  const car=canRide()?s.car:1
-  drawMotor(p,car,105,72,92/vehicleSizes[car][0],1,t,true,true)
- }
- if(j===2||j===4){
-  box(0,0,216,84,base);box(4,4,208,60,j===2?'#ffc595':'#675587')
-  for(let k=0;k<4;k++)for(let i=0;i<19;i++){box(8+i*11,12+13*k,8,10,[teal,base,sun,coral][(i+k)%4]);box(5,20+13*k,206,3,ink)}
-  drawFigure(p,93,88,1.6,wearing(),t,0,false,age()>=42)
-  box(0,61,216,23,ink);box(0,63,216,7,'#b57255')
-  box(107,39,48,24,base);box(110,42,42,18,ink)
-  for(let i=0;i<4;i++)box(113,45+i*4,Math.abs(Math.sin(i+t/600))*32+2,2,teal)
-  if(j===2)sprite('cart',32,40,1.5)
- }else if(j===3){
-  box(0,60,216,24,'#996955')
-  for(let k=0;k<4;k++)for(let i=0;i<4;i++)box(5+15*k,41+i*9,14,8,coral)
-  const x=66+Math.abs(120-t/19%240)
-  drawFigure(p,x+10,65,.9,{...wearing(),cap:8},t,1,true,age()>=42);box(x,28+bob,20,5,sun);box(x+9,49+bob,16,8,coral)
- }
-}
 let period=-1
 const colorUp='#ff626f',colorDown='#41dbab'
 function barsFor(id,period){
@@ -134,15 +97,15 @@ function barsFor(id,period){
  }
  return items
 }
-function chart(id=s.stock,big=false){
- const root=$(big?'large':'graph')
+function chart(id=s.stock,big=false,dock=false){
+ const root=$(dock?'dockGraph':big?'large':'graph')
  if(!root)return
  const c=root.querySelector('canvas'),tip=root.querySelector('.tooltip'),p=c.getContext('2d')
  const w=root.clientWidth,h=root.clientHeight,scale=window.devicePixelRatio||1
  if(!w||!h)return
  c.width=w*scale;c.height=h*scale;p.scale(scale,scale);tip.hidden=true
  c.onpointermove=c.onpointerdown=c.onpointerleave=c.onpointercancel=null
- const legend=$(big?'bigMa':'ma')
+ const legend=$(dock?'dockMa':big?'bigMa':'ma')
  legend.textContent=''
  if(period===-1)return drawTape(id,c,p,tip,legend,w,h)
  delete c.dataset.hover
@@ -155,7 +118,7 @@ function chart(id=s.stock,big=false){
  const label=(v,x,y,col='#99a9cd')=>{p.fillStyle=col;p.fillText(v,x,y)}
  const ma=(n,k)=>k<n?null:all.slice(k-n,k).reduce((a,b)=>a+b[2],0)/n
  const showMA=k=>{
-  const el=$(big?'bigMa':'ma')
+  const el=legend
   if(el)el.innerHTML=[5,10].map(n=>'<span>MA'+n+' '+(k<n?'--':(ma(n,k)/100).toFixed(2))+'</span>').join('')
  }
  const draw=hover=>{

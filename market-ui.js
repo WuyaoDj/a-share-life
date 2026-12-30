@@ -25,6 +25,7 @@ function refreshQuotes(){
  if(!outdoors())renderMarket(true)
  else{drawSession();syncPocket()}
  if(modal.open)refreshMarketDialog()
+ paintMonitor()
  if(s.log[0]?.[1]==='市场')$('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
 }
 function refreshMarketDialog(){

@@ -175,22 +175,19 @@ function careerPage(){
    c.owner?'营业中':level===3?'可创业':'再上 '+(levels[level+1]-c.shifts)+' 班')
  }).join('')
  lifeShow(lifeIcon('case','职业生涯'),lifeCard(earnedLine('工资与奖金',l.wages)+earnedLine('经营净收入',l.returns))+
-  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。街机和普通打工都算班次。兼职跑腿计入奖金。</small>'+
+  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。街机挑战和普通打工都要完工才算班次。兼职跑腿计入奖金。</small>'+
   lifePair(btn('arcade','街机打工'),lifeBack()))
 }
 function professionPage(id){
  const path=paths[id],c=s.life.jobs[id],level=rankOf(c),extra=wageExtra(id)
  const problem=jobProblem(id),req=id===1&&!canRide()||id===4&&!s.course
  const pay=jobs[id].slice(2,4).map(x=>priceTag(x+extra)).join(' ~ ')
- const allow=!req&&s.shift<2&&(!s.rest||s.energy>=energyCost(id))
  const ladder=levels.map((n,i)=>`<div class="${i<=level?'passed':''}">${path[i]}<small>${n} 班</small></div>`).join('')
- const blocked=s.life.family.appointment===dayNumber()
  lifeShow(lifeIcon(jobIcons[id],localJob(id)+' · '+path[level]),
   lifeCard('<div class="ranks">'+ladder+'</div>'+lifeBar(c.shifts/16*100)+line('已上 '+c.shifts+' 班',pay+' / 班')+earnedLine('工资与奖金',c.wages))+
   line('精力 '+s.energy+' / 100','今日已上 '+s.shift+' / 2 班')+
-  (req?btn(id===1?'estateTab:car':'shop',problem+' · 前往','primary'):lifePair(btn('job:'+id,problem||'立即上班','primary',!!problem),btn('play:'+id,'亲自上阵','btn',!!problem)))+
-  lifeCard('<h3>连续排班</h3><small>每天上 1 班，必要时午睡，结算开支与持仓并睡到次日。遇到人生际遇、约会日或无法上班就停下。</small>'+
-   (blocked?btn('family','今天有约 · 去赴约'):lifePair(...[1,5,30,90].map(n=>btn('shifts:'+id+':'+n,n+' 天','btn',!allow)))))+
+  lifeCard('<h3>'+dutyTypes[id][0]+'</h3><small>'+dutyTypes[id][3]+' 完成本班后结算工资和奖金，暂离可继续。</small>'+
+   (req?btn(id===1?'estateTab:car':'shop',problem+' · 前往','primary'):btn('job:'+id,problem||'亲自上班','primary',!!problem)))+
   lifeCard('<h3>'+path[4]+'　'+c.owner+' / 3</h3><small>升至最高职级可开张。每家每日预计净收入 '+priceTag(path[6])+'，实际金额有波动。</small>'+
    earnedLine('累计经营收入',c.returns)+
    (c.owner<3?btn('openBiz:'+id,(c.owner?'再开一家':'自主创业')+' · '+priceTag(businessCost(id)),'primary',level!==3||s.cash<businessCost(id)):'<small>已全部开张。</small>'))+
@@ -351,11 +348,6 @@ function lifeAction(a,v,u){
   }
   case 'career':careerPage();break
   case 'profession':professionPage(id);break
-  case 'shifts':{
-   const {done,earned}=runShifts(id,k)
-   lifeResult(()=>professionPage(id),done?'完成 '+done+' 班 · 收入 '+priceTag(earned):jobProblem(id)||'有约在先，今天不排班')
-   break
-  }
   case 'openBiz':run(expandBusiness(id),()=>professionPage(id),paths[id][4]+' 开张！');break
   case 'assets':assetPage();break
   case 'goalSet':l.goal={type:v,id:k,loan:!!loanOffer(v,k,true).principal};lifeResult(assetPage);break

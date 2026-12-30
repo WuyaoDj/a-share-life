@@ -5,7 +5,8 @@ const paths=[
  ['快车司机','专车司机','车队队长','运营经理','沪上车队',9600,305],
  ['便利店员','领班','店长','区域经理','弄堂便利店',4200,195],
  ['搬运工','砌筑师傅','包工头','项目经理','装修工作室',7200,260],
- ['程序学徒','开发工程师','技术主管','合伙人','软件公司',12000,420]
+ ['程序学徒','开发工程师','技术主管','合伙人','软件公司',12000,420],
+ ['陪读助教','家教老师','主讲老师','教研组长','社区自习室',5800,210]
 ]
 const levels=[0,3,8,16]
 const rankOf=c=>levels.filter(n=>c.shifts>=n).length-1
@@ -17,7 +18,12 @@ const dayFrom=n=>Number(new Date(n*86400000).toISOString().slice(0,10).replaceAl
 const yearsFrom=d=>Math.floor((date()-d)/10000)
 const priceTag=n=>'¥'+fmt(n,Number.isInteger(n)?0:2)
 function startChronicle(legacy=false){
- if(s.life){startBlock();return}
+ if(s.life){
+  // Preserve the original career indices and append careers missing in older saves.
+  while(s.life.jobs.length<paths.length)s.life.jobs.push({shifts:0,wages:0,owner:0,returns:0})
+  if(!s.life.dayBook)startDayBook(true)
+  startBlock();return
+ }
  const base=worth()
  s.life={since:date(),legacy,base,baseProfit:s.profit,index:quote(0).price,fees:0,first:null,
   jobs:paths.map(()=>({shifts:0,wages:0,owner:0,returns:0})),wages:0,returns:0,vault:0,split:0,
@@ -25,6 +31,7 @@ function startChronicle(legacy=false){
   friends:{},posts:[],interviews:{},dates:{},family:{support:false,partner:null,married:0,child:0},
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
+ startDayBook(legacy)
  makeResidents();startBlock()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
@@ -78,10 +85,25 @@ function trackLifeOrder(id,sell,qty,price,cost,f){
  if(sell)journey().records.at(-1).net=cost
  marketFeeling()
 }
+// Start just before the midnight costs, so the following 15:00 snapshot
+// includes rent, loan interest and business income, never yesterday's evening.
+function startDayBook(partial=false){
+ const l=s.life
+ l.dayBook={wages:l.wages,income:s.income,expenses:s.expenses,net:worth(),partial}
+}
+function closeDayBook(){
+ const l=s.life,b=l.dayBook
+ const wages=l.wages-b.wages,other=round2(s.income-b.income-wages)
+ const slip={date:date(),pnl:s.pnl,wages,other,spent:round2(s.expenses-b.expenses),
+  net:round2(worth()-b.net),worth:worth(),index:quote(0).change,partial:b.partial}
+ const list=l.closings??=[]
+ list.unshift(slip);list.length=Math.min(list.length,20)
+}
 function settleChronicle(){
  const l=s.life
  if(!l||l.settled===date())return
  l.settled=date()
+ closeDayBook()
  l.lowDays=s.pnl<0?l.lowDays+1:0
  l.redDays+=s.pnl>0?1:0
  if(l.lowDays>=2)temperament(-Math.min(6,l.lowDays),'连续 '+l.lowDays+' 个交易日亏损')
@@ -192,20 +214,4 @@ function newCalendarDay(session){
  }
  houseDay()
  if(eraId(date())!==eraId(dayFrom(n-1)))note('新年代 · '+eras[eraId(date())][1])
-}
-// One shift per calendar day. The normal clock handles all intermediate prices and stops.
-function runShifts(id,count){
- const initial=s.life.jobs[id].wages
- let done=0
- for(let k=0;k<count&&!s.ended&&s.event===null;k++){
-  if(s.life.family.appointment&&dayNumber()>=s.life.family.appointment)break
-  if(s.energy<energyCost(id)&&!s.rest)rest()
-  if(!work(id,true))break
-  done++
-  if(s.mood<65&&!s.rest)rest()
-  elapseGame(dayMs-(s.clockMs||0)+8*3600000)
- }
- const earned=s.life.jobs[id].wages-initial
- if(done)log('打工',localJob(id)+'共上 '+done+' 班，收入 '+priceTag(earned)+'。')
- return {done,earned}
 }

@@ -59,6 +59,7 @@ function render(){
   if(reduce.matches)animate(0)
  }
  $('age').textContent=age()+' 岁'
+ $('workLabel').textContent=s.life.duty?'继续工作':'去打工'
  $('stats').innerHTML=[['heart','健康',s.health,'#ff6275'],['bolt','精力',s.energy,'#ffda5d'],['smile','心情',s.mood,'#54e2ab']].map(([ico,n,val,col])=>`<div class="stat"><div>${icon(ico)}${n}<b>${val}</b></div><span><em style="width:${val}%;--bar:${col}"></em></span></div>`).join('')
  $('talk').textContent=s.speech
  $('recent').innerHTML=s.log.slice(0,3).map(l=>entry(l,true)).join('')
@@ -67,6 +68,7 @@ function render(){
  updateCover()
  syncTown()
  if(!outdoors())renderMarket()
+ dockScreen()
  save()
 }
 function drawWallet(){
@@ -86,7 +88,6 @@ function drawWallet(){
 function show(title,body,wide=false,lock=false){
  stopArcade()
  $('tradeNotice')?.remove()
- jobScene=null
  if($('toast').parentElement===content)document.body.append($('toast'))
  modal.className=wide?'wide':''
  modal.dataset.lock=lock?'yes':''
@@ -94,10 +95,11 @@ function show(title,body,wide=false,lock=false){
  if(place)body='<canvas id="roomStrip" width="384" height="86" aria-hidden="true"></canvas>'+body
  content.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${lock?'':btn('close','×','close')}</div><div class="stack">${body}</div>`
  if(!modal.open)modal.showModal()
+ dockScreen()
  modal.scrollTop=0
  if(place)stageLoop($('roomStrip'),(p,t)=>{roomStrip(p,place,t);return reduce.matches})
 }
-function dismiss(){stopArcade();jobScene=null;modal.close()}
+function dismiss(){stopArcade();modal.close();dockScreen()}
 function finish(message){
  check();dismiss();render()
  if(s.ended)ending()
@@ -110,7 +112,7 @@ function result(error,message){
 }
 function lifeEvent(){
  const [name,text,...options]=choices[s.event]
- show('人生际遇 · '+name,line(dateStr(date())+' · 今日盈亏',colorNum(s.pnl))+'<p>'+text+'</p>'+options.map(([label,delta,m,h],i)=>row('resolve:'+i,label,'心情 '+signed(m,0)+'　健康 '+signed(h,0),delta?signed(delta,0)+' 元':'免费',delta<0&&s.cash< -delta)).join(''),false,true)
+ show('人生际遇 · '+name,(s.life.duty?'<small>已保留'+localJob(s.life.duty.id)+'进度。做完选择可继续工作。</small>':'')+line(dateStr(date())+' · 今日盈亏',colorNum(s.pnl))+'<p>'+text+'</p>'+options.map(([label,delta,m,h],i)=>row('resolve:'+i,label,'心情 '+signed(m,0)+'　健康 '+signed(h,0),delta?signed(delta,0)+' 元':'免费',delta<0&&s.cash< -delta)).join(''),false,true)
 }
 function trading(sell){
  const q=quote(),pos=position(),name=stocks[s.stock].name+(stocks[s.stock].simulated?' · 模拟行情':'')
@@ -163,7 +165,7 @@ function stockList(){
  $('search').oninput()
 }
 function positions(){
- show('我的持仓',btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
+ show('我的持仓',btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
 }
 function positionBody(){
  let list=Object.keys(s.book).map(id=>{
@@ -201,17 +203,7 @@ function asset(type,id){
   return reduce.matches
  })
 }
-function job(id){
- const pay=takeShift(id)
- if(!pay)return toast(jobProblem(id))
- check();render()
- if(s.ended)return ending()
- show(icon(jobIcons[id])+localJob(id),'<canvas id="job" width="216" height="84"></canvas>'+wageSlip(pay)+
-  '<div class="inline">'+btn('work','再找份工作')+btn('close',outdoors()?'继续逛街':'回家看盘','primary')+'</div>')
- jobScene={id};drawJob(0)
- if(pay.promoted)celebrate()
-}
-const jobIcons=['bike','taxi','store','bricks','laptop']
+const jobIcons=['bike','taxi','store','bricks','laptop','book']
 const goodsIcons=['ramen','bento','supplies','hotpot','medical','codebook']
 function menuCard(action,sprite,name,desc,amount,disabled=false,cost=0){
  const energy=cost?`<span class="energyCost" aria-label="消耗精力 ${cost}">${icon('bolt')}−${cost}</span>`:''
@@ -224,7 +216,7 @@ function menuStats(left,a,right,b){
 }
 function jobCards(arcade=false){
  const stats=menuStats('bolt','精力 '+s.energy+' / 100','calendar','今日打工 '+s.shift+' / 2')
- return stats+'<div class="menuList">'+jobs.map(([name,cost,l,h,,desc],i)=>{
+ return stats+'<div class="menuList">'+jobs.slice(0,arcade?5:jobs.length).map(([name,cost,l,h,,desc],i)=>{
   const extra=wageExtra(i),reason=jobProblem(i)
   const reward=arcade?'去挑战':`¥${l+extra}~${h+extra}`
   const hint=arcade?(i<2?'变道捡金币，避开路障':'把握时机，连续命中目标'):desc
@@ -241,8 +233,12 @@ function shopView(){
  show(icon('cart')+'生活商店',stats+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
 }
 function workView(){
- show(icon('case')+'打工补仓',btn('career',icon('cup')+'职业生涯 · 晋升 / 排班 / 创业')+btn('arcade',icon('stick')+'街机打工 · 亲自上阵赚奖金','primary arcadeEntry')+
- '<small>赶时间？点下面的工作可直接结算基础工资。</small>'+jobCards()+
+ const d=s.life.duty
+ if(d)return show(icon(jobIcons[d.id])+'未完工 · '+localJob(d.id),
+  '<p>'+dutyTypes[d.id][3]+'</p>'+line('已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
+  btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续这班工作'),'primary',!!jobProblem(d.id))+btn('dropDuty','放弃这班，换份工作'))
+ show(icon('case')+'打工补仓','<small>亲手完工才结薪。每班推进约 1 小时，中途可暂离。下方为底薪，表现好另有奖金。</small>'+jobCards()+
+ btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+btn('arcade',icon('stick')+'街机挑战 · 另选玩法')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }
 function showPnl(){

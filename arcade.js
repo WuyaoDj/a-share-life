@@ -1,33 +1,34 @@
 'use strict'
-// Protect base wages even if the player exits or reloads midway through the challenge.
+// Both wages and bonuses are earned only at the end of a completed challenge.
 let match=null
 function stopArcade(){
  if(match){cancelAnimationFrame(match.frame);match=null}
 }
 function arcadeMenu(){
- show(icon('stick')+'街机打工',jobCards(true)+btn('work',icon('case')+'返回快速打工'))
+ if(s.life.duty)return workView()
+ show(icon('stick')+'街机打工',jobCards(true)+btn('work',icon('case')+'返回打工大厅'))
 }
 function arcadeReady(id){
  const road=id<2
  show(icon(jobIcons[id])+localJob(id),`<canvas class="race" id="playfield" width="384" height="214"></canvas>
  <p>${road?'点击车道或按 ↑ ↓ / W S 变道，吃金币，避开红色路障。每枚金币 25 元，撞到路障扣 20 元奖金。':'瞄准绿色区域，按空格或点按钮出手。共 5 次机会，命中一次加 50 元，正中黄心再加 25 元。'}</p>
- <small>开工就结算基础工资，退出也不会丢失。完美通关可解锁橘子的骑手头盔。</small>
+ <small>完成全程并至少收集 5 枚金币或命中 3 次才结薪。提前退出不计班次。完美通关可解锁橘子的骑手头盔。</small>
  ${btn('launch:'+id,'开工 · 精力 -'+energyCost(id),'primary')+btn('arcade','换个工作')}`)
  paintArcade({id,time:0,track:1,items:[{x:190,lane:1},{x:190,lane:0,bad:true},{x:310,lane:2}],effects:[],center:.6})
 }
 function launchArcade(id){
  if(jobProblem(id))return toast(jobProblem(id))
- const pay=takeShift(id);check();render()
- if(s.ended)return ending()
+ if(s.life.duty)return workView()
  const road=id<2
  show(icon(jobIcons[id])+localJob(id)+' · 加班挑战',`<div class="line"><b id="rscore" class="gold"></b><b id="remaining"></b></div><canvas id="playfield" class="race" width="384" height="214"></canvas>
  <div class="inline">${road?btn('lane:-1','↑ 上移','primary')+btn('lane:1','↓ 下移','primary'):btn('lane:0',['','','扫码！','放砖！','提交！'][id],'primary')}</div>
- <div class="inline">${btn('pause','暂停')+btn('cashout','提前收工')}</div>`,false,true)
- const g=match={id,road,pay,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}
+ <div class="inline">${btn('pause','暂停')+btn('cashout','退出 · 不结薪')}</div>`,false,true)
+ const g=match={id,road,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}
  if(road){
-  let lane=1
+  // A parked player can collect only four coins, below the five-coin minimum.
+  const offset=Math.floor(rnd()*3)
   for(let i=0;i<12;i++){
-   lane=i===0?1:lane===1?rnd()<.5?0:2:1
+   const lane=(offset+i+(Math.floor(i/3)%2?1:0))%3
    const x=405+i*176
    g.items.push({x,lane})
    const bad=(lane+1+(rnd()<.5?1:0))%3
@@ -98,6 +99,10 @@ function tickArcade(t){
 function cashout(){
  const g=match
  if(!g)return
+ const complete=g.road?g.items.at(-1).x<0:g.tries>=5
+ if(!complete||g.hits<(g.road?5:3))return show('本次未完工','<p>'+(complete?'还差一点，'+(g.road?'至少收集 5 枚金币。':'至少命中 3 次。'):'已退出挑战。')+'不发工资，也不扣精力和班次。</p>'+btn('play:'+g.id,'再试一次','primary')+btn('work','换个工作'))
+ g.pay=takeShift(g.id)
+ if(!g.pay){stopArcade();return finish(jobProblem(g.id))}
  const j=journey(),perfect=g.hits===(g.road?12:5)
  if(g.road){j.orders+=g.hits;j.streetBest=Math.max(j.streetBest,g.hits)}
  if(perfect){if(!j.perfect)j.hat=1;j.perfect++}

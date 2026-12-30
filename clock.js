@@ -1,5 +1,6 @@
 'use strict'
-const clockRate=48
+const clockRate=48,streamRate=600
+let streaming=false
 const dayMs=86400000
 
 function clockLabel(){
@@ -8,7 +9,7 @@ function clockLabel(){
 
 function drawClock(){
  const label=clockLabel()
- const rate=s.ended?'结束':s.event!==null?'暂停':clockRate+'×'
+ const rate=s.ended?'结束':s.event!==null?'暂停':(streaming?streamRate:clockRate)+'×'
  if($('clock').textContent!==label){$('clock').textContent=label;updateLifeHUD()}
  if($('rate').textContent!==rate)$('rate').textContent=rate
  const device=$('pocketClock')
@@ -17,7 +18,7 @@ function drawClock(){
 
 // One path for natural time, fast-forward and early bed. Stop for decisions.
 function elapseGame(amount){
- const start=date()
+ const start=date(),alerts=streaming?(s.priceAlerts||[]).filter(a=>!a.hit):[]
  while(amount>0&&!s.ended&&s.event===null){
   const now=s.clockMs||0
   let stop=dayMs
@@ -25,11 +26,15 @@ function elapseGame(amount){
    const m=minuteOfDay()
    stop=closeAt*minuteMs
    // Holdings can hit a new peak or a game ending even during a skip.
-   if(Object.keys(s.book).length)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
+   if(Object.keys(s.book).length||streaming)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
   }
   const step=Math.min(amount,stop-now)
   markTo(now+step)
   amount-=step
+  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
+   streaming=false
+   break
+  }
   if(s.clockMs>=dayMs){
    advance(1,false,true)
    // No next date exists on the final historical session. Keep its closing valuation.
@@ -38,8 +43,13 @@ function elapseGame(amount){
  }
  return start!==date()
 }
+const streamAllowed=()=>!s.ended&&s.event===null&&unfinished()
 function tickClock(elapsed){
- return elapseGame(elapsed*clockRate)
+ if(!streaming)return elapseGame(elapsed*clockRate)
+ if(!streamAllowed()){streaming=false;return false}
+ // Streaming shares all normal price, fee and alert boundaries. Bound a
+ // delayed frame so a backgrounded browser cannot race through a session.
+ return elapseGame(Math.min(1500,elapsed)*streamRate)
 }
 function sleepUntilMorning(){
  if(s.ended||s.event!==null)return false
@@ -67,16 +77,20 @@ function sleepNow(){
 }
 
 function updateClock(elapsed){
- if(s.ended||s.event!==null)return drawClock()
+ if(s.ended||s.event!==null){streaming=false;return drawClock()}
  const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
- const newDay=tickClock(elapsed)
+ const playing=streaming,newDay=tickClock(elapsed)
+ if(playing!==streaming)syncStream()
  drawClock()
  const current=phase(),changed=before!==current
  if(newDay||s.ended||s.event!==null||(changed&&current==='已收盘')){
   showNewDay(wasReady)
  }else if(changed||(unfinished()&&index!==minuteIndex(minuteOfDay()))){
   refreshQuotes()
- }else drawSession()
+ }else{
+  drawSession()
+  if(!monitorDock.hidden&&$('dockPhase').textContent.indexOf(clockLabel())<0)paintMonitor()
+ }
 }
 
 function showNewDay(wasReady){
@@ -108,6 +122,8 @@ function startClock(){
  setInterval(update,250)
  setInterval(()=>save(),15000)
  document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)streaming=false
+  syncStream()
   update()
   if(document.hidden)save()
  })

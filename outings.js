@@ -34,8 +34,8 @@ function visitOuting(o){
    btn('locate:wang',icon('pin')+'去找老王','primary')+btn('close','先逛逛'))
  }
  if(id==='hotel'){
-  const reason=jobProblem(1)
-  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。开车把他送到滨江路，停车下客后结算工资和奖金。</p>'+
+  const reason=s.life.duty?'先完成手里的工作':jobProblem(1)
+  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。导航到滨江路，再手动变道、靠站，完成接送后领工资和奖金。</p>'+
    line('占一次打工 · 精力 −'+energyCost(1),'另奖 ¥380')+btn('outing:hotel',reason||'接单 · 去取车','primary',!!reason))
  }
  if(id==='conference'){
@@ -51,6 +51,7 @@ function visitOuting(o){
 function outing(id,choice,asOf){
  if(here(id)?.zone!==zoneId()||!outdoors())return
  if(id==='hotel'){
+  if(s.life.duty)return workView()
   if(jobProblem(1))return toast(jobProblem(1))
   return locate('vehicle',{to:'ferry',bonus:380})
  }

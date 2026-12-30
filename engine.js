@@ -51,11 +51,12 @@ for(const [ticker,realName,name,start] of STOCK_CATALOG){
 const homes=[['出租屋',0,0],['郊区一居室',180000,1],['市区两居室',580000,2],['黄浦江景房',1680000,4],['陆家嘴大平层',5800000,6],['独栋别墅',16880000,8]]
 const cars=[['共享单车',0,0],['二手桑塔纳',32000,90],['国产新能源',128000,180],['宝马五系',428000,250],['小电驴',2800,0],['保时捷 911',1580000,390],['劳斯莱斯',6600000,620]]
 const jobs=[
- ['送外卖',32,148,205,-2,'骑上小电驴，和倒计时赛跑。'],
- ['跑滴滴',36,240,320,-3,'穿过晚高峰，挣点油钱。'],
- ['便利店值班',22,90,130,1,'整理货架，顺便听听街坊的消息。'],
- ['工地搬砖',52,235,300,-6,'一块一块，把本金搬回来。'],
- ['接单写代码',42,310,460,-4,'修好了别人的程序，能修好账户吗？']
+ ['送外卖',32,148,205,-2,'认清门牌、绕开路障，把两份餐送对。'],
+ ['跑滴滴',36,240,320,-3,'变道接人，踩准刹车，平稳送到站。'],
+ ['便利店值班',22,90,130,1,'看小票，用零钱给两位顾客找零。'],
+ ['工地搬砖',52,235,300,-6,'看准吊钩，垒起一面整齐的砖墙。'],
+ ['接单写代码',42,310,460,-4,'读测试用例，修好三段出错的程序。'],
+ ['家教辅导',28,180,260,2,'看学生的草稿，讲思路、改错题、做练习。']
 ]
 const goods=[
  ['泡面加蛋',12,18,0,-2,0,'精力 +18，心情 -2'],
@@ -185,7 +186,7 @@ function work(id,quiet=false){
  const wage=Math.round(low+rnd()*(high-low))+wageExtra(id)
  adjust(-energyCost(id),id===3?-2:0,mood);earn(wage);s.shift++;s.worked++
  if(s.life)creditWork(id,wage)
- if(!quiet){log('打工',(s.life?localJob(id):title)+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！'][id])}
+ if(!quiet){log('打工',(s.life?localJob(id):title)+'，赚到 '+wage+' 元。');say(['又多了一点补仓钱！','车轮一转，黄金万两。','站了一天，腿都麻了。','砖比股票踏实。','今天的代码没有报错！','这道题他终于会举一反三了！'][id])}
  return wage
 }
 function shop(id){
@@ -270,6 +271,7 @@ function advance(count=1,auto=false,singleDay=false){
     if((s.energy<energyCost(id)||s.mood<45||s.health<65)&&!s.rest){s.rest=true;adjust(45,4,10)}
     gain+=work(id,true)
   }
+  if(s.life)startDayBook()
   const old=marketValue(),lastAge=age()
   if(s.intraday)s.clockMs=0
   const tomorrow=new Date(utcDate(date())+86400000)

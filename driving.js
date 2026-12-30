@@ -51,12 +51,12 @@ function drive(trip={}){
  const job=s.car===4?0:1
  const jobName=s.car===4?'送餐':s.car===6?'贵宾接送':s.car>=3?'商务专车':'网约车'
  const reward=s.car===4?60:s.car===6?360:s.car===5?220:95
- const ready=s.car&&!jobProblem(job)
+ const ready=s.car&&!s.life.duty&&!jobProblem(job)
  show(rideEmblem+cars[s.car][0]+' · 沪上兜风',mapPanel(true)+
   '<div class="tripLine"><b id="driveSpeed"></b><span id="driveHint"></span><small id="remaining"></small></div>'+
   '<div class="drivingKeys"><div class="drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
-  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
-  '<small>点建筑或车位导航，方向键接管。下车保存行程并结算订单，途中关闭会回到原处。</small>',true)
+  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:s.life.duty?'有工作待完成':jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
+  '<small>点建筑或车位导航，方向键接管。抵达后手动完成片区配送或接送才结薪。途中关闭会回到原处。</small>',true)
  modal.classList.add('suite','atlas','driveMap')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
  function navigate(o,walk=false){
@@ -108,7 +108,7 @@ function drive(trip={}){
   const title=preview?'选择目的地':canPark?stop.name+'下车':'开到 P 位下车'
   if(park.textContent!==title)park.textContent=title
   park.disabled=!canPark
-  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已送达 · 下车领工资':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
+  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已到片区 · 下车开工':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
   if(hint.textContent!==msg)hint.textContent=msg
   const speed=Math.round(v.speed*.105)+' km/h'
   if($('driveSpeed').textContent!==speed)$('driveSpeed').textContent=speed
@@ -132,11 +132,10 @@ function parkVehicle(){
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
  let message='已停靠 · '+district().name+' · '+stop.name
  if(v.job){
-  const {job,bonus}=v.job,pay=takeShift(job)
-  if(pay){
-   payBonus(pay,bonus);log('打工','跨区送达'+stop.name+'，额外奖金 '+bonus+' 元。')
-   message='送达 · '+paySummary(pay)
-  }else message=jobProblem(job)
+  const {job:id,bonus}=v.job
+  ride=null;resetMove();finish();camera(true)
+  if(!modal.open)job(id,{name:stop.name,bonus})
+  return
  }
  ride=null;resetMove();finish(message);camera(true)
  if(v.walk&&!modal.open&&v.target===stop)locate(v.walk)
