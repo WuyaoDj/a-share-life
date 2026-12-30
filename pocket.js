@@ -40,8 +40,8 @@ function openPocket(){
    <button id="pocketStar" data-act="watchStock:${s.stock}"></button>
    <div id="pocketPrice"></div>
   </div>
-  <div id="pocketChart" class="graph"><canvas aria-label="模拟分时图，轻触查看已走过的行情"></canvas><div class="tooltip" hidden></div></div>
-  <div class="tapeKey"><span>模拟分时</span><span id="pocketMean"></span><small>成交量 · 手</small></div>
+  <div id="pocketChart" class="graph"><canvas aria-label="分时图，轻触查看已走过的行情"></canvas><div class="tooltip" hidden></div></div>
+  <div class="tapeKey"><span id="pocketMean"></span><small>成交量 · 手</small></div>
   <div id="pocketBalance"></div>
   <div class="pocketTools">
    ${btn('pocketList:owned',icon('case')+'持仓')+btn('pocketList:watch',icon('bars')+'自选')+btn('alerts',icon('bell')+'提醒')}

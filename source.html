@@ -30,7 +30,7 @@
 <button data-act="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
 <button data-act="settings" title="设置与存档" aria-label="设置与存档"><i data-i="gear"></i></button>
 </div>
-<button class="btn sleep" id="sleep" data-act="sleep" title="睡到明早 08:00，结算一天开支"><i data-i="moon"></i>提前睡觉</button>
+<button class="btn sleep" id="sleep" data-act="sleep" title="睡到明早 09:00，结算一天开支"><i data-i="moon"></i>提前睡觉</button>
 <div class="clock" title="现实 30 分钟为游戏一天"><time id="clock"></time><span id="rate">48×</span></div>
 </header>
 <div id="monitorSlot"></div>
@@ -99,7 +99,7 @@
 </div></div>
 <button data-act="getMorePrices" class="packProgress" data-download hidden></button>
 <div id="sessionBar">
- <span id="sessionStatus"></span><span class="simTag">模拟分时</span>
+ <span id="sessionStatus"></span>
  <button data-act="stream" title="每秒走 10 个交易分钟，至收盘或价格提醒时恢复正常速度">连播</button>
  <button data-act="alerts" title="设置股价提醒"><i data-i="bell"></i>提醒<b id="alertCount"></b></button>
  <button data-act="jump"><i data-i="skip"></i><span id="skipLabel">快进</span></button>
@@ -109,7 +109,7 @@
 <div id="ticker"></div>
 <div class="quote"><button data-act="stocks" id="stock"></button><div id="price"></div></div>
 <div class="tools"><div id="periods"></div><span id="ma"></span><button class="expand" data-act="expand" aria-label="放大图表" title="放大图表"><i data-i="expand"></i></button></div>
-<div class="graph" id="graph"><canvas id="chart" aria-label="模拟分时、K线及成交量"></canvas><div class="tooltip" hidden></div></div>
+<div class="graph" id="graph"><canvas id="chart" aria-label="分时、K线及成交量"></canvas><div class="tooltip" hidden></div></div>
 <div id="holding"></div>
 <div class="trades"><button class="buy" data-act="buy"><i data-i="up"></i>买入</button><button class="sell" data-act="sell"><i data-i="up"></i>卖出</button></div>
 </div>

@@ -819,7 +819,6 @@ nav button i,.menuArt i{filter:drop-shadow(0 2px #091520) drop-shadow(0 0 7px #f
 #sessionStatus:before{content:"";width:6px;height:6px;background:#c6a96e;box-shadow:0 0 5px #ffc76873}
 #sessionStatus.live{color:#9ff4db}
 #sessionStatus.live:before{background:#6fffd4;box-shadow:0 0 8px #48ffdc99}
-.simTag{font-size:12px;color:#b0c3cf;padding:2px 4px;border:1px solid #53636d;border-radius:2px}
 #sessionBar button{padding:4px 6px;min-height:28px;color:var(--gold);background:#39434a;border:1px solid #81735c;border-radius:3px;font-size:14px}
 #sessionBar button:first-of-type{margin-left:auto}
 #sessionBar button:hover{background:#51432f;border-color:var(--gold)}
@@ -842,7 +841,6 @@ nav button i,.menuArt i{filter:drop-shadow(0 2px #091520) drop-shadow(0 0 7px #f
 @container(max-width:340px){
  #sessionBar button{padding:3px 5px}
  #sessionBar i{display:none}
- .simTag{border:0;padding:0 3px}
 }
 @container(max-width:290px){
  #ma span{display:none}
@@ -1333,7 +1331,6 @@ body>#closingTicket{position:fixed;left:max(3vw,(100vw - 1180px)/2);top:clamp(85
  #dockTitle{font-size:14px}
  #dockPrice,#dockChange{font-size:13px}
  #dockShort,#dockShort b{font-size:12px}
- .simTag{display:none}
 }
 @media(prefers-reduced-motion:reduce){#closingTicket{animation:none}}
 

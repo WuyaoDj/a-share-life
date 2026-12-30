@@ -99,7 +99,7 @@ function paintMonitor(){
 }
 function latestSummary(){
  const a=s.life.closings?.[0]
- return a?'<span>'+dateStr(a.date).slice(5)+' 收盘　净变动 '+colorNum(a.net)+'</span>':'<span>模拟分时　·　15:00 收盘结算</span>'
+ return a?'<span>'+dateStr(a.date).slice(5)+' 收盘　净变动 '+colorNum(a.net)+'</span>':'<span>15:00 收盘结算</span>'
 }
 function miniTrace(q){
  const p=$('dockMini').getContext('2d')

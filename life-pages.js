@@ -139,7 +139,7 @@ function familyPage(){
  body+=lifeCard('<h3>爸妈来电</h3><p>“股票的事情先放一放，晚上回来吃饭吗？”</p>'+
   lifePair(btn('familyPick:visit',F.seen===date()?'今天吃过了':'回家吃饭 · 精力 −10','btn',F.seen===date()||s.energy<10),btn('familyPick:support',F.support?'暂停寄钱':'每 30 天寄 ¥600'))+
   (F.support?'<small>下次汇款 '+dateStr(dayFrom(F.next))+'</small>':''))
- lifeShow(lifeIcon('heart','爱情与家庭'),body+lifePair(lifeBack(),btn('tomorrow','睡到明早 08:00')))
+ lifeShow(lifeIcon('heart','爱情与家庭'),body+lifePair(lifeBack(),btn('tomorrow','睡到明早 '+minuteText(wakeMinute))))
 }
 function lovePage(id){
  const l=s.life,r=l.dates[id],F=l.family,lines=romances[id],partner=F.partner===id

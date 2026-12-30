@@ -827,7 +827,6 @@ nav button i,.menuArt i{filter:drop-shadow(0 2px #091520) drop-shadow(0 0 7px #f
 #sessionStatus:before{content:"";width:6px;height:6px;background:#c6a96e;box-shadow:0 0 5px #ffc76873}
 #sessionStatus.live{color:#9ff4db}
 #sessionStatus.live:before{background:#6fffd4;box-shadow:0 0 8px #48ffdc99}
-.simTag{font-size:12px;color:#b0c3cf;padding:2px 4px;border:1px solid #53636d;border-radius:2px}
 #sessionBar button{padding:4px 6px;min-height:28px;color:var(--gold);background:#39434a;border:1px solid #81735c;border-radius:3px;font-size:14px}
 #sessionBar button:first-of-type{margin-left:auto}
 #sessionBar button:hover{background:#51432f;border-color:var(--gold)}
@@ -850,7 +849,6 @@ nav button i,.menuArt i{filter:drop-shadow(0 2px #091520) drop-shadow(0 0 7px #f
 @container(max-width:340px){
  #sessionBar button{padding:3px 5px}
  #sessionBar i{display:none}
- .simTag{border:0;padding:0 3px}
 }
 @container(max-width:290px){
  #ma span{display:none}
@@ -1341,7 +1339,6 @@ body>#closingTicket{position:fixed;left:max(3vw,(100vw - 1180px)/2);top:clamp(85
  #dockTitle{font-size:14px}
  #dockPrice,#dockChange{font-size:13px}
  #dockShort,#dockShort b{font-size:12px}
- .simTag{display:none}
 }
 @media(prefers-reduced-motion:reduce){#closingTicket{animation:none}}
 
@@ -1726,7 +1723,7 @@ function stageSeries(source,i){
 <button data-act="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
 <button data-act="settings" title="设置与存档" aria-label="设置与存档"><i data-i="gear"></i></button>
 </div>
-<button class="btn sleep" id="sleep" data-act="sleep" title="睡到明早 08:00，结算一天开支"><i data-i="moon"></i>提前睡觉</button>
+<button class="btn sleep" id="sleep" data-act="sleep" title="睡到明早 09:00，结算一天开支"><i data-i="moon"></i>提前睡觉</button>
 <div class="clock" title="现实 30 分钟为游戏一天"><time id="clock"></time><span id="rate">48×</span></div>
 </header>
 <div id="monitorSlot"></div>
@@ -1795,7 +1792,7 @@ function stageSeries(source,i){
 </div></div>
 <button data-act="getMorePrices" class="packProgress" data-download hidden></button>
 <div id="sessionBar">
- <span id="sessionStatus"></span><span class="simTag">模拟分时</span>
+ <span id="sessionStatus"></span>
  <button data-act="stream" title="每秒走 10 个交易分钟，至收盘或价格提醒时恢复正常速度">连播</button>
  <button data-act="alerts" title="设置股价提醒"><i data-i="bell"></i>提醒<b id="alertCount"></b></button>
  <button data-act="jump"><i data-i="skip"></i><span id="skipLabel">快进</span></button>
@@ -1805,7 +1802,7 @@ function stageSeries(source,i){
 <div id="ticker"></div>
 <div class="quote"><button data-act="stocks" id="stock"></button><div id="price"></div></div>
 <div class="tools"><div id="periods"></div><span id="ma"></span><button class="expand" data-act="expand" aria-label="放大图表" title="放大图表"><i data-i="expand"></i></button></div>
-<div class="graph" id="graph"><canvas id="chart" aria-label="模拟分时、K线及成交量"></canvas><div class="tooltip" hidden></div></div>
+<div class="graph" id="graph"><canvas id="chart" aria-label="分时、K线及成交量"></canvas><div class="tooltip" hidden></div></div>
 <div id="holding"></div>
 <div class="trades"><button class="buy" data-act="buy"><i data-i="up"></i>买入</button><button class="sell" data-act="sell"><i data-i="up"></i>卖出</button></div>
 </div>
@@ -1818,6 +1815,6 @@ function stageSeries(source,i){
 </div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
-<script>gameBoot.loadClient("release/client.js?v=72b6aa31ba8f")</script>
+<script>gameBoot.loadClient("release/client.js?v=2c08dfac5e48")</script>
 </body>
 </html>

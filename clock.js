@@ -1,7 +1,7 @@
 'use strict'
 const clockRate=48,streamRate=600
 let streaming=false
-const dayMs=86400000
+const dayMs=86400000,wakeMinute=9*60
 
 function clockLabel(){
  return minuteText(minuteOfDay())
@@ -53,7 +53,8 @@ function tickClock(elapsed){
 }
 function sleepUntilMorning(){
  if(s.ended||s.event!==null)return false
- elapseGame(dayMs-(s.clockMs||0)+8*3600000)
+ streaming=false
+ elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs)
  return true
 }
 
@@ -70,8 +71,8 @@ function sleepNow(){
  const notice=document.createElement('div')
  notice.className='daybreak'
  notice.setAttribute('role','status')
- notice.innerHTML=`${icon('moon')}<b>${dateStr(date())}　08:00</b>
-  <span>${marketClosed()?'今日休市':'交易日'}　${s.energy===energy?'精力已满':'精力 +'+(s.energy-energy)}　开支 ¥${fmt(s.expenses-expenses,0)}</span>`
+ notice.innerHTML=`${icon('moon')}<b>${dateStr(date())}　${clockLabel()}</b>
+  <span>${marketClosed()?'今日休市':minuteText(openAt)+' 开盘'}　${s.energy===energy?'精力已满':'精力 +'+(s.energy-energy)}　开支 ¥${fmt(s.expenses-expenses,0)}</span>`
  document.body.append(notice)
  setTimeout(()=>notice.remove(),1750)
 }

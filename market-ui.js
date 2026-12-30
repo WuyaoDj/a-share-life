@@ -72,7 +72,7 @@ function drawJump(){
  const next=calendar[s.day+1]
  if(next)add('下一交易日 '+dateStr(next).slice(5),openAt,utcDate(next))
  $('jumpChoices').innerHTML=line(dateStr(date())+' · '+status,'<b id="jumpTime">'+clockLabel()+'</b>')+
-  (oldClose()?'<small>旧存档今天已按收盘价结算，下一交易日开始模拟分时。</small>':'')+
+  (oldClose()?'<small>旧存档今天已按收盘价结算，下一交易日开始显示分时走势。</small>':'')+
   (jumps.map(j=>j.html).join('')||'<p>已到历史行情最后一天。</p>')
 }
 function skipTime(target){
