@@ -1,6 +1,6 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
@@ -25,46 +25,46 @@ function regression(assert){
   let d=s.life.duty=newDuty(id,trip)
   const seed=s.seed
   assert.equal(claimDuty(d),null)
-  for(let i=0;i<dutyLimit(d);i++){
-   // Reload in the middle of the task. Reject stale instances and wrong answers.
-   const prev=d
+  const a=local()
+  Object.assign(a,{x:332,y:480,outside:true})
+  let hops=0
+  while(d.step<dutyLimit(d)){
+   assert.ok(++hops<12)
+   // Reload before every action. A stale job, wrong target, remote interaction
+   // or simply arriving at the correct spot must never advance payroll.
+   const prev=d,i=d.step
    d=s.life.duty=JSON.parse(JSON.stringify(d))
    assert.equal(claimDuty(prev),null)
-   if(!id){
-    const {cell,dish}=d.orders[i]
-    const before=d.cell
-    judgeDuty(d,'move',-99)
-    assert.equal(d.cell,before)
-    while(d.cell!==cell){
-     const ahead=[-1,1,-4,4].find(j=>canDeliverStep(d,d.cell,j)&&deliveryDistance(d,d.cell+j,cell)<deliveryDistance(d,d.cell,cell))
-     assert.notEqual(ahead,undefined)
-     judgeDuty(d,'move',ahead)
+   if(id===0&&i===1&&!trip)assert.ok(chooseCustomer(d,d.stops[2].to))
+   const stop=dutyStop(d),o=here(stop.to)
+   assert.equal(mission()[2],o.id)
+   assert.equal(advanceDuty(prev,o.id),undefined)
+   assert.equal(advanceDuty(d,'wrong'),undefined)
+   a.outside=false
+   assert.equal(advanceDuty(d,o.id),undefined)
+   a.outside=true
+   if(!onSite(d,stop))assert.equal(advanceDuty(d,o.id),undefined)
+   if(d.vehicle){
+    planDrive(d.vehicle,o)
+    let frames=0
+    while(d.vehicle.path.length||d.vehicle.crossing){
+     assert.ok(frames++<1000)
+     moveCar(d.vehicle,new Set(),.04)
     }
-    if(trip)assert.ok(judgeDuty(d,'give',(dish+1)%4).miss)
-    assert.ok(judgeDuty(d,'give',dish).done)
-   }else if(id===1){
-    assert.ok(judgeDuty(d,'brake',0,{x:300}).miss)
-    while(d.stops[i][0]!==d.lane)judgeDuty(d,'steer',Math.sign(d.stops[i][0]-d.lane))
-    assert.ok(judgeDuty(d,'brake',0,{x:95}).done)
-   }else if(id===2){
-    assert.ok(judgeDuty(d,'pay').miss)
-    const q=dutyPuzzle(d)
-    for(let n=0;n<q.cash-q.bill;n++)judgeDuty(d,'coin',1)
-    assert.ok(judgeDuty(d,'pay').done)
-   }else if(id===3){
-    assert.ok(judgeDuty(d,'drop',0,{x:54}).miss)
-    assert.ok(judgeDuty(d,'drop',0,{x:196}).done)
+    Object.assign(a,{x:d.vehicle.x,y:d.vehicle.y,zone:d.vehicle.zone})
    }else{
-    const q=dutyPuzzle(d)
-    assert.equal(new Set(q.options).size,3)
-    const index=q.options.indexOf(q.answer)
-    assert.ok(judgeDuty(d,'answer',(index+1)%3).miss)
-    assert.ok(judgeDuty(d,'answer',index).done)
+    const to=stop.board?besideVehicle(o):o
+    const route=pathTo(to.x,to.y)
+    for(const [x,y] of route){assert.ok(pass(x,y));Object.assign(a,{x,y})}
    }
-   assert.equal(d.step,i+1)
+   assert.equal(claimDuty(d),null)
+   assert.ok(onSite(d,stop),o.id)
+   assert.ok(advanceDuty(d,o.id))
+   assert.equal(d.step,i+(stop.board||stop.park?0:1))
    assert.equal(s.cash,cash);assert.equal(s.energy,energy);assert.equal(s.shift,shifts)
-   if(i+1<dutyLimit(d))assert.equal(claimDuty(d),null)
+   if(d.step<dutyLimit(d))assert.equal(claimDuty(d),null)
   }
+  assert.ok(!d.vehicle)
   assert.equal(seed,s.seed)
   const pay=claimDuty(d)
   assert.ok(pay)
@@ -78,7 +78,45 @@ function regression(assert){
   init()
   if(id===1)changeAsset('car',1)
   if(id===4)s.course=true
-  completeShift(id,id<2?{name:'码头',bonus:60}:null)
+  completeShift(id)
+ }
+ for(const [car,id,from,to] of [[4,0,0,'diner'],[4,0,1,'home'],[1,1,2,'ferry'],[1,2,2,null]]){
+  init();changeAsset('car',car)
+  local().zone=from
+  completeShift(id,to?{from:from===2?'hotel':null,to,name:here(to).name,bonus:60}:null)
+ }
+ for(const [id,n] of [2,3,2,5,3,3].entries()){
+  init()
+  s.life.duty={id,step:n-1,bonus:80,mistakes:1}
+  startChronicle(true)
+  const d=s.life.duty
+  assert.equal(d.step,Math.floor((n-1)*dutyLimit(d)/n))
+  assert.equal(d.bonus,70)
+  assert.equal(claimDuty(d),null)
+  assert.equal(s.shift,0)
+ }
+ {
+  init()
+  const d=s.life.duty=newDuty(0)
+  const a=local()
+  Object.assign(a,{outside:true,x:260,y:414})
+  assert.equal(advanceDuty(d,'noodle'),undefined)
+  Object.assign(a,{x:1260,y:410})
+  assert.ok(advanceDuty(d,'noodle'))
+  assert.equal(advanceDuty(d,'noodle'),undefined)
+  d.due=dutyMinute()-1
+  for(const stop of d.stops.slice(1)){
+   const {x,y}=here(stop.to)
+   Object.assign(a,{x,y})
+   assert.ok(advanceDuty(d,stop.to))
+  }
+  assert.ok(d.late)
+  assert.equal(d.bonus,60)
+  s.event=0
+  assert.equal(claimDuty(d),null)
+  s.event=null
+  assert.ok(claimDuty(d))
+  assert.equal(journey().perfect,0)
  }
  init()
  const route=letters.find(l=>l.key==='route')
@@ -139,7 +177,7 @@ function regression(assert){
  streaming=true;tickClock(1100)
  assert.equal(minuteOfDay(),openAt+1);assert.equal(streaming,false)
  assert.ok(s.priceAlerts[0].hit)
- console.log('Six interactive shifts, interrupted work, once-only pay, closing snapshots, holidays and live replay stops passed.')
+ console.log('Six street jobs, cross-district driving, old job migration, interrupted work, once-only pay, closing snapshots, holidays and live replay stops passed.')
  init()
  // Quotes and paperwork use the actual fill, including sub-lot exits and buying fees.
  const initial=s.cash

@@ -22,7 +22,9 @@ function startChronicle(legacy=false){
   // Preserve the original career indices and append careers missing in older saves.
   while(s.life.jobs.length<paths.length)s.life.jobs.push({shifts:0,wages:0,owner:0,returns:0})
   if(!s.life.dayBook)startDayBook(true)
-  startBlock();return
+  startBlock()
+  if(s.life.duty)migrateDuty()
+  return
  }
  const base=worth()
  s.life={since:date(),legacy,base,baseProfit:s.profit,index:quote(0).price,fees:0,first:null,

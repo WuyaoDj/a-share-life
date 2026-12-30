@@ -228,14 +228,21 @@ function shopView(){
   const done=id===5&&s.course
   return menuCard('goods:'+id,goodsIcons[id],name,desc,done?'已学习':'¥'+fmt(cost,0),done||s.cash<cost)
  }).join('')
- show(icon('cart')+'生活商店',stats+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
+ show(icon('cart')+'生活商店',stats+streetJob(2)+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
+}
+function streetJob(id){
+ if(!outdoors()||s.life.duty)return ''
+ const problem=jobProblem(id)
+ return btn('job:'+id,icon(jobIcons[id])+'接单 · '+localJob(id)+(problem?' · '+problem:''),'btn',!!problem)
 }
 function workView(){
  const d=s.life.duty
  if(d)return show(icon(jobIcons[d.id])+'未完工 · '+localJob(d.id),
-  '<p>'+dutyTypes[d.id][3]+'</p>'+line('已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
-  btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续这班工作'),'primary',!!jobProblem(d.id))+btn('dropDuty','放弃这班，换份工作'))
- show(icon('case')+'打工补仓','<small>亲手完工才结薪。每班推进约 1 小时，中途可暂离。下方为底薪，表现好另有奖金。</small>'+jobCards()+
+  line(d.paused?'已暂停':'已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
+  '<div class="shiftStops">'+d.stops.map((o,i)=>`<div class="${i===d.step?'current':''}">${icon(i<d.step?'coin':o.pic)}<span>${here(o.to).name}</span>${o.act}</div>`).join('')+'</div>'+
+  btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续工作 · 导航到下一站'),'primary',!!jobProblem(d.id))+
+  (d.paused?'':btn('leaveDuty','暂停工作 · 保留进度'))+btn('dropDuty','放弃这班，换份工作','link'))
+ show(icon('case')+'打工补仓','<small>在街区上班，点任务卡寻路，到达后按 E 或点绿色按钮。每班约 1 小时，从第一站起 90 分钟内享全额奖金，超时后续奖金减半。</small>'+jobCards()+
  btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }

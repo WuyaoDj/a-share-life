@@ -77,7 +77,7 @@ function paintMonitor(){
  if(monitorDock.hidden||!monitorDock.isConnected)return
  const d=s.life.duty,task=$('dockDuty')
  task.hidden=modal.open||!d||compactMonitor.matches
- if(!task.hidden)task.textContent='继续'+localJob(d.id)+'　'+d.step+' / '+dutyLimit(d)+' ›'
+ if(!task.hidden)task.textContent=(d.paused?'继续':'工单 · ')+localJob(d.id)+'　已完成 '+d.step+'/'+dutyLimit(d)+' ›'
  const q=quote(),pos=position(),delta=round2(pos.qty*q.price-pos.cost)
  const tag=phase()+' '+clockLabel()
  $('dockPhase').textContent=dateStr(date()).slice(5)+'　'+tag

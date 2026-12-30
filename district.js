@@ -47,11 +47,11 @@ function outdoors(){return local().outside}
 function syncTown(){
  const outdoorsNow=outdoors()
  if(s!==oldLife){
-  resetMove();oldLife=s;hoverTarget=null;streetTraffic=null;greeting=null
+  resetMove();dutyAction=null;$('shiftPay').hidden=true;oldLife=s;hoverTarget=null;streetTraffic=null;greeting=null
   for(const d of districts)planRounds(d,d===district()?vehicleBounds(vehicleStop):null,true)
   // Pre-upgrade saves placed the player 86 or 87 units from the car centre.
   const a=local()
-  if(canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
+  if(!activeDuty()?.vehicle&&canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
    Object.assign(a,besideVehicle(vehicleStop,a))
   }
  }
@@ -66,11 +66,19 @@ function syncTown(){
  syncRideBadge()
  syncPocket()
  const [label,guide]=mission()
- const html=`<b>${icon('bolt')}${label}</b><span>${guide} ${icon('right')}</span>`
+ const d=activeDuty(),task=$('streetJobs')
+ task.classList.toggle('active',!!s.life.duty)
+ task.title=s.life.duty?'查看工单':'打工补仓'
+ task.setAttribute('aria-label',task.title)
+ $('district').classList.toggle('working',!!d)
+ $('rideKey').hidden=!!d?.vehicle
+ if(d){$('walkHelp').hidden=true;$('shiftPay').hidden=true}
+ const html=`<b>${icon(d?jobIcons[d.id]:'bolt')}${label}${d?.due?'<em id="dutyTime"></em>':''}</b><span>${guide} ${icon('right')}</span>`
  if(previousGoal!==html){$('objective').innerHTML=html;previousGoal=html}
  if(!frame){frame=1;requestAnimationFrame(townLoop)}
 }
 function travel(out){
+ if(!out&&activeDuty())pauseDuty()
  resetMove();local().outside=out
  if(!out&&zoneId())returnToStreet(local())
  dismiss();render();window.scrollTo(0,0)
@@ -88,7 +96,7 @@ new ResizeObserver(resizeWorld).observe(world)
 function camera(snap=false){
  const a=local(),v=view
  if(!v.width||!v.height)return
- const shot=streetFraming(a,vehicleStop,v.width,v.height,v.zoom)
+ const shot=streetFraming(a,activeDuty()?.vehicle||vehicleStop,v.width,v.height,v.zoom)
  v.z=snap?shot.z:v.z+(shot.z-v.z)*.15
  v.w=v.width/v.z;v.h=v.height/v.z
  const cx=Math.max(0,Math.min(1536-v.w,shot.left))
@@ -99,18 +107,28 @@ function camera(snap=false){
  const e=$('interact')
  if(!e.hidden){
   const gap=v.height-(a.y-v.y)*v.z
-  const inset=a.y>720?16:v.width<860?86:24
+  const inset=a.y>720?16:v.width<860||v.width<950&&activeDuty()?91:24
   const bottom=gap>inset+60?inset:Math.min(v.height-56,Math.round(gap+127*actorScale(a)*v.z+14))
   if(e.style.bottom!==bottom+'px')e.style.bottom=bottom+'px'
  }
 }
 function resetMove(){nearest=null;stick=null;held.clear();route=[];destination=null;walking=false}
 function moveTo(x,y,person=null){
+ if(dutyAction)return
+ if(activeDuty()?.vehicle)return driveDutyTo()
  if(modal.open)dismiss()
  resetMove();route=pathTo(x,y);destination=person
  $('walkHelp').hidden=true;world.focus({preventScroll:true})
 }
 function locate(id,trip=null){
+ const d=activeDuty()
+ if(dutyAction)return
+ if(d?.vehicle){
+  if(id!==dutyStop(d).to&&id!=='vehicle')return toast('接单行驶中，点工单可暂停并停车')
+  return driveDutyTo()
+ }
+ if(chooseCustomer(d,id))syncTown()
+ if(d&&id===d.stops[d.step]?.to&&dutyStop(d)?.board)id='vehicle'
  const target=here(id)
  if(!target)return
  if(!outdoors())travel(true)
@@ -118,13 +136,34 @@ function locate(id,trip=null){
  if(target.zone!==zoneId())return locate('vehicle',{to:target.id,walk:true})
  let x=target.x,y=target.y
  if(target.id==='vehicle')({x,y}=besideVehicle(target,local()))
- if(target.role)x+=local().x<x?-70:70
+ if(target.role){
+  const sign=local().x<x?-1:1
+  const sides=[sign,-sign].map(dir=>({x:x+dir*70,y}))
+  const spot=sides.find(point=>pass(point.x,y)&&carDistance(point)>24&&
+   district().people.every(o=>o===target||distance(o,point)>50))
+  x=spot?.x??x+sign*70
+ }
  if(!pass(x,y)){x=target.x;y=target.y}
  moveTo(x,y,trip?{...target,trip}:target)
 }
 function move(dt){
- const a=local(),unit=dt*(held.has('shift')?410:route.length?365:265)
+ const a=local(),d=activeDuty()
+ const loaded=d?.id===3&&d.step>0&&d.step<3
+ const unit=dt*(loaded?185:held.has('shift')?410:route.length?365:265)
  $('district').classList.toggle('south',a.y>720)
+ if(d?.due){
+  const clock=$('dutyTime'),left=d.due-dutyMinute()
+  const label=left<0?'已超时':'余'+left+'分'
+  if(clock&&clock.textContent!==label)clock.textContent=label
+ }
+ if(tickDuty(dt))return
+ const step=dutyStop(d)
+ if(d?.vehicle){
+  driveOnStreet(d,dt)
+  if(onSite(d,step))dutyPrompt(step)
+  else{nearest=null;$('interact').hidden=true}
+  return
+ }
  const vx=stick?.active?stick.dx:Number(held.has('d')||held.has('arrowright'))-Number(held.has('a')||held.has('arrowleft'))
  const vy=stick?.active?stick.dy:Number(held.has('s')||held.has('arrowdown'))-Number(held.has('w')||held.has('arrowup'))
  let dx=vx,dy=vy
@@ -145,17 +184,27 @@ function move(dt){
  if(!route.length&&destination){
   const target=destination
   destination=null;walking=false
-  if(target.id==='vehicle'?carDistance(a,target)<65:distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
+  if(target.id===step?.to){
+   if(!onSite(d,step)&&target.role)locate(target.id)
+  }else if(target.id==='vehicle'?carDistance(a,target)<65:distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
+ }
+ if(!route.length&&step&&onSite(d,step))return dutyPrompt(step)
+ if(!route.length&&d?.id===0&&d.step===1&&!d.trip&&!zoneId()&&onSite(d,d.stops[2])){
+  chooseCustomer(d,d.stops[2].to);syncTown()
+  return dutyPrompt(dutyStop(d))
  }
  const range=o=>o===vehicleStop?carDistance(a):distance(o,a)
  nearest=[vehicleStop,...district().stops].filter(o=>range(o)<(o===vehicleStop?65:o.role?94:78)).sort((u,v)=>range(u)-range(v))[0]
  const e=$('interact')
  e.hidden=!nearest||!!route.length
+ e.classList.toggle('incidental',!!step)
  if(nearest&&e.dataset.near!==nearest.id+nearest.name){
   e.dataset.near=nearest.id+nearest.name;e.textContent='E　'+(nearest.id==='vehicle'?'上车 · '+nearest.name:nearest.role?'找'+nearest.name+'聊天':nearest.name)
  }
 }
 function hitObject(x,y){
+ const pin=workPins.find(o=>Math.abs(x-o.x)<=o.w&&Math.abs(y-o.y)<=o.h)
+ if(pin)return pin.target
  const person=district().people.find(o=>Math.abs(o.x-x)<36*actorScale(o)&&y>o.y-128*actorScale(o)&&y<o.y+10)
  if(person)return person
  if(!zoneId()&&(inBuilding(tailorDoor,x,y)||Math.hypot(x-tailorDoor.x,y-tailorDoor.y)<34))return tailorDoor
@@ -170,6 +219,7 @@ world.addEventListener('pointermove',e=>{hoverTarget=hitObject(...pointer(e));wo
 world.addEventListener('pointerleave',()=>{hoverTarget=null})
 function clickWorld(e){
  const [x,y]=pointer(e),target=hitObject(x,y)
+ if(activeDuty()?.vehicle)return driveDutyTo()
  if(target)locate(target.id)
  else moveTo(x,y)
 }
@@ -247,7 +297,7 @@ function nameplate(o,t,tracked){
  p.strokeStyle=on?'#ffd664':hero?'#7de6dd':'#efd8a8a8';p.lineWidth=1.25;p.stroke()
  p.fillStyle=on?'#ffdc85':color;p.fillText(name,pad,4)
  if(cup)stamp(p,'cup',-w-6,-11,1.16)
- if(on&&o!==nearest){
+ if(on&&o!==nearest&&!(tag&&activeDuty())){
   p.translate(0,-32+(reduce.matches?0:Math.round(Math.sin(t/250)*3)))
   halo(p,0,0,24,'#ffb63894')
   p.beginPath();p.arc(0,0,11,0,Math.PI*2)
@@ -325,6 +375,8 @@ function townLoop(t){
   const tick=streetTime
   streetScene(p,zoneId(),tick)
   const a=local(),goal=mission()[2]
+  const d=activeDuty(),auto=d?.vehicle
+  if(auto)mapTrail(p,a,auto.path,reduce.matches?0:t,.52)
   if(route.length){
    const [x,y]=route.at(-1)
    mapTrail(p,a,route,reduce.matches?0:t,.36)
@@ -341,18 +393,22 @@ function townLoop(t){
    if(active){p.fillStyle='#ffdc69';p.fillRect(x-2,y-21,4,4)}
    p.restore()
   }
-  const group=[...passers(tick,reduce.matches?0:dt),...district().people,a,vehicleStop].sort((x,y)=>x.y-y.y)
+  if(d)drawWorkSite(p,d,tick)
+  const group=[...passers(tick,reduce.matches?0:dt),...district().people,...(auto?[auto]:[a,vehicleStop])].sort((x,y)=>x.y-y.y)
   for(const o of group){
-   if(o===vehicleStop)parkedCar(p,tick)
+   if(o===auto)drawDutyCar(p,auto,tick)
+   else if(o===vehicleStop)parkedCar(p,tick)
    else if(o.motor!=null)passingVehicle(p,o)
    else streetActor(p,o,tick)
   }
   lens(p,tick)
-  if(s.life){streetMood(p,a,tick);foregroundWeather(p,tick)}
-  parkingLabel(p)
+  if(s.life){if(!auto)streetMood(p,a,tick);foregroundWeather(p,tick)}
+  if(!auto)parkingLabel(p)
   for(const o of district().people)nameplate(o,tick,goal)
-  nameplate(a,tick,goal)
-  if(s.life&&!reduce.matches)greetNeighbor(p,tick)
+  if(!auto)nameplate(a,tick,goal)
+  workPins.length=0
+  if(d)drawDutyOverlay(p,d,tick)
+  if(s.life&&!auto&&!dutyAction&&!reduce.matches&&(!d||nearest?.id!==goal))greetNeighbor(p,tick)
   drawStick(p)
   drawRadar(t)
  }

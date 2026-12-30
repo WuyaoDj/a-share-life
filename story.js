@@ -1,5 +1,6 @@
 'use strict'
 function mission(){
+ if(activeDuty())return dutyMission(activeDuty())
  const a=local()
  if(a.parcel)return ['跑腿 · '+a.parcel.fee+' 元','送给'+here(a.parcel.to).name,a.parcel.to]
  switch(a.stage){
@@ -25,6 +26,7 @@ function journal(){
 }
 function chat(id,text,options){
  const o=here(id),a=local()
+ if(id==='lin'||id==='zhou')options.push(streetJob(id==='lin'?4:3))
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
  show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  chatPortrait($('portrait'),o)
@@ -43,6 +45,8 @@ function updateTown(){
  check();render()
 }
 function visit(id){
+ if(dutyStop()?.to===id)return startDutyAction(id)
+ if(activeDuty()?.vehicle)return driveDutyTo()
  resetMove()
  if(id==='vehicle')return drive()
  if(id==='tailor')return fittingRoom()
@@ -73,7 +77,7 @@ function visit(id){
  }
  if(id==='noodle'){
   if(a.stage===1)return show('上海面馆 · 取餐','<p>老板娘从后厨探出头来。“爷叔的面？说好少放葱，他倒好，回回来讨一把葱花。给，带上。”</p>'+talkBtn('take','接过热腾腾的葱油拌面'))
-  return show(icon('ramen')+'上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
+  return show(icon('ramen')+'上海面馆 · 今日菜单',streetJob(0)+line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
  }
  if(id==='k'){
   if(a.stage===4)return story('verify')
@@ -97,14 +101,14 @@ function visit(id){
   const dest=['k','uncle','wang','lin'][a.deliveries%4]
   const blocked=s.energy<18||a.sideDay===date()
   return chat('zhou',a.parcel?'你手里还有一单，先送给'+here(a.parcel.to).name+'吧。':a.sideDay===date()?'今天的急件已经送完了。再上个班？':'这里有件急件要送给'+here(dest).name+'，跑一趟？每天只有一件，不占打工次数。',[
-   a.parcel?btn('goal','导航到收件人'):btn('story:parcel',a.sideDay===date()?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
+   a.parcel?btn('locate:'+a.parcel.to,'导航到收件人'):btn('story:parcel',a.sideDay===date()?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
    btn('work','找一份工作')])
  }
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部','<div class="stack" id="liveHall">'+hallQuotes()+'</div>'+
   btn('inside','打开交易终端')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓'))
  if(id==='store')return shopView()
- if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
+ if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+streetJob(5)+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
 }
 function hallQuotes(){
  const a=local()

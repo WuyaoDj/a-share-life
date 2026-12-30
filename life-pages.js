@@ -186,7 +186,7 @@ function professionPage(id){
  lifeShow(lifeIcon(jobIcons[id],localJob(id)+' · '+path[level]),
   lifeCard('<div class="ranks">'+ladder+'</div>'+lifeBar(c.shifts/16*100)+line('已上 '+c.shifts+' 班',pay+' / 班')+earnedLine('工资与奖金',c.wages))+
   line('精力 '+s.energy+' / 100','今日已上 '+s.shift+' / 2 班')+
-  lifeCard('<h3>'+dutyTypes[id][0]+'</h3><small>'+dutyTypes[id][3]+' 完成本班后结算工资和奖金，暂离可继续。</small>'+
+  lifeCard('<h3>'+dutyTypes[id]+'</h3><small>'+jobs[id][5]+' 完成本班后结算工资和奖金，暂离可继续。</small>'+
    (req?btn(id===1?'estateTab:car':'shop',problem+' · 前往','primary'):btn('job:'+id,problem||'亲自上班','primary',!!problem)))+
   lifeCard('<h3>'+path[4]+'　'+c.owner+' / 3</h3><small>升至最高职级可开张。每家每日预计净收入 '+priceTag(path[6])+'，实际金额有波动。</small>'+
    earnedLine('累计经营收入',c.returns)+

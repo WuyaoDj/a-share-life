@@ -69,7 +69,7 @@ function wageSlip({id,wage,bonus,stored,promoted}){
  const title=promoted?'晋升 · '+path[rank]:path[rank]
  return `<div class="paySlip">
    <div class="payHead"><span>第 ${job.shifts} 班 · 收工</span><strong>+${priceTag(total)}</strong></div>
-   ${bonus?line('基础工资 '+priceTag(wage),'挑战奖金 '+priceTag(bonus)):''}
+   ${bonus?line('基础工资 '+priceTag(wage),'工作奖金 '+priceTag(bonus)):''}
    ${line('现金 +'+priceTag(round2(total-stored)),stored?'家庭存款 +'+priceTag(stored):'剩余精力 '+s.energy+' / 100')}
    ${stored?line('剩余精力',s.energy+' / 100'):''}
    ${line('可用现金',priceTag(s.cash))}

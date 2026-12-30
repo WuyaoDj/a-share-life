@@ -1022,12 +1022,12 @@ for(const [ticker,realName,name,start] of STOCK_CATALOG){
 const homes=[['出租屋',0,0],['郊区一居室',180000,1],['市区两居室',580000,2],['黄浦江景房',1680000,4],['陆家嘴大平层',5800000,6],['独栋别墅',16880000,8]]
 const cars=[['共享单车',0,0],['二手桑塔纳',32000,90],['国产新能源',128000,180],['宝马五系',428000,250],['小电驴',2800,0],['保时捷 911',1580000,390],['劳斯莱斯',6600000,620]]
 const jobs=[
- ['送外卖',32,148,205,-2,'认清门牌、绕开路障，把两份餐送对。'],
- ['跑滴滴',36,240,320,-3,'变道接人，踩准刹车，平稳送到站。'],
- ['便利店值班',22,90,130,1,'看小票，用零钱给两位顾客找零。'],
- ['工地搬砖',52,235,300,-6,'看准吊钩，垒起一面整齐的砖墙。'],
- ['接单写代码',42,310,460,-4,'读测试用例，修好三段出错的程序。'],
- ['家教辅导',28,180,260,2,'看学生的草稿，讲思路、改错题、做练习。']
+ ['送外卖',32,148,205,-2,'面馆取双单，先给哪位街坊送由你定。'],
+ ['跑滴滴',36,240,320,-3,'开车接客，绕道取行李，再跨区送达。'],
+ ['便利店值班',22,90,130,1,'盘点缺货，驿站取货，上架后交给顾客。'],
+ ['工地搬砖',52,235,300,-6,'扛砖修台阶、砌矮墙，找小周验收。'],
+ ['接单写代码',42,310,460,-4,'找小林接单，查日志、改代码、上门部署。'],
+ ['家教辅导',28,180,260,2,'带小宇逛店认价、学找零，再送他回家。']
 ]
 const goods=[
  ['泡面加蛋',12,18,0,-2,0,'精力 +18，心情 -2'],
@@ -1171,6 +1171,8 @@ function shop(id){
 }
 function changeAsset(type,id,borrow=false){
  if(!['house','car'].includes(type)||!Number.isInteger(id))return '无效的换购'
+ if(type==='car'&&s.life?.duty?.vehicle)return '请先暂停工作并停车'
+ if(type==='car'&&!id&&s.life?.duty?.id===0&&s.life.duty.trip?.to)return '尚有跨区配送单，请先完成或放弃'
  const items=type==='car'?cars:homes,old=s[type],original=basis(type)
  if(!items[id]||old===id)return '无法换购'
  const plan=s.life?loanOffer(type,id,borrow):null
@@ -1723,7 +1725,7 @@ function trackOrder(id,sell,qty,price,details={}){
 }
 const wardrobe=[
  ['原味橘子','从出租屋一直陪你到退休。',()=>true],
- ['金牌骑手','在步数预算内送完两份外卖，途中不送错餐。',j=>j.perfect>0],
+ ['金牌骑手','取餐后 90 个游戏分钟内送完两份外卖。',j=>j.perfect>0],
  ['暴富小王冠','在 K 线擂台击败隔壁老王。',j=>j.wins>0],
  ['草莓蝴蝶结','完成宠物医生的来信。',j=>j.mail.cat?.done],
  ['招财元宝','拥有一套自己的房子。',j=>s.house||s.medals.includes('安家上海')]
@@ -2367,14 +2369,21 @@ function shopView(){
   const done=id===5&&s.course
   return menuCard('goods:'+id,goodsIcons[id],name,desc,done?'已学习':'¥'+fmt(cost,0),done||s.cash<cost)
  }).join('')
- show(icon('cart')+'生活商店',stats+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
+ show(icon('cart')+'生活商店',stats+streetJob(2)+btn('tailor',icon('shirt')+'梧桐裁缝铺 · 试穿 / 买衣服','primary')+btn('decor',icon('house')+'梧桐家具店 · 布置我的家')+'<div class="menuList">'+items+'</div><small>每天自动购买 '+streetPrices().food+' 元的生活用品和食物，囤货可抵扣。</small>')
+}
+function streetJob(id){
+ if(!outdoors()||s.life.duty)return ''
+ const problem=jobProblem(id)
+ return btn('job:'+id,icon(jobIcons[id])+'接单 · '+localJob(id)+(problem?' · '+problem:''),'btn',!!problem)
 }
 function workView(){
  const d=s.life.duty
  if(d)return show(icon(jobIcons[d.id])+'未完工 · '+localJob(d.id),
-  '<p>'+dutyTypes[d.id][3]+'</p>'+line('已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
-  btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续这班工作'),'primary',!!jobProblem(d.id))+btn('dropDuty','放弃这班，换份工作'))
- show(icon('case')+'打工补仓','<small>亲手完工才结薪。每班推进约 1 小时，中途可暂离。下方为底薪，表现好另有奖金。</small>'+jobCards()+
+  line(d.paused?'已暂停':'已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
+  '<div class="shiftStops">'+d.stops.map((o,i)=>`<div class="${i===d.step?'current':''}">${icon(i<d.step?'coin':o.pic)}<span>${here(o.to).name}</span>${o.act}</div>`).join('')+'</div>'+
+  btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续工作 · 导航到下一站'),'primary',!!jobProblem(d.id))+
+  (d.paused?'':btn('leaveDuty','暂停工作 · 保留进度'))+btn('dropDuty','放弃这班，换份工作','link'))
+ show(icon('case')+'打工补仓','<small>在街区上班，点任务卡寻路，到达后按 E 或点绿色按钮。每班约 1 小时，从第一站起 90 分钟内享全额奖金，超时后续奖金减半。</small>'+jobCards()+
  btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }
@@ -2824,11 +2833,11 @@ function outdoors(){return local().outside}
 function syncTown(){
  const outdoorsNow=outdoors()
  if(s!==oldLife){
-  resetMove();oldLife=s;hoverTarget=null;streetTraffic=null;greeting=null
+  resetMove();dutyAction=null;$('shiftPay').hidden=true;oldLife=s;hoverTarget=null;streetTraffic=null;greeting=null
   for(const d of districts)planRounds(d,d===district()?vehicleBounds(vehicleStop):null,true)
   // Pre-upgrade saves placed the player 86 or 87 units from the car centre.
   const a=local()
-  if(canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
+  if(!activeDuty()?.vehicle&&canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
    Object.assign(a,besideVehicle(vehicleStop,a))
   }
  }
@@ -2843,11 +2852,19 @@ function syncTown(){
  syncRideBadge()
  syncPocket()
  const [label,guide]=mission()
- const html=`<b>${icon('bolt')}${label}</b><span>${guide} ${icon('right')}</span>`
+ const d=activeDuty(),task=$('streetJobs')
+ task.classList.toggle('active',!!s.life.duty)
+ task.title=s.life.duty?'查看工单':'打工补仓'
+ task.setAttribute('aria-label',task.title)
+ $('district').classList.toggle('working',!!d)
+ $('rideKey').hidden=!!d?.vehicle
+ if(d){$('walkHelp').hidden=true;$('shiftPay').hidden=true}
+ const html=`<b>${icon(d?jobIcons[d.id]:'bolt')}${label}${d?.due?'<em id="dutyTime"></em>':''}</b><span>${guide} ${icon('right')}</span>`
  if(previousGoal!==html){$('objective').innerHTML=html;previousGoal=html}
  if(!frame){frame=1;requestAnimationFrame(townLoop)}
 }
 function travel(out){
+ if(!out&&activeDuty())pauseDuty()
  resetMove();local().outside=out
  if(!out&&zoneId())returnToStreet(local())
  dismiss();render();window.scrollTo(0,0)
@@ -2865,7 +2882,7 @@ new ResizeObserver(resizeWorld).observe(world)
 function camera(snap=false){
  const a=local(),v=view
  if(!v.width||!v.height)return
- const shot=streetFraming(a,vehicleStop,v.width,v.height,v.zoom)
+ const shot=streetFraming(a,activeDuty()?.vehicle||vehicleStop,v.width,v.height,v.zoom)
  v.z=snap?shot.z:v.z+(shot.z-v.z)*.15
  v.w=v.width/v.z;v.h=v.height/v.z
  const cx=Math.max(0,Math.min(1536-v.w,shot.left))
@@ -2876,18 +2893,28 @@ function camera(snap=false){
  const e=$('interact')
  if(!e.hidden){
   const gap=v.height-(a.y-v.y)*v.z
-  const inset=a.y>720?16:v.width<860?86:24
+  const inset=a.y>720?16:v.width<860||v.width<950&&activeDuty()?91:24
   const bottom=gap>inset+60?inset:Math.min(v.height-56,Math.round(gap+127*actorScale(a)*v.z+14))
   if(e.style.bottom!==bottom+'px')e.style.bottom=bottom+'px'
  }
 }
 function resetMove(){nearest=null;stick=null;held.clear();route=[];destination=null;walking=false}
 function moveTo(x,y,person=null){
+ if(dutyAction)return
+ if(activeDuty()?.vehicle)return driveDutyTo()
  if(modal.open)dismiss()
  resetMove();route=pathTo(x,y);destination=person
  $('walkHelp').hidden=true;world.focus({preventScroll:true})
 }
 function locate(id,trip=null){
+ const d=activeDuty()
+ if(dutyAction)return
+ if(d?.vehicle){
+  if(id!==dutyStop(d).to&&id!=='vehicle')return toast('接单行驶中，点工单可暂停并停车')
+  return driveDutyTo()
+ }
+ if(chooseCustomer(d,id))syncTown()
+ if(d&&id===d.stops[d.step]?.to&&dutyStop(d)?.board)id='vehicle'
  const target=here(id)
  if(!target)return
  if(!outdoors())travel(true)
@@ -2895,13 +2922,34 @@ function locate(id,trip=null){
  if(target.zone!==zoneId())return locate('vehicle',{to:target.id,walk:true})
  let x=target.x,y=target.y
  if(target.id==='vehicle')({x,y}=besideVehicle(target,local()))
- if(target.role)x+=local().x<x?-70:70
+ if(target.role){
+  const sign=local().x<x?-1:1
+  const sides=[sign,-sign].map(dir=>({x:x+dir*70,y}))
+  const spot=sides.find(point=>pass(point.x,y)&&carDistance(point)>24&&
+   district().people.every(o=>o===target||distance(o,point)>50))
+  x=spot?.x??x+sign*70
+ }
  if(!pass(x,y)){x=target.x;y=target.y}
  moveTo(x,y,trip?{...target,trip}:target)
 }
 function move(dt){
- const a=local(),unit=dt*(held.has('shift')?410:route.length?365:265)
+ const a=local(),d=activeDuty()
+ const loaded=d?.id===3&&d.step>0&&d.step<3
+ const unit=dt*(loaded?185:held.has('shift')?410:route.length?365:265)
  $('district').classList.toggle('south',a.y>720)
+ if(d?.due){
+  const clock=$('dutyTime'),left=d.due-dutyMinute()
+  const label=left<0?'已超时':'余'+left+'分'
+  if(clock&&clock.textContent!==label)clock.textContent=label
+ }
+ if(tickDuty(dt))return
+ const step=dutyStop(d)
+ if(d?.vehicle){
+  driveOnStreet(d,dt)
+  if(onSite(d,step))dutyPrompt(step)
+  else{nearest=null;$('interact').hidden=true}
+  return
+ }
  const vx=stick?.active?stick.dx:Number(held.has('d')||held.has('arrowright'))-Number(held.has('a')||held.has('arrowleft'))
  const vy=stick?.active?stick.dy:Number(held.has('s')||held.has('arrowdown'))-Number(held.has('w')||held.has('arrowup'))
  let dx=vx,dy=vy
@@ -2922,17 +2970,27 @@ function move(dt){
  if(!route.length&&destination){
   const target=destination
   destination=null;walking=false
-  if(target.id==='vehicle'?carDistance(a,target)<65:distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
+  if(target.id===step?.to){
+   if(!onSite(d,step)&&target.role)locate(target.id)
+  }else if(target.id==='vehicle'?carDistance(a,target)<65:distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
+ }
+ if(!route.length&&step&&onSite(d,step))return dutyPrompt(step)
+ if(!route.length&&d?.id===0&&d.step===1&&!d.trip&&!zoneId()&&onSite(d,d.stops[2])){
+  chooseCustomer(d,d.stops[2].to);syncTown()
+  return dutyPrompt(dutyStop(d))
  }
  const range=o=>o===vehicleStop?carDistance(a):distance(o,a)
  nearest=[vehicleStop,...district().stops].filter(o=>range(o)<(o===vehicleStop?65:o.role?94:78)).sort((u,v)=>range(u)-range(v))[0]
  const e=$('interact')
  e.hidden=!nearest||!!route.length
+ e.classList.toggle('incidental',!!step)
  if(nearest&&e.dataset.near!==nearest.id+nearest.name){
   e.dataset.near=nearest.id+nearest.name;e.textContent='E　'+(nearest.id==='vehicle'?'上车 · '+nearest.name:nearest.role?'找'+nearest.name+'聊天':nearest.name)
  }
 }
 function hitObject(x,y){
+ const pin=workPins.find(o=>Math.abs(x-o.x)<=o.w&&Math.abs(y-o.y)<=o.h)
+ if(pin)return pin.target
  const person=district().people.find(o=>Math.abs(o.x-x)<36*actorScale(o)&&y>o.y-128*actorScale(o)&&y<o.y+10)
  if(person)return person
  if(!zoneId()&&(inBuilding(tailorDoor,x,y)||Math.hypot(x-tailorDoor.x,y-tailorDoor.y)<34))return tailorDoor
@@ -2947,6 +3005,7 @@ world.addEventListener('pointermove',e=>{hoverTarget=hitObject(...pointer(e));wo
 world.addEventListener('pointerleave',()=>{hoverTarget=null})
 function clickWorld(e){
  const [x,y]=pointer(e),target=hitObject(x,y)
+ if(activeDuty()?.vehicle)return driveDutyTo()
  if(target)locate(target.id)
  else moveTo(x,y)
 }
@@ -3024,7 +3083,7 @@ function nameplate(o,t,tracked){
  p.strokeStyle=on?'#ffd664':hero?'#7de6dd':'#efd8a8a8';p.lineWidth=1.25;p.stroke()
  p.fillStyle=on?'#ffdc85':color;p.fillText(name,pad,4)
  if(cup)stamp(p,'cup',-w-6,-11,1.16)
- if(on&&o!==nearest){
+ if(on&&o!==nearest&&!(tag&&activeDuty())){
   p.translate(0,-32+(reduce.matches?0:Math.round(Math.sin(t/250)*3)))
   halo(p,0,0,24,'#ffb63894')
   p.beginPath();p.arc(0,0,11,0,Math.PI*2)
@@ -3102,6 +3161,8 @@ function townLoop(t){
   const tick=streetTime
   streetScene(p,zoneId(),tick)
   const a=local(),goal=mission()[2]
+  const d=activeDuty(),auto=d?.vehicle
+  if(auto)mapTrail(p,a,auto.path,reduce.matches?0:t,.52)
   if(route.length){
    const [x,y]=route.at(-1)
    mapTrail(p,a,route,reduce.matches?0:t,.36)
@@ -3118,18 +3179,22 @@ function townLoop(t){
    if(active){p.fillStyle='#ffdc69';p.fillRect(x-2,y-21,4,4)}
    p.restore()
   }
-  const group=[...passers(tick,reduce.matches?0:dt),...district().people,a,vehicleStop].sort((x,y)=>x.y-y.y)
+  if(d)drawWorkSite(p,d,tick)
+  const group=[...passers(tick,reduce.matches?0:dt),...district().people,...(auto?[auto]:[a,vehicleStop])].sort((x,y)=>x.y-y.y)
   for(const o of group){
-   if(o===vehicleStop)parkedCar(p,tick)
+   if(o===auto)drawDutyCar(p,auto,tick)
+   else if(o===vehicleStop)parkedCar(p,tick)
    else if(o.motor!=null)passingVehicle(p,o)
    else streetActor(p,o,tick)
   }
   lens(p,tick)
-  if(s.life){streetMood(p,a,tick);foregroundWeather(p,tick)}
-  parkingLabel(p)
+  if(s.life){if(!auto)streetMood(p,a,tick);foregroundWeather(p,tick)}
+  if(!auto)parkingLabel(p)
   for(const o of district().people)nameplate(o,tick,goal)
-  nameplate(a,tick,goal)
-  if(s.life&&!reduce.matches)greetNeighbor(p,tick)
+  if(!auto)nameplate(a,tick,goal)
+  workPins.length=0
+  if(d)drawDutyOverlay(p,d,tick)
+  if(s.life&&!auto&&!dutyAction&&!reduce.matches&&(!d||nearest?.id!==goal))greetNeighbor(p,tick)
   drawStick(p)
   drawRadar(t)
  }
@@ -3139,6 +3204,7 @@ function townLoop(t){
 ;
 'use strict'
 function mission(){
+ if(activeDuty())return dutyMission(activeDuty())
  const a=local()
  if(a.parcel)return ['跑腿 · '+a.parcel.fee+' 元','送给'+here(a.parcel.to).name,a.parcel.to]
  switch(a.stage){
@@ -3164,6 +3230,7 @@ function journal(){
 }
 function chat(id,text,options){
  const o=here(id),a=local()
+ if(id==='lin'||id==='zhou')options.push(streetJob(id==='lin'?4:3))
  options.push(btn('friend:'+id,icon('book')+'近况与委托'))
  show(o.name+' · '+o.role,`<div class="conversation"><canvas id="portrait" width="92" height="92"></canvas><div><small>${itinerary(o).task} · 交情　<span class="red">${'♥'.repeat(a.bond[id]||0)}</span>${'♡'.repeat(5-(a.bond[id]||0))}</small><p></p></div></div><div class="options">${options.join('')}</div>`)
  chatPortrait($('portrait'),o)
@@ -3182,6 +3249,8 @@ function updateTown(){
  check();render()
 }
 function visit(id){
+ if(dutyStop()?.to===id)return startDutyAction(id)
+ if(activeDuty()?.vehicle)return driveDutyTo()
  resetMove()
  if(id==='vehicle')return drive()
  if(id==='tailor')return fittingRoom()
@@ -3212,7 +3281,7 @@ function visit(id){
  }
  if(id==='noodle'){
   if(a.stage===1)return show('上海面馆 · 取餐','<p>老板娘从后厨探出头来。“爷叔的面？说好少放葱，他倒好，回回来讨一把葱花。给，带上。”</p>'+talkBtn('take','接过热腾腾的葱油拌面'))
-  return show(icon('ramen')+'上海面馆 · 今日菜单',line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
+  return show(icon('ramen')+'上海面馆 · 今日菜单',streetJob(0)+line('可用现金',fmt(s.cash)+' 元')+menuCard('meal:0','ramen','招牌葱油拌面','精力 +30，心情 +5',priceTag(streetPrices().meals[0]),s.cash<streetPrices().meals[0])+menuCard('meal:1','ramen','黄鱼面配荷包蛋','精力 +50，心情 +15，健康 +5',priceTag(streetPrices().meals[1]),s.cash<streetPrices().meals[1]))
  }
  if(id==='k'){
   if(a.stage===4)return story('verify')
@@ -3236,14 +3305,14 @@ function visit(id){
   const dest=['k','uncle','wang','lin'][a.deliveries%4]
   const blocked=s.energy<18||a.sideDay===date()
   return chat('zhou',a.parcel?'你手里还有一单，先送给'+here(a.parcel.to).name+'吧。':a.sideDay===date()?'今天的急件已经送完了。再上个班？':'这里有件急件要送给'+here(dest).name+'，跑一趟？每天只有一件，不占打工次数。',[
-   a.parcel?btn('goal','导航到收件人'):btn('story:parcel',a.sideDay===date()?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
+   a.parcel?btn('locate:'+a.parcel.to,'导航到收件人'):btn('story:parcel',a.sideDay===date()?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
    btn('work','找一份工作')])
  }
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部','<div class="stack" id="liveHall">'+hallQuotes()+'</div>'+
   btn('inside','打开交易终端')+btn('market:overview','大盘与板块')+btn('stocks','行情列表')+btn('positions','我的持仓'))
  if(id==='store')return shopView()
- if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
+ if(id==='cafe')return show('紫藤咖啡馆','<p>靠窗的座位正好空着。这里有咖啡，也有几张房产和二手车的传单。</p>'+streetJob(5)+btn('rest','趴着眯一会儿')+btn('estate','看看房子和车')+btn('locate:lin','和小林聊聊'))
 }
 function hallQuotes(){
  const a=local()
@@ -4858,10 +4927,16 @@ function drawRadar(t){
  atlasBase(p,zone,0,true)
  p.fillStyle='#060f22ac';p.beginPath();p.rect(0,0,1536,1024);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
  p.strokeStyle='#ffe8aabb';p.lineWidth=9;p.strokeRect(view.x,view.y,view.w,view.h)
- mapTrail(p,a,route,reduce.matches?0:t,2)
+ const v=activeDuty()?.vehicle
+ mapTrail(p,a,v?.path||route,reduce.matches?0:t,2)
  const goal=here(mission()[2])
- if(goal.zone===zone)mapDot(p,goal.x,goal.y,30,sunny,navy,9)
- mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
+ if(!v)mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
+ const d=activeDuty()
+ if(d?.id===0&&d.step===1&&!d.trip&&zone===0){
+  const alt=here(d.stops[2].to)
+  mapDot(p,alt.x,alt.y,25,'#ffb775',navy,8)
+ }
+ if(goal.zone===zone)mapDot(p,v?goal.px:goal.x,v?goal.py:goal.y,30,sunny,navy,9)
  mapDot(p,a.x,a.y,40,'#14353d',aqua,9)
  mapDot(p,a.x,a.y,22,aqua,navy,0)
 }
@@ -4933,7 +5008,7 @@ function bindMap(c,zone,choose,v=null){
  const pinScale=()=>Math.min(1.55,Math.max(1,516/Math.max(1,c.clientWidth)))
  let hover=null,lastActive=null
  const current=()=>v?v.zone:zoneId()
- const goals=()=>v?(v.job?.to||v.target?.id):mission()[2]
+ const goals=()=>v?v.target?.id:mission()[2]
  const onPick=o=>{
   if(!zoneOpen(zone))return estate('car')
   if(o===vehicleStop)return locate('vehicle')
@@ -4981,7 +5056,7 @@ function bindMap(c,zone,choose,v=null){
  function find(pos){
   const d=districts[zone],doors=v?d.places:walkDoors(d),ui=pinScale()
   const closest=(objects,point,limit)=>objects.filter(o=>distance(point(o),pos)<limit).sort((a,b)=>distance(point(a),pos)-distance(point(b),pos))[0]
-  if(!v&&zone===current()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
+  if(!v&&!activeDuty()?.vehicle&&zone===current()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
   return (v?closest(d.places,bay,60*ui):closest(d.people,o=>({x:o.x,y:o.y-38*ui}),46*ui))||
    closest(doors,o=>o,45*ui)||doors.find(o=>inBuilding(o,pos.x,pos.y))
  }
@@ -5018,15 +5093,22 @@ function bindMap(c,zone,choose,v=null){
     if(task)targetRing(p,o.x,o.y-38*ui,t,sunny,37*ui)
     personPin(p,o,task||o===hover?sunny:'#ffcaaf',ui)
    }
-   if(near){
+   if(near&&activeDuty()?.vehicle){
+    const car=activeDuty().vehicle
+    mapTrail(p,car,car.path,t)
+    drawMapCar(p,car,t)
+   }
+   else if(near){
     baySign(p,parkedAt(),t,hover===vehicleStop,false,ui)
     personPin(p,local(),aqua,Math.sqrt(ui),true)
    }
   }
   const focus=hover||here(goal)
   if(focus&&focus.zone===zone){
-   const mark=focus.role?{x:focus.x,y:focus.y-59*ui}:v?bay(focus):focus===vehicleStop?focus:mapCenter(focus)
-   if(!focus.role&&!v)targetRing(p,focus.x,focus.y,t,sunny,23)
+   const road=activeDuty()?.vehicle&&focus.id===goal
+   if(road)baySign(p,focus,t,true,false,ui)
+   const mark=road?bay(focus):focus.role?{x:focus.x,y:focus.y-59*ui}:v?bay(focus):focus===vehicleStop?focus:mapCenter(focus)
+   if(!focus.role&&!v&&!road)targetRing(p,focus.x,focus.y,t,sunny,23)
    if(v&&near&&distance(v,mark)<100)mark.y-=62
    mapBadge(p,mark.x,mark.y,focus.name,sunny,ui)
   }
@@ -5036,7 +5118,7 @@ function guide(zone=zoneId()){
  const [title,what]=mission()
  show(icon('pin')+'沪上地图',mapPanel()+
   '<div class="atlasActions">'+row('goal',title,what,'前往 ›')+
-  btn('garage',rideEmblem+'找我的车')+btn('journal',icon('book')+'见闻录')+'</div>',true)
+  btn('garage',rideEmblem+(activeDuty()?.vehicle?'继续行驶':'找我的车'))+btn('journal',icon('book')+'见闻录')+'</div>',true)
  modal.classList.add('suite','atlas')
  const c=$('townMap'),map=bindMap(c,zone,o=>locate(o.id))
  stageLoop(c,(p,t)=>map.draw(p,reduce.matches?0:t))
@@ -5428,19 +5510,18 @@ function drive(trip={}){
  resetMove()
  const origin=parkedAt()
  const v=ride={...bay(origin),zone:zoneId(),dir:1,speed:0,at:district().places.indexOf(origin),path:[]}
- const job=s.car===4?0:1
+ const jobId=s.car===4?0:1
  const jobName=s.car===4?'送餐':s.car===6?'贵宾接送':s.car>=3?'商务专车':'网约车'
  const reward=s.car===4?60:s.car===6?360:s.car===5?220:95
- const ready=s.car&&!s.life.duty&&!jobProblem(job)
+ const ready=s.car&&!s.life.duty&&!jobProblem(jobId)
  show(rideEmblem+cars[s.car][0]+' · 沪上兜风',mapPanel(true)+
   '<div class="tripLine"><b id="driveSpeed"></b><span id="driveHint"></span><small id="remaining"></small></div>'+
   '<div class="drivingKeys"><div class="drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
-  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:s.life.duty?'有工作待完成':jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
-  '<small>点建筑或车位导航，方向键接管。抵达后手动完成片区配送或接送才结薪。途中关闭会回到原处。</small>',true)
+  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:s.life.duty?'有工作待完成':jobProblem(jobId),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
+  '<small>点建筑或车位导航，方向键接管。接单会回到街道，从停放处开工。途中关闭会回到原处。</small>',true)
  modal.classList.add('suite','atlas','driveMap')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
  function navigate(o,walk=false){
-  if(v.job&&o.id!==v.job.to)return toast('先把乘客或货物送到'+here(v.job.to).name)
   v.walk=walk?o.id:null
   park.disabled=true
   planDrive(v,o);map.preview(v.zone)
@@ -5454,21 +5535,16 @@ function drive(trip={}){
   if(k==='e')parkVehicle()
   else if(walkingKeys.includes(k))manual()
  })
- function accept(to,bonus){
-  if(!ready||jobProblem(job))return toast(jobProblem(job))
-  v.job={to,bonus,job}
-  order.textContent='导航到'+here(to).name
-  navigate(here(to))
- }
  order.onclick=()=>{
   if(!s.car)return estate('car')
-  if(v.job)return navigate(here(v.job.to))
-  const z=(v.zone+1)%(canRide()?3:2)
+  if(!ready||jobProblem(jobId))return workView()
+  const z=(zoneId()+1)%(canRide()?3:2)
   const stops=districts[z].places
-  accept(stops[(days()+s.shift)%stops.length].id,reward)
+  const stop=stops[(days()+s.shift)%stops.length]
+  ride=null
+  job(jobId,{to:stop.id,name:stop.name,bonus:reward})
  }
- if(trip.bonus)accept(trip.to,trip.bonus)
- else if(trip.to)navigate(here(trip.to),trip.walk)
+ if(trip.to)navigate(here(trip.to),trip.walk)
  motorSound(s.car)
  for(const button of content.querySelectorAll('.drivePad button')){
   const k=['a','w','s','d'][button.dataset.dir]
@@ -5482,13 +5558,13 @@ function drive(trip={}){
   if(before===v.zone)v.meters=(v.meters||0)+Math.hypot(v.x-px,v.y-py)*2
   if(before!==v.zone)map.preview(v.zone)
   const stop=districts[v.zone].places[v.at]
-  const goal=v.job?here(v.job.to):v.target
+  const goal=v.target
   const preview=v.preview!==v.zone
-  const canPark=!preview&&!!stop&&(!v.job||v.job.to===stop.id)
+  const canPark=!preview&&!!stop
   const title=preview?'选择目的地':canPark?stop.name+'下车':'开到 P 位下车'
   if(park.textContent!==title)park.textContent=title
   park.disabled=!canPark
-  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已到片区 · 下车开工':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
+  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
   if(hint.textContent!==msg)hint.textContent=msg
   const speed=Math.round(v.speed*.105)+' km/h'
   if($('driveSpeed').textContent!==speed)$('driveSpeed').textContent=speed
@@ -5503,20 +5579,13 @@ function parkVehicle(){
  const v=ride
  if(!v||v.zone!==v.preview||v.at<0||!$('driveStage')||!zoneOpen(v.zone))return
  const stop=districts[v.zone].places[v.at]
- if(v.job&&v.job.to!==stop.id)return
  const a=local()
  const changed=zoneId()!==v.zone||parkedAt()!==stop
  a.zone=v.zone;a.parking=v.at
  if(changed)planRounds(district(),vehicleBounds(vehicleStop),true)
  Object.assign(a,besideVehicle(vehicleStop))
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
- let message='已停靠 · '+district().name+' · '+stop.name
- if(v.job){
-  const {job:id,bonus}=v.job
-  ride=null;resetMove();finish();camera(true)
-  if(!modal.open)job(id,{name:stop.name,bonus})
-  return
- }
+ const message='已停靠 · '+district().name+' · '+stop.name
  ride=null;resetMove();finish(message);camera(true)
  if(v.walk&&!modal.open&&v.target===stop)locate(v.walk)
 }
@@ -5559,7 +5628,7 @@ function visitOuting(o){
  }
  if(id==='hotel'){
   const reason=s.life.duty?'先完成手里的工作':jobProblem(1)
-  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。导航到滨江路，再手动变道、靠站，完成接送后领工资和奖金。</p>'+
+  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。在酒店门口接上他，顺路取行李，再开到滨江路送客。</p>'+
    line('占一次打工 · 精力 −'+energyCost(1),'另奖 ¥380')+btn('outing:hotel',reason||'接单 · 去取车','primary',!!reason))
  }
  if(id==='conference'){
@@ -5577,7 +5646,7 @@ function outing(id,choice,asOf){
  if(id==='hotel'){
   if(s.life.duty)return workView()
   if(jobProblem(1))return toast(jobProblem(1))
-  return locate('vehicle',{to:'ferry',bonus:380})
+  return job(1,{from:'hotel',to:'ferry',name:here('ferry').name,bonus:380})
  }
  if(usedTrip(id))return toast('今天体验过了，明天再来')
  if(id==='conference'){
@@ -5866,7 +5935,9 @@ function startChronicle(legacy=false){
   // Preserve the original career indices and append careers missing in older saves.
   while(s.life.jobs.length<paths.length)s.life.jobs.push({shifts:0,wages:0,owner:0,returns:0})
   if(!s.life.dayBook)startDayBook(true)
-  startBlock();return
+  startBlock()
+  if(s.life.duty)migrateDuty()
+  return
  }
  const base=worth()
  s.life={since:date(),legacy,base,baseProfit:s.profit,index:quote(0).price,fees:0,first:null,
@@ -7743,7 +7814,7 @@ function professionPage(id){
  lifeShow(lifeIcon(jobIcons[id],localJob(id)+' · '+path[level]),
   lifeCard('<div class="ranks">'+ladder+'</div>'+lifeBar(c.shifts/16*100)+line('已上 '+c.shifts+' 班',pay+' / 班')+earnedLine('工资与奖金',c.wages))+
   line('精力 '+s.energy+' / 100','今日已上 '+s.shift+' / 2 班')+
-  lifeCard('<h3>'+dutyTypes[id][0]+'</h3><small>'+dutyTypes[id][3]+' 完成本班后结算工资和奖金，暂离可继续。</small>'+
+  lifeCard('<h3>'+dutyTypes[id]+'</h3><small>'+jobs[id][5]+' 完成本班后结算工资和奖金，暂离可继续。</small>'+
    (req?btn(id===1?'estateTab:car':'shop',problem+' · 前往','primary'):btn('job:'+id,problem||'亲自上班','primary',!!problem)))+
   lifeCard('<h3>'+path[4]+'　'+c.owner+' / 3</h3><small>升至最高职级可开张。每家每日预计净收入 '+priceTag(path[6])+'，实际金额有波动。</small>'+
    earnedLine('累计经营收入',c.returns)+
@@ -8111,7 +8182,7 @@ function wageSlip({id,wage,bonus,stored,promoted}){
  const title=promoted?'晋升 · '+path[rank]:path[rank]
  return `<div class="paySlip">
    <div class="payHead"><span>第 ${job.shifts} 班 · 收工</span><strong>+${priceTag(total)}</strong></div>
-   ${bonus?line('基础工资 '+priceTag(wage),'挑战奖金 '+priceTag(bonus)):''}
+   ${bonus?line('基础工资 '+priceTag(wage),'工作奖金 '+priceTag(bonus)):''}
    ${line('现金 +'+priceTag(round2(total-stored)),stored?'家庭存款 +'+priceTag(stored):'剩余精力 '+s.energy+' / 100')}
    ${stored?line('剩余精力',s.energy+' / 100'):''}
    ${line('可用现金',priceTag(s.cash))}
@@ -8203,7 +8274,7 @@ function paintMonitor(){
  if(monitorDock.hidden||!monitorDock.isConnected)return
  const d=s.life.duty,task=$('dockDuty')
  task.hidden=modal.open||!d||compactMonitor.matches
- if(!task.hidden)task.textContent='继续'+localJob(d.id)+'　'+d.step+' / '+dutyLimit(d)+' ›'
+ if(!task.hidden)task.textContent=(d.paused?'继续':'工单 · ')+localJob(d.id)+'　已完成 '+d.step+'/'+dutyLimit(d)+' ›'
  const q=quote(),pos=position(),delta=round2(pos.qty*q.price-pos.cost)
  const tag=phase()+' '+clockLabel()
  $('dockPhase').textContent=dateStr(date()).slice(5)+'　'+tag
@@ -8295,153 +8366,141 @@ function closingBook(){
 
 ;
 'use strict'
-// A contract stores only the player's progress. Payroll stays in takeShift,
-// called once, after the final verifiable action. Job puzzles use a separate seed.
-const dutyTypes=[
- ['双单配送',2,60,'按门牌送两单，少绕路、别送错。'],
- ['街头接送',3,55,'接客后依次停两站，车头进绿色站台再刹车。'],
- ['收银找零',2,35,'算清客人给的钱，用零钱凑出应找金额。'],
- ['吊装砌墙',5,32,'瞄准墙上的虚线放砖，越靠中心越好。'],
- ['修复程序',3,70,'每个工单都有一组测试，选出能通过的代码。'],
- ['一对一辅导',3,50,'先帮学生理清思路，再订正错题，最后举一反三。']
-]
-const lunchBoxes=[['bento','红烧肉饭'],['ramen','葱油拌面'],['hotpot','小馄饨'],['supplies','生煎套餐']]
-const streetUnits=['书店','花店','茶室','报社','诊所','画室','公寓','琴行']
-const dutyLimit=d=>dutyTypes[d.id][1]
-const dutyScore=d=>Math.max(0,d.bonus-d.mistakes*10)
+// A job is a list of stops in the same city the player explores. Only ids and
+// progress go into the save. Resolve residents again as they go about their day.
+const dutyTypes=['双单配送','跨区接送','门店补货','街区修缮','上门维护','放学辅导']
+const dutyLimit=d=>d.stops.length
+const activeDuty=()=>s.life?.duty&&!s.life.duty.paused?s.life.duty:null
+const dutyMinute=()=>dayNumber()*1440+minuteOfDay()
+const dutyScore=d=>Math.max(0,d.bonus)
 function newDuty(id,trip=null){
- const seed=[date(),s.worked,id].join('-'),rand=tapeRandom(seed),pick=n=>Math.floor(rand()*n)
- const d={id,seed,step:0,bonus:0,mistakes:0,trip}
+ const rand=tapeRandom([date(),s.worked,id].join('-')),pick=list=>list[Math.floor(rand()*list.length)]
+ const d={id,version:2,step:0,stops:[],bonus:0,trip}
+ function add(to,act,reply,pic,tip,road=false){
+  d.stops.push({to,act,reply,pic,tip,road})
+ }
  if(id===0){
-  const a=pick(4),b=(a+1+pick(3))%4,first=pick(8)
-  d.orders=[{cell:[2,3,7][pick(3)],dish:a,store:first},{cell:[8,9,10,11][pick(4)],dish:b,store:(first+1+pick(7))%8}]
-  d.block=pick(2)?5:6;d.cell=0;d.moves=0
-  d.budget=deliveryDistance(d,0,d.orders[0].cell)+deliveryDistance(d,d.orders[0].cell,d.orders[1].cell)+1
+  const cross=trip?.to,shop=cross&&zoneId()===1?'diner':'noodle'
+  const first=cross||pick(['uncle','wang','landlord'])
+  const second=cross?pick(districts[here(first).zone].places.filter(o=>o.id!==first)).id:pick(['lin','zhou','rain','k'])
+  add(shop,'取两份餐','汤和面分开装了，趁热送！','supplies',0)
+  add(first,'送葱油拌面','筷子也带了，谢啦！','ramen',60,!!cross)
+  add(second,'送红烧肉饭','饭还是热的，谢谢！','bento',60,!!cross)
  }else if(id===1){
-  const lane=pick(2)*2
-  d.stops=[[lane,['弄堂口','面馆门前','营业部'][pick(3)]+'接客'],[2-lane,['花店取花','驿站取件','便利店取货'][pick(3)]],[1,trip?.name||['轮渡码头','写字楼','江畔餐厅'][pick(3)]]]
-  d.lane=1
- }else if(id===2)d.paid=0
- else if(id===3)d.wall=[]
+  const z=zoneId(),pickup=trip?.from||pick(districts[z].places.filter(o=>o!==parkedAt())).id
+  const end=trip?.to||pick(districts[(z+1)%3].places).id
+  const via=pick(districts[z].places.filter(o=>o.id!==pickup&&o.id!==end))
+  add(pickup,'接乘客上车','师傅，先去'+via.name+'取个东西。','face',45,true)
+  add(via.id,'靠边取行李','行李放好了，去'+here(end).name+'吧。','case',55,true)
+  add(end,'停车送客','谢谢师傅，一路平稳！','taxi',65,true)
+ }else if(id===2){
+  const item=pick(['鲜奶','面包','饮料'])
+  add('store','盘点货架',item+'快卖完了，驿站刚到了货。','book',15)
+  add('station','领取'+item,'小周把整箱'+item+'搬了出来。','supplies',20)
+  add('store',item+'上架','新货摆好了，门口还有人要自提。','store',15)
+  add(pick(['rain','lin','zhou']),'交付自提袋','正好赶上，谢谢！','supplies',20)
+ }else if(id===3){
+  const site=pick(['hall','home','cafe']),second=pick(['noodle','store'])
+  add('station','扛起青砖','两捆青砖，先把台阶缺口补上。','bricks',30)
+  add(site,'铺砖修台阶','台阶补平了，再去修一段矮墙。','bricks',50)
+  add(second,'砌好矮墙','留出排水口，下雨也不怕。','bricks',50)
+  add('zhou','请小周验收','这批砖一块也没浪费！','book',30)
+ }else if(id===4){
+  const [site,fault,fix]=pick([['station','派单重复','拦截重复派单'],['hall','行情延迟','修复刷新队列'],['store','小票漏印','重发丢失小票']])
+  add('lin','接故障单',here(site).name+fault+'，得去现场看看。','laptop',30)
+  add(site,'读取错误日志','问题复现了，去咖啡馆连网改代码。','laptop',50)
+  add('cafe',fix,'本地测试通过，回现场更新。','laptop',70)
+  add(site,'部署并验收','跑了一遍，故障解决了！','laptop',60)
+ }else{
+  add('landlord','接小宇放学','徐阿姨说，今天想让他学会算零花钱。','book',20)
+  add('store','跟小宇认价签','小宇记下了，牛奶 4 元，面包 6 元。','supplies',40)
+  add('cafe','一起算找零','“给 20 元，找回 10 元！”','book',50)
+  add('home','送小宇回家','“奶奶！明天我能自己买早饭了。”','house',40)
+ }
  return d
 }
-function deliveryDistance(d,start,end){
- const dist={[start]:0},queue=[start]
- for(const n of queue){
-  if(n===end)return dist[n]
-  for(const step of [-4,-1,1,4]){
-   if(!canDeliverStep(d,n,step)||dist[n+step]!==undefined)continue
-   queue.push(n+step);dist[n+step]=dist[n]+1
-  }
- }
+function migrateDuty(){
+ const old=s.life.duty
+ if(!old||old.version===2)return
+ // Legacy contracts have different milestones. Preserve earned bonuses and
+ // fractional progress, never hand out money when merely loading a save.
+ const d=newDuty(old.id),n=[2,3,2,5,3,3][old.id]
+ d.step=Math.floor(old.step*dutyLimit(d)/n)
+ d.bonus=Math.max(0,old.bonus-old.mistakes*10)
+ d.late=!!old.mistakes||old.moves>old.budget
+ if(old.trip)d.trip={name:old.trip.name,bonus:old.trip.bonus}
+ if(d.step)d.due=dutyMinute()+60
+ s.life.duty=d
 }
-function canDeliverStep(d,n,step){
- const next=n+step
- return [-4,-1,1,4].includes(step)&&next>=0&&next<12&&next!==d.block&&
-  (Math.abs(step)===4||Math.floor(n/4)===Math.floor(next/4))
+function dutyStop(d=activeDuty()){
+ const step=d?.stops[d.step]
+ if(!step)return null
+ const goal=here(step.to)
+ // Boarding and changing districts are physical actions, never paid steps.
+ if(!d.vehicle&&(step.road||goal.zone!==zoneId()))return {to:'vehicle',act:'上车出发',pic:'taxi',board:true}
+ if(d.vehicle&&!step.road)return {to:d.vehicle.transferTo,act:'停车下车',pic:'pin',park:true}
+ return step
 }
-function dutyPuzzle(d){
- const rand=tapeRandom(d.seed+':'+d.step),pick=n=>Math.floor(rand()*n)
- const a=7+pick(4),b=2+pick(5),c=2+pick(4)
- function quiz(title,body,answer,wrong,hint){
-  const options=[...wrong]
-  options.splice(pick(3),0,answer)
-  return {title,body,answer,options,hint}
- }
- if(d.id===2){
-  const items=[['牛奶',4],['面包',7],['咖啡',9],['饭团',6],['汽水',3]]
-  const i=pick(items.length),j=(i+1+pick(4))%5
-  const qty=1+pick(2),bill=items[i][1]*qty+items[j][1],cash=bill<20?20:50
-  return {title:['早班 · 上班族','交班前 · 老顾客'][d.step],body:items[i][0]+' × '+qty+'　¥'+items[i][1]*qty+'　 /　'+items[j][0]+'　¥'+items[j][1],cash,bill,answer:cash-bill}
- }
- if(d.id===4){
-  const snippets=[
-   ['配送费','每单 '+a+' 元，'+b+' 单应收 '+a*b+' 元','单价 × 单数',['单价 + 单数','单价 ÷ 单数'],'相同的单价要累加多次。'],
-   ['优惠券','满 '+a*10+' 可用，刚好 '+a*10+' 元也要通过','金额 ≥ '+a*10,['金额 > '+a*10,'金额 < '+a*10],'别漏掉正好到门槛的订单。'],
-   ['循环越界','数组下标从 0 到 '+(a-1)+'，按顺序遍历','i < '+a,['i ≤ '+a,'i < '+(a-1)],'最后一次应访问下标 '+(a-1)+'。'],
-   ['库存同步','剩 '+(a+b)+' 件，卖出 '+a+' 件，预期剩 '+b+' 件','库存 − 销量',['库存 + 销量','销量 − 库存'],'用原库存减去本次销量。'],
-   ['登录条件','密码正确且账号正常，才允许登录','密码对 且 正常',['密码对 或 正常','只看密码'],'两个条件缺一不可。'],
-   ['清空购物车','付款后不管有几件，件数都要归零','件数 = 0',['件数 − 1','件数 + 1'],'多件商品也要一次清掉。']
-  ]
-  return quiz(...snippets[2*d.step+pick(2)])
- }
- if(d.id===5){
-  const item=['苹果','橘子','包子'][pick(3)],total=a*b
-  if(pick(2)){
-   if(d.step===0)return quiz('读题 · 谁多谁少','小宇有 '+a+' 本书，比小宁多 '+b+' 本，怎么求小宁有几本？',
-    a+' − '+b,[a+' + '+b,b+' − '+a],'小宁的书更少，从小宇的本数里减去相差的本数。')
-   if(d.step===1)return quiz('订正 · 单位要一致','小宇说，'+b+' 米加 '+a+' 厘米等于 '+(b+a)+' 厘米，应该先做什么？',
-    '米换成厘米',['直接相加','去掉单位'],'同一种单位才可以相加，1 米等于 100 厘米。')
-   return quiz('练习 · 一共多久','从 9:'+String(a+10)+' 到 10:0'+c+'，过去了多少分钟？',
-    String(50-a+c),[String(50-a-c),String(10+a+c)],'先算距 10 点还差几分钟，再加过了整点的分钟数。')
-  }
-  if(d.step===0)return quiz('读题 · 先讲思路','把 '+total+' 个'+item+'平均分给 '+b+' 人，怎么算每人分到的数量？',
-   total+' ÷ '+b,[total+' − '+b,total+' × '+b],'平均分，就是看总数里有几份。')
-  if(d.step===1)return quiz('订正 · 错在哪一步','小宇写下　'+a+' + '+b+' × '+c+' = '+((a+b)*c)+'　该先算什么？',
-   b+' × '+c,[a+' + '+b,a+' × '+c],'没有括号，乘除要比加减先算。')
-  return quiz('练习 · 换一道试试','买了 '+b+' 盒'+item+'，每盒 '+a+' 个，送出 '+c+' 个，还剩几个？',
-   String(total-c),[String(total+c),String(total)],'先算 '+b+' × '+a+'，再减去送出的 '+c+' 个。')
- }
+function dutyMission(d){
+ const step=dutyStop(d)
+ if(!step)return [localJob(d.id)+' · 已完工','领取工资','vehicle']
+ const o=here(step.to),title=localJob(d.id)+'　'+(d.step+1)+'/'+dutyLimit(d)
+ const where=step.board?'座驾':o.name
+ return [title,where+' · '+step.act,o.id]
 }
-function judgeDuty(d,action,value,motion={}){
- if(!d||d.step>=dutyLimit(d))return
- const miss=msg=>{d.mistakes++;return {miss:true,msg}}
- let bonus=dutyTypes[d.id][2]
- if(d.id===0){
-  if(action==='move'){
-   if(!canDeliverStep(d,d.cell,value))return {msg:'这条路不通，换个方向。'}
-   d.cell+=value;d.moves++
-   return {msg:d.cell===d.orders[d.step].cell?'到了！核对订单，把餐递给客人。':''}
-  }
-  if(action!=='give'||d.cell!==d.orders[d.step].cell)return
-  if(value!==d.orders[d.step].dish)return miss('客人摇摇头，看看小票上的餐名。')
-  if(d.moves>d.budget)bonus=20
- }else if(d.id===1){
-  if(action==='steer'){
-   d.lane=Math.max(0,Math.min(2,d.lane+value));return {msg:''}
-  }
-  if(action!=='brake'||!Number.isFinite(motion.x))return
-  if(d.lane!==d.stops[d.step][0]||Math.abs((motion.track??d.lane)-d.lane)>.45)return miss('先变到有绿色站台的车道。')
-  const gap=Math.abs(motion.x-94)
-  if(gap>46)return miss(motion.x>94?'刹早了，等车头进站。':'过站啦，再绕一圈。')
-  if(gap>18)bonus=35
- }else if(d.id===2){
-  if(action==='coin'){
-   if(![0,1,2,5,10,20].includes(value))return
-   d.paid=value?Math.min(99,d.paid+value):0
-   return {msg:''}
-  }
-  if(action!=='pay')return
-  const q=dutyPuzzle(d)
-  if(d.paid!==q.answer){
-   const more=d.paid>q.answer;d.paid=0
-   return miss((more?'找多了':'找少了')+'，应收 ¥'+q.bill+'，再试一次。')
-  }
-  d.paid=0
- }else if(d.id===3){
-  if(action!=='drop'||!Number.isFinite(motion.x))return
-  const gap=Math.abs(motion.x-192)
-  if(gap>38)return miss('砖块落空，吊钩经过虚线中央时再放。')
-  if(gap>12)bonus=16
-  d.wall.push(Math.round(motion.x))
- }else{
-  if(action!=='answer')return
-  const q=dutyPuzzle(d)
-  if(q.options[value]!==q.answer)return miss(q.hint)
+function onSite(d,step){
+ const a=local(),o=here(step.to)
+ if(!a.outside||zoneId()!==o.zone)return false
+ if(step.board)return carDistance(a)<65
+ if(d.vehicle)return !d.vehicle.path.length&&!d.vehicle.crossing&&distance(d.vehicle,bay(o))<55
+ return distance(a,o)<(o.role?97:78)
+}
+// Both hot meals can be handed over in either order.
+function chooseCustomer(d,id){
+ if(d?.id===0&&d.step===1&&d.stops[2].to===id&&!d.trip&&!d.vehicle){
+  ;[d.stops[1],d.stops[2]]=[d.stops[2],d.stops[1]]
+  return true
  }
+ return false
+}
+function parkDuty(d,stop){
+ const a=local(),v=d.vehicle
+ a.zone=v.zone;a.parking=districts[v.zone].places.indexOf(stop)
+ delete d.vehicle
+ Object.assign(a,besideVehicle(vehicleStop))
+}
+function advanceDuty(d,id){
+ if(!d||d!==activeDuty()||s.event!==null||s.ended||jobProblem(d.id))return
+ const step=dutyStop(d)
+ if(!step||step.to!==id||!onSite(d,step))return
+ if(step.board){
+  const o=parkedAt()
+  d.vehicle={...bay(o),zone:zoneId(),dir:1,speed:0,path:[]}
+  const next=d.stops[d.step]
+  if(!next.road)d.vehicle.transferTo=nearestBay(here(next.to)).id
+  Object.assign(local(),bay(o))
+  return {reply:'已上车，点任务导航或用方向键驾驶。'}
+ }
+ if(step.park){
+  parkDuty(d,here(id))
+  return {reply:'车已停好，步行前往工作地点。'}
+ }
+ if(d.step===0)d.due=dutyMinute()+90
+ if(dutyMinute()>d.due)d.late=true
+ const bonus=d.late?Math.floor(step.tip/2):step.tip
  d.bonus+=bonus;d.step++
- return {done:true,msg:['送达，汤还热着！','停稳了，谢谢师傅。','找零正好！','这层稳了！','测试通过！','小宇点点头，懂了！'][d.id]}
+ if(d.step===dutyLimit(d)&&d.vehicle)parkDuty(d,here(id))
+ return {reply:step.reply,bonus,worked:true}
 }
 function claimDuty(d){
  if(!d||s.life.duty!==d||d.step!==dutyLimit(d)||s.ended||s.event!==null)return null
  const pay=takeShift(d.id)
  if(!pay)return null
  delete s.life.duty
- // Keep previously earned route credit and helmet unlocks on older saves.
  if(d.id<2){
   const j=journey()
-  j.orders=(j.orders||0)+(d.id===0?d.orders.length:1)
-  if(!d.id&&!d.mistakes&&d.moves<=d.budget){
+  j.orders=(j.orders||0)+(d.id===0?2:1)
+  if(!d.id&&!d.late){
    pay.helmet=!j.perfect
    j.perfect=(j.perfect||0)+1
    if(pay.helmet)log('成就','准时送达，橘子的金牌骑手头盔已解锁。')
@@ -8449,262 +8508,301 @@ function claimDuty(d){
  }
  const bonus=dutyScore(d)+(d.trip?.bonus||0)
  if(bonus)payBonus(pay,bonus)
- log('打工',dutyTypes[d.id][0]+'完成'+(d.trip?' · 跨区到'+d.trip.name:'')+'，奖金 '+priceTag(bonus)+'。')
+ log('打工',dutyTypes[d.id]+'完成'+(d.trip?' · 跨区到'+d.trip.name:'')+'，奖金 '+priceTag(bonus)+'。')
  return pay
 }
 
 function job(id,trip=null){
- const problem=jobProblem(id)
- if(problem)return toast(problem)
  const pending=s.life.duty
  if(pending&&pending.id!==id)return workView()
+ if(jobProblem(id))return toast(jobProblem(id))
  const d=s.life.duty??=newDuty(id,trip)
  if(d.step===dutyLimit(d))return finishDuty(d)
- const [title,n]=dutyTypes[id]
- show(icon(jobIcons[id])+localJob(id)+' · '+title,
-  '<div id="dutyTop"></div><canvas class="race" id="dutyStage" width="384" height="188" aria-label="'+dutyTypes[id][3]+'"></canvas>'+
-  '<div id="dutyOrder"></div><div id="dutyButtons"></div><div id="dutyHint" role="status"></div>'+
-  '<div class="shiftFoot">'+btn('leaveDuty','暂离 · 保留进度','link')+btn('dropDuty','放弃这班','link')+'</div>')
- modal.classList.add('onDuty')
- $('workLabel').textContent='继续工作'
- const canvas=$('dutyStage')
- const motion={x:380,t:0,dir:1,from:d.cell,frame:0,track:d.lane,slow:reduce.matches,paused:false}
- const button=(a,v,label,cls='btn',locked=false)=>btn('duty:'+a+':'+v,label,cls,locked)
- let task,prevStep=-1,prevControls=''
- function refresh(msg='',miss=false){
-  const changed=prevStep!==d.step
-  prevStep=d.step
-  if(changed)task=dutyPuzzle(d)
-  const bonus=dutyScore(d)+(d.trip?.bonus||0)
-  $('dutyTop').innerHTML='<span>进度 '+d.step+' / '+n+'</span>'+lifeBar(d.step*100/n,'#7de7c1')+'<span>奖金 '+priceTag(bonus)+'</span>'
-  const controls=$('dutyButtons')
-  let prompt='',keys=''
-  if(id===0){
-   const o=d.orders[d.step],hereNow=d.cell===o.cell
-   prompt='<b>'+['首单','次单'][d.step]+'　'+streetUnits[o.store]+'</b>　'+lunchBoxes[o.dish][1]+'<small>已走 '+d.moves+' 格 · '+d.budget+' 格内送完有加奖 · 黄标是本单</small>'
-   keys=hereNow?lunchBoxes.map(([pic,label],i)=>button('give',i,icon(pic)+label)).join(''):
-    [-1,-4,4,1].map((u,i)=>button('move',u,['←','↑','↓','→'][i],'btn',!canDeliverStep(d,d.cell,u))).join('')
-   controls.className=hereNow?'boxes':'arrows'
-  }else if(id===1||id===3){
-   const driving=id===1
-   prompt=driving?'<b>第 '+(d.step+1)+' 站　'+d.stops[d.step][1]+'</b>　'+['上','中','下'][d.stops[d.step][0]]+'车道<small>车头进入绿色站台后刹车，停在黄线附近奖金更高。</small>':
-    '<b>第 '+(d.step+1)+' 层</b>　吊钩对准虚线后放砖<small>落在中心金线附近拿满奖金，越往上吊钩越快。</small>'
-   keys=(driving?button('steer',-1,'↑ 变道')+button('steer',1,'↓ 变道'):'')+button(driving?'brake':'drop',0,driving?'刹车停靠':'放砖','primary')+
-    button('slow',0,motion.slow?'恢复常速':'慢速')+button('pause',0,motion.paused?'继续':'暂停')
-   controls.className=driving?'steering':'crane'
-  }else if(id===2){
-   prompt='<b>'+task.body+'</b><small>收到 ¥'+task.cash+'　·　已取出 ¥'+d.paid+'　·　请找零</small>'
-   keys=[1,2,5,10,20].map(m=>button('coin',m,'¥'+m)).join('')+button('coin',0,'清空')+button('pay',0,'递给顾客','primary')
-   controls.className='cashKeys'
-  }else{
-   prompt='<b>'+task.title+'</b><small>'+task.body+'</small>'
-   keys=task.options.map((x,i)=>button('answer',i,x)).join('')
-   controls.className='choices'
-  }
-  $('dutyOrder').innerHTML=prompt
-  if(changed||keys!==prevControls){controls.innerHTML=keys;prevControls=keys}
-  const hint=$('dutyHint')
-  hint.classList.toggle('miss',miss)
-  hint.textContent=(miss?'奖金扣 ¥10 · ':'')+(msg||[d.cell===d.orders?.[d.step]?.cell?'选对餐盒交给客人。':'点相邻路口或按方向键移动。','↑ ↓ 变道，按 E 或点按钮刹车。','选面额，可重复点，多拿了可清空。','按 E 或点按钮放砖，慢速练习也有奖金。','选出能通过这组测试的代码。','选一条思路，帮小宇解开难题。'][id])
-  save()
- }
- function handle(a,v){
-  if(!canvas.isConnected||s.life.duty!==d||s.event!==null||s.ended)return
-  if(a==='pause'||a==='slow'){
-   if(a==='pause')motion.paused=!motion.paused
-   else motion.slow=!motion.slow
-   return refresh(motion.paused?'挑战已暂停，行情继续。':'')
-  }
-  if(motion.paused||motion.dwell>0)return
-  const old=d.cell,out=judgeDuty(d,a,v,motion)
-  if(!out)return
-  if(a==='move'&&old!==d.cell){
-   motion.from=old;motion.frame=reduce.matches?1:0
-   if(Math.abs(v)===1)motion.dir=v
-  }
-  if(out.done){
-   beep(1)
-   if(id===1||id===3)motion.dwell=reduce.matches?0:.42
-   motion.t=0;motion.x=380
-   // A one-hour shift is earned in steps. Use the normal clock, with all
-   // intervening quotes, alerts and close events, never bill tomorrow early.
-   const slice=60*minuteMs/n
-   elapseGame(Math.max(0,Math.min(slice,dayMs-1-s.clockMs)))
-   if(d.step===n&&s.event===null&&!s.ended)return finishDuty(d)
-   render()
-   if(s.ended)return ending()
-   if(s.event!==null)return lifeEvent()
-  }else if(out.miss)beep(2)
-  refresh(out.msg,out.miss)
- }
- $('dutyButtons').onclick=e=>{
-  e.stopPropagation()
-  const el=e.target.closest('[data-act]')
-  if(el&&!el.disabled){const [,a,v]=el.dataset.act.split(':');handle(a,Number(v))}
- }
- if(id===0)canvas.onclick=e=>{
-  const {x,y}=stagePoint(canvas,e)
-  const col=Math.round((x-45)/98),row=Math.round((y-37)/59)
-  if(col>=0&&col<4&&row>=0&&row<3)handle('move',row*4+col-d.cell)
- }
- localKeys(canvas,k=>{
-  const dir={a:-1,d:1,w:-4,s:4,arrowleft:-1,arrowright:1,arrowup:-4,arrowdown:4}[k]
-  if(!id&&dir)handle('move',dir)
-  if(id===1&&Math.abs(dir)===4)handle('steer',dir/4)
-  if(k==='e'&&(id===1||id===3))handle(id===1?'brake':'drop',0)
- })
- refresh()
- stageLoop(canvas,(p,t,dt)=>{
-  if(document.hidden)return
-  if(!motion.paused&&motion.dwell>0)motion.dwell-=dt
-  else if(!motion.paused){
-   motion.t+=dt*(motion.slow ? .5 : 1)
-   motion.frame=Math.min(1,motion.frame+dt*7)
-   if(id===1){
-    motion.track+=(d.lane-motion.track)*Math.min(1,dt*16)
-    motion.x=395-(motion.t*(88+14*d.step))%470
-   }else if(id===3)motion.x=192+132*Math.cos(motion.t*(1.9+d.step*.32))
-  }
-  paintDuty(p,d,motion,task,reduce.matches?0:t)
- })
+ if(d.paused&&d.due)d.due+=dutyMinute()-d.paused
+ delete d.paused
+ streaming=false
+ travel(true)
+ $('walkHelp').hidden=true
+ navigateDuty()
+ toast('到达后按 E 或点绿色按钮 · 点任务卡导航')
 }
-function finishDuty(d){
- const pay=claimDuty(d)
- if(!pay)return toast(jobProblem(d.id)||'请先完成任务')
- check();render()
- if(s.ended)return ending()
- const review=['两份餐都送到了，汤一滴也没洒。','谢谢师傅，五星好评！','钱数正好，下班回家咯。','最后一块落稳了，师傅点点头。','三个用例全绿，这次可以上线了。','小宇合上本子，说明天还想学。'][d.id]
- show(icon(jobIcons[d.id])+localJob(d.id)+' · 完工',
-  '<p>'+review+'</p>'+line(dutyTypes[d.id][0]+'　'+d.step+' / '+dutyLimit(d),d.mistakes?'修正 '+d.mistakes+' 次':'一次过关')+
-  (pay.helmet?btn('closet',icon('helmet')+'橘子的骑手头盔已解锁 · 去试戴'):'')+
-  (d.trip?line(d.trip.name+' · 跨区加奖',priceTag(d.trip.bonus)):'')+wageSlip(pay)+
-  '<div class="inline">'+btn('work','再找份工作')+btn('close',outdoors()?'继续逛街':'回家看盘','primary')+'</div>')
- if(pay.promoted||!d.mistakes)celebrate()
+function pauseDuty(abandon=false){
+ const d=s.life.duty
+ if(!d)return
+ if(d.vehicle)parkDuty(d,nearestBay(d.vehicle))
+ if(!d.paused)d.paused=dutyMinute()
+ if(abandon)delete s.life.duty
+ dutyAction=null
+ resetMove()
 }
 function dropDuty(){
  if(!s.life.duty)return workView()
  show('放弃这班？','<p>这班的进度和奖金会清空，不扣精力，不占班次。已经过去的时间不会倒退。</p>'+
-  btn('job:'+s.life.duty.id,'继续工作','primary')+btn('abandonDuty','确认放弃'))
+  btn('work','保留工单','primary')+btn('abandonDuty','确认放弃'))
+}
+function navigateDuty(){
+ const d=activeDuty(),step=dutyStop(d)
+ if(!d)return locate(mission()[2])
+ if(!step)return finishDuty(d)
+ if(dutyAction)return
+ if(onSite(d,step)){
+  if(modal.open)dismiss()
+  return toast('已到达 · 按 E 或点绿色按钮')
+ }
+ locate(step.to)
+}
+// Movement, weather, traffic, residents and the stock ticker all continue on
+// the normal town loop. An action commits only while still beside its target.
+let dutyAction=null
+function startDutyAction(id){
+ const d=activeDuty(),step=dutyStop(d)
+ if(!step||id!==step.to||dutyAction||modal.open)return
+ if(jobProblem(d.id))return toast(jobProblem(d.id))
+ if(!onSite(d,step))return navigateDuty()
+ resetMove()
+ const o=here(id),a=local()
+ if(!d.vehicle)a.dir=o.x<a.x?-1:1
+ streaming=false
+ dutyAction={d,step,progress:0}
+}
+function tickDuty(dt){
+ const action=dutyAction
+ if(!action)return false
+ const {d,step}=action
+ if(activeDuty()!==d||!onSite(d,step)){dutyAction=null;return false}
+ walking=false;nearest=null
+ $('interact').hidden=true
+ action.progress+=dt/(reduce.matches?.18:step.board?.4:d.id===3?.96:.68)
+ if(action.progress<1)return true
+ dutyAction=null
+ const result=advanceDuty(d,step.to)
+ if(!result){toast(jobProblem(d.id)||'请重新靠近目标');return true}
+ if(step.board)motorSound(s.car)
+ else beep(1)
+ if(result.worked){
+  const slice=60*minuteMs/dutyLimit(d)
+  elapseGame(Math.max(0,Math.min(slice,dayMs-1-s.clockMs)))
+ }
+ if(d.step===dutyLimit(d)&&s.event===null&&!s.ended)finishDuty(d)
+ else finish(result.reply+(result.bonus?'　奖金 +¥'+result.bonus:''))
+ return true
+}
+function finishDuty(d){
+ const pay=claimDuty(d)
+ if(!pay)return toast(jobProblem(d.id)||'请先完成任务')
+ resetMove();finish()
+ if(s.ended||s.event!==null)return
+ const receipt=$('shiftPay')
+ receipt.hidden=false
+ receipt.innerHTML=icon('coins')+'收工 '+paySummary(pay)+' ›'
+ receipt.onclick=()=>{
+  receipt.hidden=true
+  show(icon(jobIcons[d.id])+localJob(d.id)+' · 工资单',
+   (pay.helmet?btn('closet',icon('helmet')+'橘子的骑手头盔已解锁 · 去试戴'):'')+
+   (d.trip?line(d.trip.name+' · 跨区加奖',priceTag(d.trip.bonus)):'')+wageSlip(pay)+
+   '<div class="inline">'+btn('work','再找份工作')+btn('close','继续逛街','primary')+'</div>')
+ }
+ const open=receipt.onclick
+ setTimeout(()=>{if(receipt.onclick===open)receipt.hidden=true},10000)
+ toast(pay.helmet?'准时送达，橘子的骑手头盔已解锁！':d.stops.at(-1).reply)
+ if(pay.promoted||pay.helmet)celebrate()
+}
+function driveDutyTo(){
+ const d=activeDuty()
+ if(!d?.vehicle||dutyAction)return
+ if(modal.open)dismiss()
+ resetMove()
+ planDrive(d.vehicle,here(dutyStop(d).to))
+ world.focus({preventScroll:true})
+}
+function driveOnStreet(d,dt){
+ const v=d.vehicle,goal=here(dutyStop(d).to),keys=new Set(held)
+ if(stick?.active){
+  if(Math.abs(stick.dx)>.35)keys.add(stick.dx>0?'d':'a')
+  if(Math.abs(stick.dy)>.35)keys.add(stick.dy>0?'s':'w')
+ }
+ if(axes(keys).some(Boolean)){
+  v.path=[];v.crossing=false
+  const edge=goal.zone>v.zone?1430:110
+  if(goal.zone!==v.zone&&Math.abs(edge-v.x)<24&&Math.abs(v.y-district().gate)<48)planDrive(v,goal)
+ }
+ const {zone,x,y}=v
+ moveCar(v,keys,dt)
+ if(zone===v.zone&&s.life.assets.car)s.life.assets.car.km+=Math.hypot(v.x-x,v.y-y)/500
+ const a=local()
+ Object.assign(a,{zone:v.zone,x:v.x,y:v.y})
+ if(zone!==v.zone){
+  a.parking=0;hoverTarget=null
+  loadStreet(v.zone);camera(true);syncTown()
+ }
+}
+function dutyPrompt(step){
+ const e=$('interact')
+ nearest=here(step.to)
+ e.hidden=false;e.classList.remove('incidental')
+ const text='E　'+step.act
+ if(e.textContent!==text){e.textContent=text;e.dataset.near=''}
 }
 
-function paintDuty(p,d,m,q,t){
- const [b,edge,glow,dot]=brushes(p)
- const ink='#172137',light='#fff1c2',gold='#ffcd62',mint='#7ef1cd',red='#ed7955'
- function text(label,x,y,color=light,size=15){
-  p.fillStyle=color;p.textAlign='center';p.font=size+'px pixel,sans-serif';p.fillText(label,x,y)
+
+// Draw props in world coordinates so they share the camera with the street.
+function drawDutyCar(p,v,t){
+ const {z}=vehicleBounds(v,s.car,true)
+ if(v.vertical&&coachwork[s.car]){
+  p.save();p.translate(v.x,v.y-40);drawCarEnd(p,s.car,v.vertical>0);p.restore()
+ }else drawMotor(p,s.car,v.x,v.y,z,v.dir,t,true,v.speed>0,!v.speed)
+}
+const workPins=[]
+function dutyPin(p,x,y,pic,label,t,target=null){
+ p.save();p.translate(Math.round(x),Math.round(y+Math.sin(t/260)*3))
+ const z=Math.max(.88,1/view.z)
+ p.scale(z,z)
+ p.font='16px pixel,sans-serif';p.textAlign='left'
+ const w=Math.ceil(p.measureText(label).width/2)+23
+ if(target)workPins.push({target,x,y,w:w*z,h:21*z})
+ p.fillStyle='#142234f5';p.strokeStyle='#ffce72';p.lineWidth=2
+ p.beginPath();p.roundRect(-w,-16,w*2,32,7);p.fill();p.stroke()
+ p.fillStyle='#ffdf90';p.fillText(label,-w+36,6)
+ p.beginPath();p.moveTo(-6,16);p.lineTo(6,16);p.lineTo(0,22);p.fill()
+ stamp(p,pic,-w+6,-11,1.4)
+ p.restore()
+}
+function drawWorkSite(p,d,t){
+ const step=dutyStop(d),a=local()
+ if(!step)return
+ const o=here(step.to)
+ if(o.zone!==zoneId())return
+ const v=d.vehicle,{x,y}=v?bay(o):o
+ p.save()
+ if(v){
+  const w=vehicleBounds(v).half+12
+  p.strokeStyle='#ffe59b';p.lineWidth=4;p.setLineDash([15,8])
+  p.fillStyle='#ecc3484d';p.fillRect(x-w,y-14,2*w,29)
+  p.strokeRect(x-w,y-14,2*w,29);p.setLineDash([])
+  if(!step.park){
+   const curb=x+(x>768?-1:1)*(w+22)
+   if(d.id===1&&!d.step)drawFigure(p,curb,y,figureScale,pedestrianStyles[4],t,curb<x?1:-1)
+   else if(d.id===1&&d.step===1)stamp(p,'case',curb-18,y-36,2.5)
+   else if(d.id===0)drawFigure(p,curb,y,figureScale,pedestrianStyles[d.step],t,curb<x?1:-1)
+  }
+ }else if(!step.board&&d.id===3&&d.step<3){
+  const left=x+(x>=a.x?44:-80)
+  stamp(p,'bricks',left,y-33,2.5)
+  if(d.step){
+   p.fillStyle='#352739';p.fillRect(left-8,y-48,58,8)
+   p.fillRect(left-8,y-44,5,45);p.fillRect(left+45,y-44,5,45)
+   p.fillStyle='#ffca57'
+   for(let i=0;i<5;i++)p.fillRect(left+i*11-6,y-47,6,6)
+  }
+ }else if(!o.role&&!step.board&&distance(a,o)>84)stamp(p,step.pic,x+35,y-37,2.1)
+ p.restore()
+}
+function drawStudent(p,d,t,o){
+ if(d.id===5&&!d.vehicle&&!zoneId()&&o!==vehicleStop){
+  const a=local()
+  p.save()
+  const child=d.step?followStudent(d,a):{x:o.x+(o.x>a.x?46:-46),y:o.y,dir:o.x>a.x?-1:1}
+  p.fillStyle='#231c3f66';p.beginPath();p.ellipse(child.x,child.y,18,5,0,0,2*Math.PI);p.fill()
+  drawFigure(p,child.x,child.y,1.46*streetDepth(child.y),citizens.kid,t,child.dir,!!d.step&&walking)
+  if(!walking&&d.step&&!dutyAction){
+   p.fillStyle='#172337';p.fillRect(child.x-20,child.y-91,40,21)
+   p.fillStyle='#fff1b9';p.font='15px pixel,sans-serif';p.textAlign='center'
+   p.fillText('小宇',child.x,child.y-75)
+  }
+  p.restore()
  }
- const id=d.id
- if(id===0){
-  b(0,0,384,188,'#596f56')
-  const X=n=>45+n%4*98,Y=n=>37+Math.floor(n/4)*59
-  for(let i=0;i<12;i++){
-   const x=X(i),y=Y(i)
-   if(i<8&&i%4!==3){
-    for(let k=0;k<3;k++){
-     const u=x+15+k*22,r=y+14
-     b(u+4,r+6,22,26,'#435945')
-     edge(u,r+5,21,22,['#ffc07e','#ebb991','#f6dea0'][k])
-     for(let j=0;j<3;j++)b(u+4+j*5,r+16,3,6,'#624e55')
-     edge(u-1,r,23,13,['#a85e4c','#446478','#c05743'][(k+i)%3])
-     b(u+1,r+2,19,2,'#ffdc9166')
-    }
-   }
+}
+// Let the pupil follow the player's footsteps around corners.
+let classWalk
+function followStudent(d,a){
+ if(classWalk?.d!==d||distance(classWalk,a)>120){
+  const side=pass(a.x-48,a.y)?-1:1
+  classWalk={d,x:a.x+48*side,y:a.y,dir:-side,path:[]}
+ }
+ const kid=classWalk,path=kid.path
+ if(!path.length||distance(path.at(-1),a)>5)path.push({x:a.x,y:a.y,dir:a.dir})
+ while(path.length>1&&(path.length>14||distance(kid,a)>55))Object.assign(kid,path.shift())
+ if(!walking){
+  // Choose a clear side at the counter, away from residents and parked cars.
+  const seats=[-52,52,-72,72].map(dx=>({x:a.x+dx,y:a.y,dir:-Math.sign(dx)}))
+  const safe=point=>pass(point.x,point.y)&&carDistance(point)>34&&
+   district().people.every(o=>Math.abs(o.x-point.x)>43||Math.abs(o.y-point.y)>75)
+  if(!safe(kid)||Math.abs(kid.x-a.x)<37){
+   const seat=seats.find(safe)
+   if(seat){Object.assign(kid,seat);path.length=0}
   }
-  for(let i=0;i<4;i++)b(X(i)-14,0,28,188,'#334453')
-  for(let i=0;i<3;i++)b(0,Y(4*i)-13,384,26,'#334453')
-  for(let j=0;j<12;j++){
-   const x=X(j),y=Y(j)
-   for(let k=0;k<4;k++)b(x+16+k*19,y,9,2,'#dbc790')
-   if(j<8)for(let k=0;k<2;k++)b(x,y+16+k*16,2,8,'#dbc790')
-   for(const dx of [-18,18]){
-    dot(x+dx,y+18,7,'#243e37');dot(x+dx,y+16,6,'#378560');dot(x+dx-1,y+13,4,'#93bd53')
-   }
-   if(j===d.block){
-    edge(x-18,y-9,36,16,'#e35749')
-    for(let k=-14;k<=10;k+=8)b(x+k,y-7,4,12,light)
-    b(x-13,y+6,4,8,ink);b(x+9,y+6,4,8,ink)
-   }else if(canDeliverStep(d,d.cell,j-d.cell)){
-    dot(x,y,5,'#214655');dot(x,y,3,mint)
-   }
+ }
+ return kid
+}
+function drawDutyOverlay(p,d,t){
+ const step=dutyStop(d)
+ if(!step)return
+ const a=local(),o=here(step.to),v=d.vehicle
+ drawStudent(p,d,t,o)
+ const action=dutyAction
+ if(!v&&d.step&&!step.board&&!action){
+  const carry=d.id===2&&d.step===2?'supplies':d.id===5?'book':step.pic
+  const side=d.id===5&&classWalk?Math.sign(a.x-classWalk.x):a.dir===-1?-1:1
+  stamp(p,carry,a.x+side*18-14,a.y-48+(walking?Math.sin(t/80)*2:0),1.85)
+ }
+ if(action){
+  const u=action.progress,y=a.y-(v?120:150)
+  if(!reduce.matches&&!step.board&&!step.park)workGesture(p,d,o,step,u)
+  dutyPin(p,a.x,y,step.pic,step.act,t)
+  p.fillStyle='#122234';p.fillRect(a.x-52,y+25,104,10)
+  p.fillStyle='#78f8ca';p.fillRect(a.x-50,y+27,Math.round(u*100),6)
+  if(!reduce.matches)for(let i=0;i<6;i++){
+   const x=a.x+Math.cos(i*4)*40*u
+   p.fillStyle=i%2?'#fff4b1':'#fec464'
+   p.fillRect(x,a.y-30-48*Math.sin(Math.PI*u)-i*4,4,4)
   }
-  for(const [i,o] of d.orders.entries()){
-   const current=i===d.step,x=X(o.cell),y=Y(o.cell),color=current?gold:i<d.step?mint:'#9caecb'
-   if(current)glow(x,y,35,'#ffd55fbb')
-   edge(x-26,y-34,52,19,color)
-   text((i<d.step?'✓':i+1+'·')+streetUnits[o.store],x,y-20,ink,14)
-   if(d.cell!==o.cell)stamp(p,'pin',x-7,y-12,1.5,{y:color})
-  }
-  const x=X(m.from)+(X(d.cell)-X(m.from))*m.frame,y=Y(m.from)+(Y(d.cell)-Y(m.from))*m.frame
-  drawMotor(p,4,x,y+12,.69,m.dir,t,true,m.frame<1,m.frame>=1)
-  const o=d.orders[d.step]
-  if(d.cell===o.cell){edge(x-26,y-34,52,19,gold);text(streetUnits[o.store],x,y-20,ink,14)}
   return
  }
- if(id===1||id===3){
-  drawHarbor(p,t,minuteOfDay(),date())
-  if(id===1){
-   const y=i=>80+i*42
-   b(0,53,384,135,'#334057');b(0,52,384,5,'#d0b5a0')
-   for(let i=0;i<14;i++)for(const h of [100,142])b(i*34-(m.t*(88+14*d.step))%34,h,19,2,'#eed6a8')
-   if(m.dwell>0){
-    drawMotor(p,s.car,58,y(d.lane)+12,72/vehicleSizes[s.car][0],1,t,true,false,true)
-    text('到站  ✓',202,99,mint,21)
-    return
-   }
-   const lane=d.stops[d.step][0],py=y(lane)
-   b(m.x-46,py-18,92,37,'#287d6d');b(m.x-46,py-18,92,2,mint);b(m.x-46,py+17,92,2,mint)
-   for(const offset of [-46,44])b(m.x+offset,py-18,2,36,mint)
-   b(m.x-2,py-18,4,36,gold);text('P',m.x+23,py+7,light,20)
-   if(!d.step)drawFigure(p,m.x+35,py+12,.72,{coat:3,eyes:0,cap:0},t)
-   drawMotor(p,s.car,58,y(m.track)+12,72/vehicleSizes[s.car][0],1,t,true,!m.paused)
-   edge(6,6,126,23,ink)
-   text(d.lane===lane&&Math.abs(m.x-94)<=46?'现在刹车！':'距站 '+Math.max(0,Math.round(m.x-94))+' 米',69,23,mint)
-  }else{
-   b(0,150,384,38,'#4b3c49');b(0,149,384,5,'#ce8c62')
-   for(let i=0;i<8;i++)for(let j=0;j<3;j++)edge(5+26*j,136+i*6,25,7,red)
-   for(const x of [154,192,230])for(let j=0;j<26;j++)b(x,22+j*5,2,3,x===192?gold:light)
-   function brick(x,y){
-    edge(x-40,y,80,19,'#ab4d42');b(x-38,y+1,76,4,'#ffbc78')
-    for(let i=0;i<5;i++)b(x-36+i*15,y+7,12,7,'#853b3a')
-   }
-   d.wall.forEach((x,i)=>brick(x,131-i*19))
-   b(m.x-1,0,3,20,ink);edge(m.x-8,9,16,10,gold)
-   if(!(m.dwell>0))brick(m.x,18)
-   drawFigure(p,322,164,1.45,{...wearing(),cap:8},t,-1)
-  }
-  if(m.paused){b(0,0,384,188,'#050f21b0');text('暂停中',192,99,gold,23)}
-  return
+ if(o.zone===zoneId()&&!onSite(d,step)){
+  const {x,y}=v?bay(o):o
+  const h=o.role?151:step.board||v?144:85
+  dutyPin(p,x,y-h,step.pic,o.name+' · '+step.act,t,o)
+ }else if(v&&o.zone!==zoneId()){
+  const right=o.zone>v.zone,x=right?1380:155
+  dutyPin(p,x,district().gate-70,'pin',(right?'':'← ')+districts[o.zone].name+(right?' →':''),t)
  }
- // The desk reuses the player's outfit, warm window light and shop sprites.
- b(0,0,384,188,'#7b4b43')
- for(let i=0;i<16;i++)b(i*26,0,24,188,'#ad6d4e')
- edge(7,6,370,136,'#563642')
- edge(11,10,362,128,id===5?'#20524a':id===4?'#182640':'#425669','#ffcc83')
- if(id===2){
-  for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-   const x=16+i*29,y=16+j*35
-   edge(x,y,28,30,'#34404d');stamp(p,['ramen','bento','supplies'][(i+j)%3],x+3,y+4,1.3)
-   b(x,y+27,29,4,'#be8055')
+ if(d.id===0&&d.step===1&&!d.trip&&!zoneId()&&!v){
+  const alt=d.stops[2],other=here(alt.to)
+  if(distance(o,other)>205)dutyPin(p,other.x,other.y-157,alt.pic,'也可先送',t,other)
+ }
+}
+
+// Small gestures take place at the actual shopfront or kerb.
+function workGesture(p,d,o,step,u){
+ const a=local(),v=d.vehicle
+ const side=o.x<a.x?-1:1,x=a.x+side*36,y=a.y-40
+ p.save()
+ if(d.id===4){
+  stamp(p,'laptop',x-21,y-10,2.6)
+  for(let i=0;i<5*u;i++){
+   p.fillStyle=i%2?'#83ebd1':'#ffcf75'
+   p.fillRect(x-14,y-4+i*4,9+i%3*5,2)
   }
-  edge(196,16,170,100,'#11283a','#e8ac67')
-  text(q.title,281,40,gold,17)
-  text('实收   ¥'+q.cash,281,69,light,20)
-  text('找零   ¥'+d.paid,281,98,mint,20)
+ }else if(d.id===3&&d.step>0&&d.step<3){
+  const left=o.x+(o.x>=a.x?45:-79)
+  for(let i=0;i<Math.floor(9*u);i++){
+   const bx=left+i%3*14,by=o.y-9-Math.floor(i/3)*8
+   p.fillStyle='#532d3c';p.fillRect(bx,by,14,8)
+   p.fillStyle='#ef9663';p.fillRect(bx+1,by+1,12,6)
+  }
+ }else if(d.id===5&&d.step){
+  const line=['','4 + 6 = 10','20 − 10 = 10','答对啦！'][d.step]
+  const cx=(a.x+classWalk.x)/2
+  p.fillStyle='#fff0c8';p.fillRect(cx-59,y-24,118,26)
+  p.font='bold 16px pixel,sans-serif';p.textAlign='center';p.fillStyle='#182333'
+  p.fillText(line.slice(0,Math.ceil(line.length*u*1.6)),cx,y-5)
  }else{
-  text(id===5?'弄堂小课堂   /   数学':'PATCH   /   工单 0'+(d.step+1),192,33,gold,17)
-  b(67,43,250,1,'#91daca66')
-  text(q.title,192,67,mint,17)
-  text(q.body,192,94,light,14)
-  if(id===5){
-   for(let j=0;j<5;j++)b(166+j*13,131,10,3,j%2?light:gold)
-  }else text('> 测试未通过 _',192,121,red)
+  const start=v?v.x+(o.x>768?-1:1)*(vehicleBounds(v).half+33):o.role?o.x:o.x+48
+  const take=!d.step||d.id===2&&d.step===1||d.id===1&&d.step===1
+  const f=take?u:1-u
+  stamp(p,step.pic,(1-f)*start+f*x-16,y-12-30*Math.sin(u*Math.PI),2)
  }
- drawFigure(p,53,172,1.53,wearing(),t,1,false,age()>=42)
- drawFigure(p,323,178,id===5?1.2:1.5,{coat:3,cap:0,eyes:0},t,-1)
- edge(0,153,384,36,'#603542');b(0,155,384,6,'#da9258')
- for(let i=0;i<5;i++)b(0,161+i*6,384,1,'#744645')
- stamp(p,id===2?'coins':id===5?'book':'laptop',166,124,2.8)
- glow(215,133,72,'#ffd48438')
+ p.restore()
 }
 
 ;
@@ -8749,7 +8847,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。工作分段推进时间，完工才结薪，点「继续工作」能续上未完的一班。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -8781,7 +8879,7 @@ function actions(act){
   case 'tickets':orderBook(id||0);break
   case 'outing':outing(v,u,act.split(':')[3]);break
   case 'journal':journal();break
-  case 'goal':locate(mission()[2]);break
+  case 'goal':navigateDuty();break
   case 'locate':locate(v);break
   case 'zoom':view.zoom=!view.zoom;$('lensKey').setAttribute('aria-pressed',String(view.zoom));resizeWorld();break
   case 'interact':if(nearest)visit(nearest.id);break
@@ -8849,7 +8947,7 @@ function actions(act){
   case 'confirm':submitOrder(!!id);break
   case 'stocks':stockTab=0;stockList();break
   case 'tab':stockTab=id;stockList();break
-  case 'select':marketUI.tab='stock';s.stock=id;if(zoneId())returnToStreet(local());local().outside=false;finish();break
+  case 'select':marketUI.tab='stock';s.stock=id;travel(false);break
   case 'expand':large(s.stock);break
   case 'index':large(id||0);break
   case 'logs':show('人生日志',s.log.map(l=>entry(l)).join('')+'<small>保留最近 500 条记录</small>');break
@@ -8859,9 +8957,9 @@ function actions(act){
   case 'asset':asset(v,+u);break
   case 'work':workView();break
   case 'job':job(id);break
-  case 'leaveDuty':finish('已保留进度，点「继续工作」接着做');break
+  case 'leaveDuty':pauseDuty();finish('工作已暂停，点工单即可继续');break
   case 'dropDuty':dropDuty();break
-  case 'abandonDuty':delete s.life.duty;render();workView();break
+  case 'abandonDuty':pauseDuty(true);render();workView();break
   case 'jump':jumpMenu();break
   case 'skipTime':skipTime(id);break
   case 'alerts':alertsMenu();break
@@ -8887,7 +8985,7 @@ document.addEventListener('click',e=>{
  if(!button||button.disabled)return
  $('toast').className=''
  const act=button.dataset.act
- if(!['sound','duty'].includes(act.split(':')[0]))beep(act.startsWith('confirm')?1:0)
+ if(act!=='sound')beep(act.startsWith('confirm')?1:0)
  actions(act)
 })
 modal.addEventListener('cancel',e=>{if(modal.dataset.lock==='yes')e.preventDefault()})

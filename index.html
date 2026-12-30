@@ -391,7 +391,6 @@ h1{font-size:27px;gap:4px;letter-spacing:1px}h1 i{width:30px;height:30px}
 .badge{font-size:14px}
 }
 
-.race{width:100%;display:block;image-rendering:pixelated;touch-action:none;border:2px solid #101225}
 
 .south .task{top:96px;bottom:auto}
 .south .walktips{bottom:auto;top:80px}
@@ -1339,43 +1338,41 @@ body>#closingTicket{position:fixed;left:max(3vw,(100vw - 1180px)/2);top:clamp(85
 }
 @media(prefers-reduced-motion:reduce){#closingTicket{animation:none}}
 
-/* Each shift fits around the same live quote display. */
-dialog.onDuty{width:min(542px,95vw)}
-.onDuty #content{padding:15px 18px}
-.onDuty .modalhead{margin-bottom:10px;padding-bottom:10px}
-.onDuty .stack{gap:11px}
-#dutyTop,.shiftFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#a9e3d8;font-size:16px}
-#dutyTop span:last-child{color:var(--gold)}
-#dutyTop>div{flex:1}
-#dutyStage{background:#1c3243;cursor:pointer;touch-action:manipulation;border:1px solid #9c855a;border-radius:4px}
-#dutyOrder{border-left:3px solid var(--gold);padding:5px 10px;background:#0d1b295e;font-size:17px}
-#dutyOrder b{color:#ffdd9d}
-#dutyOrder small{display:block;margin-top:5px;line-height:1.35;color:#d6e0df;font-size:16px}
-#dutyButtons{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
-#dutyButtons button{font-size:17px;padding:7px 3px;min-height:45px;height:auto;white-space:normal;line-height:1.2}
-#dutyButtons .primary{font-size:18px}
-#dutyButtons.cashKeys{grid-template-columns:repeat(5,minmax(0,1fr))}
-#dutyButtons.cashKeys .primary{grid-column:span 4}
-#dutyButtons.arrows,#dutyButtons.boxes{grid-template-columns:repeat(4,minmax(0,1fr))}
-#dutyButtons.arrows button{font-size:24px}
-#dutyButtons.boxes button{font-size:15px;gap:5px}
-#dutyButtons.steering,#dutyButtons.crane{grid-template-columns:repeat(2,minmax(0,1fr))}
-#dutyButtons.steering .primary{grid-row:1/3;grid-column:3;min-width:100px}
-#dutyButtons.crane .primary{grid-row:1/3}
-#dutyHint{min-height:22px;text-align:center;color:#91ecca;font-size:15px}
-#dutyHint.miss{color:#ffb17b}
-.shiftFoot{padding-top:8px;border-top:1px solid var(--line)}
-.shiftFoot button{min-height:28px}
-@media(max-width:560px),(max-height:740px){
- .onDuty #content{padding:12px}
- .onDuty .stack{gap:8px}
- .onDuty h2{font-size:17px}
- #dutyButtons button,#dutyButtons .primary{font-size:15px;min-height:40px}
- #dutyButtons.boxes button{flex-direction:column;font-size:13px}
- #dutyOrder,#dutyOrder small{font-size:15px}
- #dutyButtons.steering .primary{min-width:85px}
- #dutyTop,#dutyHint{font-size:14px}
- #dutyButtons.arrows button{font-size:21px}
+/* Street work uses the town controls, including on a narrow touch screen. */
+#streetJobs{width:46px;background:linear-gradient(#365065,#142838)}
+#streetJobs i{width:30px;height:30px}
+#streetJobs.active{border-color:#ffdb8e;background:#2b595b;box-shadow:inset 0 0 0 2px #78ebcda8,0 3px 0 #10202a}
+.working .task{background:linear-gradient(115deg,#112233f7,#164040f5);border-color:#efd596}
+.working .task b i{width:26px;height:23px}
+.working .task b{width:100%}
+.working .task em{color:#97f2dc;margin-left:auto;font:15px pixel,sans-serif}
+.working .walktips span{display:none}
+#shiftPay{position:absolute;z-index:2;top:24%;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;gap:8px;font-size:17px;border-color:#fff3ab;color:#15363a;background:linear-gradient(#b6f6cf,#86dcc1);box-shadow:inset 0 -3px #459781,0 3px 10px #10223caa}
+#shiftPay i{width:24px;height:24px;flex:none}
+.shiftStops{display:grid;gap:3px}
+.shiftStops>div{display:flex;gap:12px;padding:9px 12px;align-items:center;color:var(--dim);border:1px solid transparent}
+.shiftStops i{width:26px;height:26px}
+.shiftStops span{margin-right:auto}
+.shiftStops .current{color:#ffe39a;background:#1c3947;border-color:#a18557;border-radius:5px}
+@media(max-width:620px){
+ .walktips{gap:6px}
+ #streetJobs{width:42px;height:42px}
+ .working #rideKey{display:none}
+ .working .task{padding:7px 11px 7px 14px;max-width:calc(100% - 119px)}
+ .working .task span{gap:3px;font-size:13px;line-height:1.25}
+ .working .task b{gap:4px;font-size:15px}
+ .working .task em{font-size:12px}
+ .working .task b i{width:21px;height:20px}
+ .shiftStops>div{gap:6px;padding:8px;font-size:15px}
+ #shiftPay{font-size:15px}
+}
+#interact.incidental{color:#eef3ef;background:#172937ee;border-color:#b1bdcc;box-shadow:inset 0 -2px #293a54,0 3px 8px #11162850}
+@media(max-width:460px){
+ #district:not(.working) .task{max-width:calc(100% - 185px);padding:7px 8px 7px 14px}
+ #district:not(.working) .task span{font-size:13px;gap:3px}
+ #district:not(.working) .task b{font-size:14px}
+ .visiting:has(#district.working:not(.south))>#toast{bottom:24%;font-size:14px;padding:7px 11px}
+ .visiting:has(#shiftPay:not([hidden]))>#toast{bottom:20%;top:auto;font-size:14px;padding:7px 11px}
 }
 
 </style>
@@ -1739,7 +1736,8 @@ function stageSeries(source,i){
 <button data-act="paper" id="gazette" class="badge"><b id="climate"></b><span id="edition"></span></button>
 <button id="radar" data-act="guide" aria-label="展开小地图"><canvas width="384" height="256" id="radarMap"></canvas></button>
 <button class="task" id="objective" data-act="goal"></button>
-<div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="garage" id="rideKey" aria-label="前往座驾" title="前往座驾"><canvas id="rideBadge" width="132" height="72" aria-hidden="true"></canvas></button><button data-act="zoom" id="lensKey" title="切换视角" aria-label="切换视角" aria-pressed="false"><i aria-hidden="true"></i></button></div>
+<button id="shiftPay" class="badge" hidden></button>
+<div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="work" id="streetJobs" aria-label="打工补仓" title="打工补仓"><i data-i="case"></i></button><button data-act="garage" id="rideKey" aria-label="前往座驾" title="前往座驾"><canvas id="rideBadge" width="132" height="72" aria-hidden="true"></canvas></button><button data-act="zoom" id="lensKey" title="切换视角" aria-label="切换视角" aria-pressed="false"><i aria-hidden="true"></i></button></div>
 <button id="interact" data-act="interact" hidden></button>
 <div id="walkHelp">点人或店铺自动寻路，触屏可拖动行走</div>
 </div>
@@ -1812,6 +1810,6 @@ function stageSeries(source,i){
 </div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
-<script>gameBoot.loadClient("release/client.js?v=88685431d425")</script>
+<script>gameBoot.loadClient("release/client.js?v=046ee1f0cf89")</script>
 </body>
 </html>

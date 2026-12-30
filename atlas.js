@@ -41,10 +41,16 @@ function drawRadar(t){
  atlasBase(p,zone,0,true)
  p.fillStyle='#060f22ac';p.beginPath();p.rect(0,0,1536,1024);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
  p.strokeStyle='#ffe8aabb';p.lineWidth=9;p.strokeRect(view.x,view.y,view.w,view.h)
- mapTrail(p,a,route,reduce.matches?0:t,2)
+ const v=activeDuty()?.vehicle
+ mapTrail(p,a,v?.path||route,reduce.matches?0:t,2)
  const goal=here(mission()[2])
- if(goal.zone===zone)mapDot(p,goal.x,goal.y,30,sunny,navy,9)
- mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
+ if(!v)mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
+ const d=activeDuty()
+ if(d?.id===0&&d.step===1&&!d.trip&&zone===0){
+  const alt=here(d.stops[2].to)
+  mapDot(p,alt.x,alt.y,25,'#ffb775',navy,8)
+ }
+ if(goal.zone===zone)mapDot(p,v?goal.px:goal.x,v?goal.py:goal.y,30,sunny,navy,9)
  mapDot(p,a.x,a.y,40,'#14353d',aqua,9)
  mapDot(p,a.x,a.y,22,aqua,navy,0)
 }
@@ -116,7 +122,7 @@ function bindMap(c,zone,choose,v=null){
  const pinScale=()=>Math.min(1.55,Math.max(1,516/Math.max(1,c.clientWidth)))
  let hover=null,lastActive=null
  const current=()=>v?v.zone:zoneId()
- const goals=()=>v?(v.job?.to||v.target?.id):mission()[2]
+ const goals=()=>v?v.target?.id:mission()[2]
  const onPick=o=>{
   if(!zoneOpen(zone))return estate('car')
   if(o===vehicleStop)return locate('vehicle')
@@ -164,7 +170,7 @@ function bindMap(c,zone,choose,v=null){
  function find(pos){
   const d=districts[zone],doors=v?d.places:walkDoors(d),ui=pinScale()
   const closest=(objects,point,limit)=>objects.filter(o=>distance(point(o),pos)<limit).sort((a,b)=>distance(point(a),pos)-distance(point(b),pos))[0]
-  if(!v&&zone===current()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
+  if(!v&&!activeDuty()?.vehicle&&zone===current()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
   return (v?closest(d.places,bay,60*ui):closest(d.people,o=>({x:o.x,y:o.y-38*ui}),46*ui))||
    closest(doors,o=>o,45*ui)||doors.find(o=>inBuilding(o,pos.x,pos.y))
  }
@@ -201,15 +207,22 @@ function bindMap(c,zone,choose,v=null){
     if(task)targetRing(p,o.x,o.y-38*ui,t,sunny,37*ui)
     personPin(p,o,task||o===hover?sunny:'#ffcaaf',ui)
    }
-   if(near){
+   if(near&&activeDuty()?.vehicle){
+    const car=activeDuty().vehicle
+    mapTrail(p,car,car.path,t)
+    drawMapCar(p,car,t)
+   }
+   else if(near){
     baySign(p,parkedAt(),t,hover===vehicleStop,false,ui)
     personPin(p,local(),aqua,Math.sqrt(ui),true)
    }
   }
   const focus=hover||here(goal)
   if(focus&&focus.zone===zone){
-   const mark=focus.role?{x:focus.x,y:focus.y-59*ui}:v?bay(focus):focus===vehicleStop?focus:mapCenter(focus)
-   if(!focus.role&&!v)targetRing(p,focus.x,focus.y,t,sunny,23)
+   const road=activeDuty()?.vehicle&&focus.id===goal
+   if(road)baySign(p,focus,t,true,false,ui)
+   const mark=road?bay(focus):focus.role?{x:focus.x,y:focus.y-59*ui}:v?bay(focus):focus===vehicleStop?focus:mapCenter(focus)
+   if(!focus.role&&!v&&!road)targetRing(p,focus.x,focus.y,t,sunny,23)
    if(v&&near&&distance(v,mark)<100)mark.y-=62
    mapBadge(p,mark.x,mark.y,focus.name,sunny,ui)
   }
@@ -219,7 +232,7 @@ function guide(zone=zoneId()){
  const [title,what]=mission()
  show(icon('pin')+'沪上地图',mapPanel()+
   '<div class="atlasActions">'+row('goal',title,what,'前往 ›')+
-  btn('garage',rideEmblem+'找我的车')+btn('journal',icon('book')+'见闻录')+'</div>',true)
+  btn('garage',rideEmblem+(activeDuty()?.vehicle?'继续行驶':'找我的车'))+btn('journal',icon('book')+'见闻录')+'</div>',true)
  modal.classList.add('suite','atlas')
  const c=$('townMap'),map=bindMap(c,zone,o=>locate(o.id))
  stageLoop(c,(p,t)=>map.draw(p,reduce.matches?0:t))

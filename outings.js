@@ -35,7 +35,7 @@ function visitOuting(o){
  }
  if(id==='hotel'){
   const reason=s.life.duty?'先完成手里的工作':jobProblem(1)
-  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。导航到滨江路，再手动变道、靠站，完成接送后领工资和奖金。</p>'+
+  return show(title,'<p>一位刚散会的客人正赶着去轮渡码头。在酒店门口接上他，顺路取行李，再开到滨江路送客。</p>'+
    line('占一次打工 · 精力 −'+energyCost(1),'另奖 ¥380')+btn('outing:hotel',reason||'接单 · 去取车','primary',!!reason))
  }
  if(id==='conference'){
@@ -53,7 +53,7 @@ function outing(id,choice,asOf){
  if(id==='hotel'){
   if(s.life.duty)return workView()
   if(jobProblem(1))return toast(jobProblem(1))
-  return locate('vehicle',{to:'ferry',bonus:380})
+  return job(1,{from:'hotel',to:'ferry',name:here('ferry').name,bonus:380})
  }
  if(usedTrip(id))return toast('今天体验过了，明天再来')
  if(id==='conference'){

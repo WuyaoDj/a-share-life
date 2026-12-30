@@ -48,19 +48,18 @@ function drive(trip={}){
  resetMove()
  const origin=parkedAt()
  const v=ride={...bay(origin),zone:zoneId(),dir:1,speed:0,at:district().places.indexOf(origin),path:[]}
- const job=s.car===4?0:1
+ const jobId=s.car===4?0:1
  const jobName=s.car===4?'送餐':s.car===6?'贵宾接送':s.car>=3?'商务专车':'网约车'
  const reward=s.car===4?60:s.car===6?360:s.car===5?220:95
- const ready=s.car&&!s.life.duty&&!jobProblem(job)
+ const ready=s.car&&!s.life.duty&&!jobProblem(jobId)
  show(rideEmblem+cars[s.car][0]+' · 沪上兜风',mapPanel(true)+
   '<div class="tripLine"><b id="driveSpeed"></b><span id="driveHint"></span><small id="remaining"></small></div>'+
   '<div class="drivingKeys"><div class="drivePad">'+['←','↑','↓','→'].map((n,i)=>`<button class="btn" data-dir="${i}">${n}</button>`).join('')+'</div>'+
-  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:s.life.duty?'有工作待完成':jobProblem(job),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
-  '<small>点建筑或车位导航，方向键接管。抵达后手动完成片区配送或接送才结薪。途中关闭会回到原处。</small>',true)
+  btn('rideJob',!s.car?'购车接单':ready?jobName+' +¥'+reward:s.life.duty?'有工作待完成':jobProblem(jobId),'btn',!!s.car&&!ready)+btn('park','下车','primary')+'</div>'+
+  '<small>点建筑或车位导航，方向键接管。接单会回到街道，从停放处开工。途中关闭会回到原处。</small>',true)
  modal.classList.add('suite','atlas','driveMap')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
  function navigate(o,walk=false){
-  if(v.job&&o.id!==v.job.to)return toast('先把乘客或货物送到'+here(v.job.to).name)
   v.walk=walk?o.id:null
   park.disabled=true
   planDrive(v,o);map.preview(v.zone)
@@ -74,21 +73,16 @@ function drive(trip={}){
   if(k==='e')parkVehicle()
   else if(walkingKeys.includes(k))manual()
  })
- function accept(to,bonus){
-  if(!ready||jobProblem(job))return toast(jobProblem(job))
-  v.job={to,bonus,job}
-  order.textContent='导航到'+here(to).name
-  navigate(here(to))
- }
  order.onclick=()=>{
   if(!s.car)return estate('car')
-  if(v.job)return navigate(here(v.job.to))
-  const z=(v.zone+1)%(canRide()?3:2)
+  if(!ready||jobProblem(jobId))return workView()
+  const z=(zoneId()+1)%(canRide()?3:2)
   const stops=districts[z].places
-  accept(stops[(days()+s.shift)%stops.length].id,reward)
+  const stop=stops[(days()+s.shift)%stops.length]
+  ride=null
+  job(jobId,{to:stop.id,name:stop.name,bonus:reward})
  }
- if(trip.bonus)accept(trip.to,trip.bonus)
- else if(trip.to)navigate(here(trip.to),trip.walk)
+ if(trip.to)navigate(here(trip.to),trip.walk)
  motorSound(s.car)
  for(const button of content.querySelectorAll('.drivePad button')){
   const k=['a','w','s','d'][button.dataset.dir]
@@ -102,13 +96,13 @@ function drive(trip={}){
   if(before===v.zone)v.meters=(v.meters||0)+Math.hypot(v.x-px,v.y-py)*2
   if(before!==v.zone)map.preview(v.zone)
   const stop=districts[v.zone].places[v.at]
-  const goal=v.job?here(v.job.to):v.target
+  const goal=v.target
   const preview=v.preview!==v.zone
-  const canPark=!preview&&!!stop&&(!v.job||v.job.to===stop.id)
+  const canPark=!preview&&!!stop
   const title=preview?'选择目的地':canPark?stop.name+'下车':'开到 P 位下车'
   if(park.textContent!==title)park.textContent=title
   park.disabled=!canPark
-  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?v.job?'已到片区 · 下车开工':'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
+  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
   if(hint.textContent!==msg)hint.textContent=msg
   const speed=Math.round(v.speed*.105)+' km/h'
   if($('driveSpeed').textContent!==speed)$('driveSpeed').textContent=speed
@@ -123,20 +117,13 @@ function parkVehicle(){
  const v=ride
  if(!v||v.zone!==v.preview||v.at<0||!$('driveStage')||!zoneOpen(v.zone))return
  const stop=districts[v.zone].places[v.at]
- if(v.job&&v.job.to!==stop.id)return
  const a=local()
  const changed=zoneId()!==v.zone||parkedAt()!==stop
  a.zone=v.zone;a.parking=v.at
  if(changed)planRounds(district(),vehicleBounds(vehicleStop),true)
  Object.assign(a,besideVehicle(vehicleStop))
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
- let message='已停靠 · '+district().name+' · '+stop.name
- if(v.job){
-  const {job:id,bonus}=v.job
-  ride=null;resetMove();finish();camera(true)
-  if(!modal.open)job(id,{name:stop.name,bonus})
-  return
- }
+ const message='已停靠 · '+district().name+' · '+stop.name
  ride=null;resetMove();finish(message);camera(true)
  if(v.walk&&!modal.open&&v.target===stop)locate(v.walk)
 }

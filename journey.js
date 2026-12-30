@@ -26,7 +26,7 @@ function trackOrder(id,sell,qty,price,details={}){
 }
 const wardrobe=[
  ['原味橘子','从出租屋一直陪你到退休。',()=>true],
- ['金牌骑手','在步数预算内送完两份外卖，途中不送错餐。',j=>j.perfect>0],
+ ['金牌骑手','取餐后 90 个游戏分钟内送完两份外卖。',j=>j.perfect>0],
  ['暴富小王冠','在 K 线擂台击败隔壁老王。',j=>j.wins>0],
  ['草莓蝴蝶结','完成宠物医生的来信。',j=>j.mail.cat?.done],
  ['招财元宝','拥有一套自己的房子。',j=>s.house||s.medals.includes('安家上海')]
