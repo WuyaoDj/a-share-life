@@ -1,12 +1,8 @@
 'use strict'
 // The map stays in world space. Only the street camera has a focal plane, lights and foreground.
-const streetLights=[
- [[260,315],[345,284],[578,232],[935,238],[1119,229],[1411,238],[458,427],[1095,427],[773,484,1],
-  [216,799],[351,810],[678,825],[823,825],[1085,767],[1264,836],[1457,768]],
- [[80,276],[276,325],[514,218],[773,332],[1030,218],[1284,318],[1456,278],[257,716],[934,716],[1290,716]],
- [[168,341],[364,341],[771,341],[875,354],[1182,322],[1307,283],[1451,320],[200,835],[752,810],[1315,823,1]],
- [[168,354],[468,354,1],[768,354],[1068,354,1],[1368,354],[205,782],[580,782,1],[956,782],[1331,782,1]]
-]
+const streetLights=districts.map(d=>walkDoors(d).flatMap(o=>[
+ [o.x-104,o.y-111,o.zone===3],[o.x+104,o.y-111,o.zone===1]
+]))
 const lightCache=[]
 function surface(w,h){
  const c=document.createElement('canvas')
@@ -38,22 +34,22 @@ function focusStreet(p,zone,hero,t){
  p.save()
  p.imageSmoothingEnabled=true
  // A shallow depth of field. Sample a cached lens blur in horizontal bands.
- for(let y=0;y<1024;y+=16){
+ for(let y=0;y<worldHeight;y+=16){
   const dy=Math.abs(y+8-focus)
   if(dy<157)continue
-  p.globalAlpha=Math.min(.93,(dy-157)/202)
-  p.drawImage(blur,0,y/2,768,8,0,y,1536,16)
+  p.globalAlpha=Math.min(.48,Math.max(0,(dy-250)/450))
+  p.drawImage(blur,0,y*512/worldHeight,768,16*512/worldHeight,0,y,worldWidth,16)
  }
  p.globalAlpha=1
- const shade=p.createLinearGradient(0,0,0,1024)
+ const shade=p.createLinearGradient(0,0,0,worldHeight)
  shade.addColorStop(0,'#14264899');shade.addColorStop(.5,'#1c234131');shade.addColorStop(1,'#141d446e')
  p.globalAlpha=.65+night*.35
- p.fillStyle=shade;p.fillRect(0,0,1536,1024)
+ p.fillStyle=shade;p.fillRect(0,0,worldWidth,worldHeight)
  p.globalAlpha=night*.23
- p.fillStyle='#10234d';p.fillRect(0,0,1536,1024)
+ p.fillStyle='#10234d';p.fillRect(0,0,worldWidth,worldHeight)
  p.globalCompositeOperation='screen'
  p.globalAlpha=.18+night*.06
- p.drawImage(light,0,0,1536,1024)
+ p.drawImage(light,0,0,worldWidth,worldHeight)
  p.globalAlpha=1
  for(const [x,y,cool] of streetLights[zone]){
   const pulse=Math.sin(t/550+x)*.035
@@ -62,8 +58,8 @@ function focusStreet(p,zone,hero,t){
   halo(p,x,y,106,warmth+'79')
   halo(p,x,y,39,warmth+'bd')
   halo(p,x,y,52,'#fff2ae83',.055)
-  if(y<430||y>710){
-   const ground=y>710?zone===0?945:966:zone===0?411:480
+  if(y>0){
+   const ground=y+124
    halo(p,x,ground,112,warmth+'52',.35)
    if(rain||zone===2){
     for(let i=0;i<14;i++){
@@ -108,7 +104,7 @@ function streetActor(p,o,t){
   }
   p.restore()
  }
- p.save();p.transform(1,0,(x-780)*-.00065,-.35,0,0)
+ p.save();p.transform(1,0,(x-worldWidth/2)*-.00037,-.35,0,0)
  p.globalAlpha*=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-60,-128);p.restore()
  if(o===local()){
   if(bagState()?.kiteUntil>dutyMinute())drawStreetKite(p,o,t)
@@ -159,7 +155,7 @@ function lens(p,t){
  const bob=Math.sin(t/3100)*6
  p.drawImage(art,-40-x*.27+bob,-56-y*.28)
  p.translate(w/scale,0);p.scale(-1,1)
- p.drawImage(art,-36-(1536-w-x)*.29-bob,-49-y*.24)
+ p.drawImage(art,-36-(worldWidth-w-x)*.29-bob,-49-y*.24)
  p.restore()
  p.globalCompositeOperation='screen'
  for(let k=0;k<46;k++){

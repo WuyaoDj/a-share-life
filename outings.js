@@ -27,12 +27,12 @@ function visitOuting(o){
    menuCard('outing:'+id,o.icon,label,stats,used?'今天已体验':cost?'¥'+cost:'免费',used||s.cash<cost)+
    (id==='photoShop'?btn('album','查看人生相册'):id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','继续逛街'))
  }
- if(id==='metro')return show(title,'<p>坐地铁回石库门，酒店代驾会把车送回家门口。</p>'+btn('inside','返回石库门 · 免费','primary')+btn('close','再逛逛'))
+ if(id==='metro')return show(title,'<p>坐地铁回股友小镇，酒店代驾会把车送回家门口。</p>'+btn('inside','返回股友小镇 · 免费','primary')+btn('close','再逛逛'))
  if(id==='club'){
   const j=journey()
   return show(title,line('街坊盲盘战绩',j.wins+' 胜 / '+j.duels+' 局')+
    line('最高收益',j.best===null?'尚未开局':signed(j.best)+'%')+
-   '<p>“满仓老王？他嫌这里的咖啡太贵，又去石库门喷泉旁边摆擂台了。认准头顶的奖杯。”</p>'+
+   '<p>“满仓老王？他嫌这里的咖啡太贵，又去股友小镇喷泉旁边摆擂台了。认准头顶的奖杯。”</p>'+
    btn('locate:wang',icon('pin')+'去找老王','primary')+btn('close','先逛逛'))
  }
  if(id==='hotel'){
@@ -88,7 +88,7 @@ function outing(id,choice,asOf){
  finish(note)
 }
 function souvenirView(p,f,t){
- if(!streetArt[1].naturalWidth)return
+ if(!streetArt[1].ready)return
  p.drawImage(streetArt[1],0,0,1536,864,0,0,384,216)
  drawMotor(p,f.car,224,171,vehicleSizes[f.car][2]*.94)
  heroAt(p,{x:coachwork[f.car]?95:139,y:181,dir:0},t,f.age,.9,f.look||defaultLook)

@@ -63,12 +63,12 @@ function dayStreet(p,zone,t){
  const g=p.createLinearGradient(0,0,0,900)
  const night=1-sun
  g.addColorStop(0,'#0e123ce8');g.addColorStop(.58,'#142254b0');g.addColorStop(1,'#19163199')
- p.globalAlpha=night*.51;p.fillStyle=g;p.fillRect(0,0,1536,1024);p.globalAlpha=1
+ p.globalAlpha=night*.51;p.fillStyle=g;p.fillRect(0,0,worldWidth,worldHeight);p.globalAlpha=1
  if(weather==='晚霞'||weather==='晨雾'){
   const dusk=weather==='晚霞'
   p.globalCompositeOperation='screen'
-  halo(p,dusk?245:1080,290,640,dusk?'#fba26c5b':'#98e7fe55',.66)
-  for(let j=0;j<4;j++)halo(p,((j*547+t/180)%2036)-240,283+j*92,477,'#ffdaba29',.18)
+  halo(p,dusk?430:worldWidth-540,290,640,dusk?'#fba26c5b':'#98e7fe55',.66)
+  for(let j=0;j<4;j++)halo(p,((j*873+t/180)%(worldWidth+500))-240,283+j*92,477,'#ffdaba29',.18)
   p.globalCompositeOperation='source-over'
  }
  if(night>0){
@@ -89,7 +89,7 @@ function dayStreet(p,zone,t){
  }
  p.restore()
  if(weather==='雨'||weather==='飘雪')for(let j=0;j<18;j++){
-  const x=60+(j*339)%1400,y=(zone?505:391)+(j*17)%185
+  const x=60+(j*339)%2580,y=districts[zone].avenue-80+(j*17)%185
   if(!pass(x,y,zone))continue
   halo(p,x,y,38,j%3?'#f6c89458':'#7bb4e053',.12)
   if(weather==='雨'){
@@ -99,8 +99,8 @@ function dayStreet(p,zone,t){
   }
  }
  if(zone===1&&t){
-  const x=(t/33+500)%1750-100
-  p.save();p.translate(x,956+2*Math.sin(t/410));p.scale(2,2)
+  const x=(t/33+500)%2900-100
+  p.save();p.translate(x,1740+2*Math.sin(t/410));p.scale(2,2)
   const [b,edge]=brushes(p)
   b(-48,5,44,1,'#fffadb80');b(-36,7,21,1,'#d7f4ff99')
   edge(-26,-4,53,8,'#9f374b');edge(-22,-12,42,9,'#ecd49b');edge(-14,-18,24,7,'#cc533f')
@@ -225,8 +225,8 @@ function dateBackdrop(p,f,t){
  const [b,edge,glow,disc]=brushes(p)
  if(f.scene===0){
   const block=streetArt[0]
-  if(!block?.naturalWidth)return lifeSky(p,t,f)
-  p.drawImage(block,855,152,681,285,0,0,384,139)
+  if(!block?.ready)return lifeSky(p,t,f)
+  p.drawImage(block,439,36,658,285,0,0,384,139)
   b(0,0,384,139,'#47225244')
   for(const x of [60,319])glow(x,63,67,'#ffbd578c')
   heroAt(p,{x:164,y:127,dir:1,walk:true},t,f.age,.54,f.look||defaultLook)

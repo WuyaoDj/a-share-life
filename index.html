@@ -1060,7 +1060,15 @@ dialog.suite.atlas{width:min(998px,96vw);max-height:95dvh;background:radial-grad
 .atlas #content{padding:14px 18px 17px}
 .atlas .modalhead{padding-bottom:8px;margin-bottom:10px}
 .atlas .stack{gap:12px}
-.atlas .mapTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:#081727aa;border:1px solid #485665;border-radius:7px}
+.atlas .mapTabs [data-zone="2"]{grid-area:1/2}
+.atlas .mapTabs [data-zone="0"]{grid-area:2/1}
+.atlas .mapTabs [data-zone="1"]{grid-area:2/2}
+.atlas .mapTabs [data-zone="3"]{grid-area:2/3}
+.mapTabs span{display:grid;place-items:center;color:#b3c9cd;font-size:13px;letter-spacing:1px}
+.mapTabs span:nth-child(2){grid-area:1/3;color:#efd29a}
+.mapTabs button[data-zone="1"]::before{content:"";position:absolute;top:-7px;height:8px;width:5px;border-inline:2px solid #ffcb75}
+.mapTabs button[data-zone="1"]::after{content:"";position:absolute;inset:48% -8px;border-inline:9px solid #7cdbca;height:3px;pointer-events:none}
+.atlas .mapTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#081727aa;border:1px solid #485665;border-radius:7px}
 .mapTabs button{position:relative;gap:9px;min-height:38px;color:#aabccc;border:1px solid transparent;border-radius:4px;font-size:17px}
 .mapTabs button[aria-pressed=true]{background:linear-gradient(140deg,#325759,#1e444b);color:#fff0c1;border-color:#b59760;box-shadow:inset 0 0 0 2px #142f36}
 .mapTabs button:hover{background-color:#34525a}
@@ -1919,7 +1927,7 @@ function stageSeries(source,i){
  <canvas width="23" height="30" id="pocketGlyph" aria-hidden="true"></canvas>
  <span id="pocketQuote"></span>
 </button>
-<button class="badge mapBtn" data-act="guide"><i data-i="pin"></i><span id="mapName">石库门</span>地图</button>
+<button class="badge mapBtn" data-act="guide"><i data-i="pin"></i><span id="mapName">股友小镇</span>地图</button>
 <button class="badge homeBtn" data-act="inside"><i data-i="house"></i>回家看盘</button>
 </div>
 <button data-act="paper" id="gazette" class="badge"><b id="climate"></b><span id="edition"></span></button>
@@ -1928,7 +1936,7 @@ function stageSeries(source,i){
 <button id="shiftPay" class="badge" hidden></button>
 <div class="walktips"><span>方向键 / WASD 移动　E 互动</span><button data-act="work" id="streetJobs" aria-label="打工补仓" title="打工补仓"><i data-i="case"></i></button><button data-act="garage" id="rideKey" aria-label="前往座驾" title="前往座驾"><canvas id="rideBadge" width="132" height="72" aria-hidden="true"></canvas></button><button data-act="zoom" id="lensKey" title="切换视角" aria-label="切换视角" aria-pressed="false"><i aria-hidden="true"></i></button></div>
 <button id="interact" data-act="interact" hidden></button>
-<div id="walkHelp">点人或店铺自动寻路，触屏可拖动行走</div>
+<div id="walkHelp">点路牌跨区 · M 看地图 · 拖动行走</div>
 </div>
 <main>
 <section class="life">
@@ -2000,6 +2008,6 @@ function stageSeries(source,i){
 </div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div></dialog>
 <div id="toast" role="status"></div>
-<script>gameBoot.loadClient("release/client.js?v=2b10e9280f10")</script>
+<script>gameBoot.loadClient("release/client.js?v=1a9a06da8d90")</script>
 </body>
 </html>

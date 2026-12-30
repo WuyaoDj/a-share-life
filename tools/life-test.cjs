@@ -204,7 +204,7 @@ function regression(assert){
   const seed=s.seed
   assert.equal(claimDuty(d),null)
   const a=local()
-  Object.assign(a,{x:332,y:480,outside:true})
+  Object.assign(a,{...bay(parkedAt()),outside:true})
   let hops=0
   while(d.step<dutyLimit(d)){
    assert.ok(++hops<12)
@@ -278,9 +278,9 @@ function regression(assert){
   init()
   const d=s.life.duty=newDuty(0)
   const a=local()
-  Object.assign(a,{outside:true,x:260,y:414})
+  Object.assign(a,{outside:true,x:here('home').x,y:here('home').y})
   assert.equal(advanceDuty(d,'noodle'),undefined)
-  Object.assign(a,{x:1260,y:410})
+  Object.assign(a,{x:here('noodle').x,y:here('noodle').y})
   assert.ok(advanceDuty(d,'noodle'))
   assert.equal(advanceDuty(d,'noodle'),undefined)
   d.due=dutyMinute()-1
