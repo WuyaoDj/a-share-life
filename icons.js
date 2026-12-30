@@ -539,21 +539,6 @@ klwlwlwlwlwlwlwllk
 kllllllwwwwllllldk
 .kddddddddddddddk.
 ..kkkkkkkkkkkkkk..`,
- stick:`
-....kkkk........
-...krwrrk.......
-...krrrhk.......
-...khhhhk.......
-....kkkk........
-.....klk..kkk...
-.....klk.kyyyk..
-..kkkklkkkkkkk..
-.ktttkkkttttttk.
-ktwwwwwwwwwwwwtk
-kcccccccccccccdk
-klkrrkllkyyklllk
-kdkhhkddkooddddk
-.kkkkkkkkkkkkkk.`,
  ramen:`
 ....w...w.......kk..
 ...l...w.....kkaaak.

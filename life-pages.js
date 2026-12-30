@@ -175,8 +175,8 @@ function careerPage(){
    c.owner?'营业中':level===3?'可创业':'再上 '+(levels[level+1]-c.shifts)+' 班')
  }).join('')
  lifeShow(lifeIcon('case','职业生涯'),lifeCard(earnedLine('工资与奖金',l.wages)+earnedLine('经营净收入',l.returns))+
-  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。街机挑战和普通打工都要完工才算班次。兼职跑腿计入奖金。</small>'+
-  lifePair(btn('arcade','街机打工'),lifeBack()))
+  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。完工才计入班次。兼职跑腿计入奖金。</small>'+
+  lifeBack())
 }
 function professionPage(id){
  const path=paths[id],c=s.life.jobs[id],level=rankOf(c),extra=wageExtra(id)

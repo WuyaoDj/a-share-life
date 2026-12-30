@@ -98,7 +98,7 @@ function visit(id){
   const blocked=s.energy<18||a.sideDay===date()
   return chat('zhou',a.parcel?'你手里还有一单，先送给'+here(a.parcel.to).name+'吧。':a.sideDay===date()?'今天的急件已经送完了。再上个班？':'这里有件急件要送给'+here(dest).name+'，跑一趟？每天只有一件，不占打工次数。',[
    a.parcel?btn('goal','导航到收件人'):btn('story:parcel',a.sideDay===date()?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
-   btn('arcade','玩街机打工'),btn('work','找一份工作')])
+   btn('work','找一份工作')])
  }
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部','<div class="stack" id="liveHall">'+hallQuotes()+'</div>'+

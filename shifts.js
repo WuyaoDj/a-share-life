@@ -141,6 +141,16 @@ function claimDuty(d){
  const pay=takeShift(d.id)
  if(!pay)return null
  delete s.life.duty
+ // Keep previously earned route credit and helmet unlocks on older saves.
+ if(d.id<2){
+  const j=journey()
+  j.orders=(j.orders||0)+(d.id===0?d.orders.length:1)
+  if(!d.id&&!d.mistakes&&d.moves<=d.budget){
+   pay.helmet=!j.perfect
+   j.perfect=(j.perfect||0)+1
+   if(pay.helmet)log('成就','准时送达，橘子的金牌骑手头盔已解锁。')
+  }
+ }
  const bonus=dutyScore(d)+(d.trip?.bonus||0)
  if(bonus)payBonus(pay,bonus)
  log('打工',dutyTypes[d.id][0]+'完成'+(d.trip?' · 跨区到'+d.trip.name:'')+'，奖金 '+priceTag(bonus)+'。')
@@ -270,6 +280,7 @@ function finishDuty(d){
  const review=['两份餐都送到了，汤一滴也没洒。','谢谢师傅，五星好评！','钱数正好，下班回家咯。','最后一块落稳了，师傅点点头。','三个用例全绿，这次可以上线了。','小宇合上本子，说明天还想学。'][d.id]
  show(icon(jobIcons[d.id])+localJob(d.id)+' · 完工',
   '<p>'+review+'</p>'+line(dutyTypes[d.id][0]+'　'+d.step+' / '+dutyLimit(d),d.mistakes?'修正 '+d.mistakes+' 次':'一次过关')+
+  (pay.helmet?btn('closet',icon('helmet')+'橘子的骑手头盔已解锁 · 去试戴'):'')+
   (d.trip?line(d.trip.name+' · 跨区加奖',priceTag(d.trip.bonus)):'')+wageSlip(pay)+
   '<div class="inline">'+btn('work','再找份工作')+btn('close',outdoors()?'继续逛街':'回家看盘','primary')+'</div>')
  if(pay.promoted||!d.mistakes)celebrate()

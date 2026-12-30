@@ -41,7 +41,7 @@ function refreshMarketDialog(){
  if($('liveHall'))$('liveHall').innerHTML=hallQuotes()
  if($('large')){
   const id=Number($('large').dataset.stock),item=chartItem(id)
-  $('largeDate').textContent=dateStr(calendar[s.day])
+  $('largeDate').textContent=dateStr(period===-1?date():calendar[s.day])
   $('liveDetail').innerHTML=indexDetail(item)
   chart(id,true)
  }

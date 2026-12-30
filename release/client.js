@@ -780,21 +780,6 @@ klwlwlwlwlwlwlwllk
 kllllllwwwwllllldk
 .kddddddddddddddk.
 ..kkkkkkkkkkkkkk..`,
- stick:`
-....kkkk........
-...krwrrk.......
-...krrrhk.......
-...khhhhk.......
-....kkkk........
-.....klk..kkk...
-.....klk.kyyyk..
-..kkkklkkkkkkk..
-.ktttkkkttttttk.
-ktwwwwwwwwwwwwtk
-kcccccccccccccdk
-klkrrkllkyyklllk
-kdkhhkddkooddddk
-.kkkkkkkkkkkkkk.`,
  ramen:`
 ....w...w.......kk..
 ...l...w.....kkaaak.
@@ -1414,6 +1399,16 @@ function minuteTape(rows,r){
  tapes.set(rows,tape)
  return tape
 }
+// Intraday views are scoped to the civil date. A valuation can refer to
+// the last exchange session on a holiday, but its tape belongs to that day.
+function todayTapeEnd(q){
+ if(!s.intraday||oldClose()||marketClosed()||!q.open||q.r?.[0]!==date())return -1
+ return minuteIndex(minuteOfDay())
+}
+function todayPrices(rows,q){
+ const end=todayTapeEnd(q)
+ return end<0?[]:minuteTape(rows,rows[q.end-1]).prices.slice(0,end+1)
+}
 function visibleBar(rows,r,prev){
  if(!r||r[0]!==date()||!unfinished())return r
  const i=minuteIndex(minuteOfDay())
@@ -1704,7 +1699,7 @@ function useAnnex(){
 // Additive upgrades: keep pre-update save slots and all old holdings intact.
 function journey(){
  return s.journey??={
-   orders:0,streetBest:0,perfect:0,cats:0,daysHeld:0,records:[],mail:{},
+   orders:0,perfect:0,cats:0,daysHeld:0,records:[],mail:{},
    hat:0,duels:0,wins:0,best:null,streak:0,background:0
  }
 }
@@ -1728,7 +1723,7 @@ function trackOrder(id,sell,qty,price,details={}){
 }
 const wardrobe=[
  ['原味橘子','从出租屋一直陪你到退休。',()=>true],
- ['金牌骑手','在街机打工中拿到一次满分。',j=>j.perfect>0],
+ ['金牌骑手','在步数预算内送完两份外卖，途中不送错餐。',j=>j.perfect>0],
  ['暴富小王冠','在 K 线擂台击败隔壁老王。',j=>j.wins>0],
  ['草莓蝴蝶结','完成宠物医生的来信。',j=>j.mail.cat?.done],
  ['招财元宝','拥有一套自己的房子。',j=>s.house||s.medals.includes('安家上海')]
@@ -1739,8 +1734,8 @@ const letters=[
   replies:[['听你的，囤点吃的。','存粮 +10 天，心情 +8','那就多吃点，长身体呢。',()=>{s.food+=10;adjust(0,0,8)}],
   ['先留点现金应急。','现金 +288 元','好。赚没赚钱都记得给家里打电话。',()=>earn(288)]]},
  {key:'route',from:'站长小周',ico:'bike',subject:'急招王牌骑手',ready:()=>true,
-  text:'高架下面这条线一直没人敢接。亲自跑一趟，攒够 6 个金币，我就把固定线路留给你。外卖、网约车都算。',
-  target:6,progress:j=>j.orders,unit:'个金币',go:'work',button:'去跑单',
+  text:'高架下面这条线一直没人敢接。跑够 6 单，我就把固定线路留给你。一班外卖算 2 单，一趟接送算 1 单。',
+  target:6,progress:j=>j.orders,unit:'单',go:'work',button:'去跑单',
   replies:[['长期合作，算我一个。','以后每次送餐、开车多赚 45 元','给你排上了。刮风下雨也有单！',()=>{}],
   ['我缺本金，先拿奖金。','一次性收入 888 元','已转账。别问我买哪只，我全套着呢。',()=>earn(888)]]},
  {key:'wang',from:'隔壁老王',ico:'wang',subject:'咱俩比一场？',ready:()=>true,
@@ -2039,19 +2034,20 @@ function netGraph(){
 }
 
 function drawTape(id,c,p,tip,legend,w,h){
- const {rows}=chartItem(id),q=quoteRows(rows,calendar[s.day])
- const end=unfinished()?minuteIndex(minuteOfDay()):240
- const stamp=id+'-'+calendar[s.day]
+ const {rows}=chartItem(id),q=quoteRows(rows,date())
+ const end=todayTapeEnd(q)
+ const stamp=id+'-'+date()
  if(c.dataset.series!==stamp){delete c.dataset.hover;c.dataset.series=stamp}
  const gold='#ffd575',blue='#7de6ff',dim='#a6bfce'
  const label=(str,x,y,color=dim,align='center')=>{
   p.fillStyle=color;p.textAlign=align;p.fillText(str,x,y)
  }
- if(!q.open||end<0){
-  p.font='16px sans-serif'
-  label(!q.end?'暂无行情':!q.open?'今日停牌':'等待 09:30 开盘',w/2,h/2-6,gold)
-  p.font='13px monospace'
-  if(q.price)label((q.open?'盘前参考价 ':'最近收盘 ')+fmt(q.price),w/2,h/2+20)
+ if(end<0){
+  // The caller has reset the canvas, legend and hit targets. Leave the
+  // pre-open plot empty, including the price, mean and volume layers.
+  delete c.dataset.hover
+  const status=marketClosed()?'今日休市':oldClose()?'暂无分时数据':!q.end?'暂无行情':!q.open?'今日停牌':''
+  if(status){p.font='16px sans-serif';label(status,w/2,h/2+5,dim)}
   return
  }
  const t=minuteTape(rows,rows[q.end-1]),{prices,average,volumes}=t
@@ -2229,7 +2225,6 @@ function drawWallet(){
  $('holding').innerHTML=`<span>持有 <b>${fmt(pos.qty,0)}</b> 股</span><span>可卖 <b>${fmt(available(),0)}</b> 股</span><span>成本 <b>${pos.qty?fmt(pos.cost/pos.qty):'--'}</b></span>`
 }
 function show(title,body,wide=false,lock=false){
- stopArcade()
  $('tradeNotice')?.remove()
  if($('toast').parentElement===content)document.body.append($('toast'))
  modal.className=wide?'wide':''
@@ -2242,7 +2237,7 @@ function show(title,body,wide=false,lock=false){
  modal.scrollTop=0
  if(place)stageLoop($('roomStrip'),(p,t)=>{roomStrip(p,place,t);return reduce.matches})
 }
-function dismiss(){stopArcade();modal.close();dockScreen()}
+function dismiss(){modal.close();dockScreen()}
 function finish(message){
  check();dismiss();render()
  if(s.ended)ending()
@@ -2357,13 +2352,12 @@ function menuCard(action,sprite,name,desc,amount,disabled=false,cost=0){
 function menuStats(left,a,right,b){
  return `<div class="menuStats"><span>${icon(left)}${a}</span><span>${icon(right)}${b}</span></div>`
 }
-function jobCards(arcade=false){
+function jobCards(){
  const stats=menuStats('bolt','精力 '+s.energy+' / 100','calendar','今日打工 '+s.shift+' / 2')
- return stats+'<div class="menuList">'+jobs.slice(0,arcade?5:jobs.length).map(([name,cost,l,h,,desc],i)=>{
+ return stats+'<div class="menuList">'+jobs.map(([,,l,h,,desc],i)=>{
   const extra=wageExtra(i),reason=jobProblem(i)
-  const reward=arcade?'去挑战':`¥${l+extra}~${h+extra}`
-  const hint=arcade?(i<2?'变道捡金币，避开路障':'把握时机，连续命中目标'):desc
-  return menuCard((arcade?'play:':'job:')+i,jobIcons[i],localJob(i),hint,reason||reward,!!reason,energyCost(i))
+  const reward=`¥${l+extra}~${h+extra}`
+  return menuCard('job:'+i,jobIcons[i],localJob(i),desc,reason||reward,!!reason,energyCost(i))
  }).join('')+'</div>'
 }
 function shopView(){
@@ -2381,7 +2375,7 @@ function workView(){
   '<p>'+dutyTypes[d.id][3]+'</p>'+line('已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
   btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续这班工作'),'primary',!!jobProblem(d.id))+btn('dropDuty','放弃这班，换份工作'))
  show(icon('case')+'打工补仓','<small>亲手完工才结薪。每班推进约 1 小时，中途可暂离。下方为底薪，表现好另有奖金。</small>'+jobCards()+
- btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+btn('arcade',icon('stick')+'街机挑战 · 另选玩法')+
+ btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }
 function showPnl(){
@@ -2551,181 +2545,6 @@ function duelEnd(){
  '<div class="rounds"><b>轮次</b><b>行情</b><b>我 / 王</b><b>我的盈亏</b>'+d.log.map((r,i)=>'<span>'+(i+1)+'</span>'+colorNum(r.move*100,'%')+'<span>'+r.weight*100+' / '+r.rival*100+'%</span>'+colorNum(r.my)).join('')+'</div>'+
  btn('fight','再来一局','primary')+btn('visit:wang','再跟老王聊聊')+btn('close','回到街上'))
  if(winner)celebrate()
-}
-
-;
-'use strict'
-// Both wages and bonuses are earned only at the end of a completed challenge.
-let match=null
-function stopArcade(){
- if(match){cancelAnimationFrame(match.frame);match=null}
-}
-function arcadeMenu(){
- if(s.life.duty)return workView()
- show(icon('stick')+'街机打工',jobCards(true)+btn('work',icon('case')+'返回打工大厅'))
-}
-function arcadeReady(id){
- const road=id<2
- show(icon(jobIcons[id])+localJob(id),`<canvas class="race" id="playfield" width="384" height="214"></canvas>
- <p>${road?'点击车道或按 ↑ ↓ / W S 变道，吃金币，避开红色路障。每枚金币 25 元，撞到路障扣 20 元奖金。':'瞄准绿色区域，按空格或点按钮出手。共 5 次机会，命中一次加 50 元，正中黄心再加 25 元。'}</p>
- <small>完成全程并至少收集 5 枚金币或命中 3 次才结薪。提前退出不计班次。完美通关可解锁橘子的骑手头盔。</small>
- ${btn('launch:'+id,'开工 · 精力 -'+energyCost(id),'primary')+btn('arcade','换个工作')}`)
- paintArcade({id,time:0,track:1,items:[{x:190,lane:1},{x:190,lane:0,bad:true},{x:310,lane:2}],effects:[],center:.6})
-}
-function launchArcade(id){
- if(jobProblem(id))return toast(jobProblem(id))
- if(s.life.duty)return workView()
- const road=id<2
- show(icon(jobIcons[id])+localJob(id)+' · 加班挑战',`<div class="line"><b id="rscore" class="gold"></b><b id="remaining"></b></div><canvas id="playfield" class="race" width="384" height="214"></canvas>
- <div class="inline">${road?btn('lane:-1','↑ 上移','primary')+btn('lane:1','↓ 下移','primary'):btn('lane:0',['','','扫码！','放砖！','提交！'][id],'primary')}</div>
- <div class="inline">${btn('pause','暂停')+btn('cashout','退出 · 不结薪')}</div>`,false,true)
- const g=match={id,road,time:0,lane:1,track:1,items:[],hits:0,strikes:0,bonus:0,ended:false,center:.5,effects:[],tries:0,last:performance.now(),paused:false}
- if(road){
-  // A parked player can collect only four coins, below the five-coin minimum.
-  const offset=Math.floor(rnd()*3)
-  for(let i=0;i<12;i++){
-   const lane=(offset+i+(Math.floor(i/3)%2?1:0))%3
-   const x=405+i*176
-   g.items.push({x,lane})
-   const bad=(lane+1+(rnd()<.5?1:0))%3
-   if(i>0)g.items.push({x,lane:bad,bad:true})
-   if(i>6)g.items.push({x,lane:3-lane-bad,bad:true})
-  }
-  $('playfield').onpointerdown=e=>{
-   if(!match||match.paused)return
-   const c=e.currentTarget.getBoundingClientRect()
-   g.lane=Math.min(2,Math.max(0,Math.floor(((e.clientY-c.top)*214/c.height-98)/37)))
-  }
- }
- tickArcade(g.last)
-}
-function controlGame(delta){
- const g=match
- if(!g||g.paused)return
- if(g.road){g.lane=Math.min(2,Math.max(0,g.lane+delta));return}
- const gap=Math.abs(needle(g)-g.center),score=gap<.055?75:gap<.155?50:0
- g.tries++;if(score)g.hits++
- g.bonus+=score;g.effects.push({x:190,y:142,msg:score?'+'+score:'错过',time:g.time})
- g.center=.22+rnd()*.56
- beep(score?1:2)
- if(g.tries>=5)cashout()
-}
-const needle=g=>.5+.49*Math.sin(g.time*(3.1+(g.tries||0)*.25))
-function pauseGame(){
- if(!match)return
- match.paused=!match.paused
- modal.querySelector('[data-act=pause]').textContent=match.paused?'继续':'暂停'
-}
-document.addEventListener('keydown',e=>{
- if(!match||e.repeat)return
- const k=e.key.toLowerCase()
- if(['arrowup','w','arrowdown','s',' '].includes(k)){
-  e.preventDefault()
-  if(match.road&&k!==' ')controlGame(k==='w'||k==='arrowup'?-1:1)
-  if(!match?.road&&k===' ')controlGame(0)
- }
-})
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&match&&!match.paused)pauseGame()})
-function tickArcade(t){
- const g=match
- if(!g)return
- const dt=g.paused?0:Math.min(.05,(t-g.last)/1000)
- g.last=t;g.time+=dt
- g.track+=(g.lane-g.track)*Math.min(1,dt*15)
- if(g.road){
-  for(const item of g.items){
-   item.x-=dt*(135+3*g.time)
-   if(item.x<61&&!item.resolved){
-    item.resolved=true
-    if(Math.abs(g.track-item.lane)<.52){
-     item.hidden=true
-     if(item.bad){g.strikes++;g.bonus=Math.max(0,g.bonus-20)}else{g.hits++;g.bonus+=25}
-     g.effects.push({x:61,y:105+item.lane*37,msg:item.bad?'撞到！':'+25',time:g.time})
-     beep(item.bad?2:1)
-    }
-   }
-  }
-  if(g.items.at(-1).x<0)return cashout()
- }
- $('rscore').textContent='奖金 ¥'+g.bonus
- $('remaining').textContent=g.paused?'暂停中':g.road?'金币 '+g.hits+' / 12':'出手 '+g.tries+' / 5'
- paintArcade(g)
- g.frame=requestAnimationFrame(tickArcade)
-}
-function cashout(){
- const g=match
- if(!g)return
- const complete=g.road?g.items.at(-1).x<0:g.tries>=5
- if(!complete||g.hits<(g.road?5:3))return show('本次未完工','<p>'+(complete?'还差一点，'+(g.road?'至少收集 5 枚金币。':'至少命中 3 次。'):'已退出挑战。')+'不发工资，也不扣精力和班次。</p>'+btn('play:'+g.id,'再试一次','primary')+btn('work','换个工作'))
- g.pay=takeShift(g.id)
- if(!g.pay){stopArcade();return finish(jobProblem(g.id))}
- const j=journey(),perfect=g.hits===(g.road?12:5)
- if(g.road){j.orders+=g.hits;j.streetBest=Math.max(j.streetBest,g.hits)}
- if(perfect){if(!j.perfect)j.hat=1;j.perfect++}
- payBonus(g.pay,g.bonus);log('打工',localJob(g.id)+'挑战，额外奖金 '+g.bonus+' 元。')
- check();render()
- show(icon('coins')+(perfect?'完美通关！':'收工结算'),line(g.road?'收集金币':'命中目标',g.hits+' / '+(g.road?12:5))+
-  wageSlip(g.pay)+(perfect?'<p>橘子的骑手头盔已解锁。</p>':'')+
-  '<div class="inline">'+btn('mail','看看新消息')+btn('close','收下工资','primary')+'</div>')
- if(perfect||g.pay.promoted)celebrate()
-}
-function paintArcade(g){
- const c=$('playfield'),p=c.getContext('2d'),t=g.time,id=g.id
- const rect=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(Math.floor(x),Math.floor(y),w,h)}
- const dark='#171730',yellow='#ffcf43',pink='#f77b89',cream='#fff6bd',cyan='#66e3ea'
- const grad=p.createLinearGradient(0,0,0,100)
- grad.addColorStop(0,'#434b98');grad.addColorStop(.55,'#e97da6');grad.addColorStop(1,'#ffcb82')
- rect(0,0,384,110,grad)
- p.fillStyle=cream;p.beginPath();p.arc(282,52,24,0,Math.PI*2);p.fill()
- for(let layer=0;layer<2;layer++){
-  for(let i=0;i<23;i++){
-   const x=i*20-(t*(layer?31:10)%440),y=22+layer*25+(i*47%32)
-   for(let left of [x,x+440]){
-    if(left< -20||left>384)continue
-    const shade=layer?'#353464':'#7e609b'
-    rect(left,y,18,100-y,shade);rect(left+5,y-4,9,4,shade)
-    for(let r=0;r<4;r++)for(let line=0;line<8;line++)if((i+r+line*7)%3)rect(left+2+4*r,y+4+line*6,2,3,(line+i)%2?pink:cream)
-   }
-  }
- }
- if(id>1){
-  rect(0,96,384,118,dark)
-  const bg=[null,null,'#6baf90','#db9b62','#6556a4'][id]
-  rect(28,34,328,88,bg)
-  for(let k=0;k<6;k++){
-   const x=k<3?36+k*32:258+(k-3)*32
-   for(let n=0;n<4;n++){rect(x,49+18*n,29,14,dark);rect(x+2,51+18*n,25,10,[pink,yellow,cyan][(k+n+id)%3])}
-  }
-  stamp(p,'face',153,40,4);rect(0,113,384,12,'#ac6544')
-  rect(15,153,354,30,'#485477')
-  const x=15+354*g.center
-  rect(x-55,153,110,30,'#32ce97');rect(x-19,153,38,30,yellow)
-  rect(12+354*needle(g),146,6,44,'white')
- }else{
-  rect(0,89,384,12,dark);rect(0,92,384,2,'#aaa8d0')
-  for(let i=0;i<6;i++){
-   const x=i*84-t*74%84
-   rect(x,45,3,52,dark);rect(x-5,41,13,7,dark);rect(x-3,43,9,4,cream)
-  }
-  rect(0,101,384,113,'#373857')
-  for(let i=0;i<12;i++)for(let y of [137,174])rect(i*36-(135*t+1.5*t*t)%36,y,19,2,'#8585ac')
-  for(const o of g.items){
-   const x=o.x,y=120+o.lane*37
-   if(x< -30||x>410||o.hidden)continue
-   if(o.bad){
-    rect(x-13,y-14,26,23,dark);rect(x-11,y-12,22,16,'#ed5060')
-    for(let i=0;i<3;i++)rect(x-10+7*i,y-6,5,4,cream)
-    rect(x-8,y+6,5,7,dark);rect(x+5,y+6,5,7,dark)
-   }else stamp(p,'coin',x-12,y-15+Math.sin(t*6)*2,1.6)
-  }
-  const y=120+g.track*37+Math.round(Math.sin(t*18))
-  rect(4,y,21,2,cream);rect(17,y+5,15,2,cyan)
-  if(!id)drawMotor(p,4,58,y+13,.86,1,t*1000,true,true)
-  else drawMotor(p,s.car,58,y+13,66/vehicleSizes[s.car][0],1,t*1000,true,true)
- }
- p.font='bold 15px pixel';p.textAlign='center'
- for(const e of g.effects)if(t-e.time<.7){p.fillStyle=dark;p.fillText(e.msg,e.x+1,e.y+1-55*(t-e.time));p.fillStyle=cream;p.fillText(e.msg,e.x,e.y-55*(t-e.time))}
- if(g.paused){rect(0,0,384,214,'#070922aa');p.fillStyle=cream;p.fillText('暂停中',192,110)}
 }
 
 ;
@@ -3418,7 +3237,7 @@ function visit(id){
   const blocked=s.energy<18||a.sideDay===date()
   return chat('zhou',a.parcel?'你手里还有一单，先送给'+here(a.parcel.to).name+'吧。':a.sideDay===date()?'今天的急件已经送完了。再上个班？':'这里有件急件要送给'+here(dest).name+'，跑一趟？每天只有一件，不占打工次数。',[
    a.parcel?btn('goal','导航到收件人'):btn('story:parcel',a.sideDay===date()?'明天再来接件':s.energy<18?'精力不足':'接急件 · 精力 -18','primary',blocked),
-   btn('arcade','玩街机打工'),btn('work','找一份工作')])
+   btn('work','找一份工作')])
  }
  if(id==='home')return travel(false)
  if(id==='hall')return show(icon('bars')+'上海证券营业部','<div class="stack" id="liveHall">'+hallQuotes()+'</div>'+
@@ -3841,6 +3660,7 @@ function marketAction(a,v){
 }
 
 function indexDetail({rows}){
+ if(period===-1&&marketClosed())return ''
  const q=quoteRows(rows,calendar[s.day])
  if(!q.end)return ''
  if(!q.open||phase()==='盘前')return line(!q.open?'停牌 · 最近收盘':'盘前参考价',q.price?fmt(q.price):'--')
@@ -3877,10 +3697,9 @@ function deskSymbols(count){
 }
 function deskFeed(count=1){
  return deskSymbols(count).map(id=>{
-  const rows=stocks[id].rows,q=quote(id),minute=minuteIndex(minuteOfDay())
-  const live=count===1&&s.intraday&&!oldClose()&&q.open&&minute>=0
-  const values=live?minuteTape(rows,rows[q.end-1]).prices.slice(0,minute+1):
-   visibleSeries(rows,q,24).map(r=>r[2])
+  const rows=stocks[id].rows,q=quote(id)
+  // The single desk shows today's tape. The multi-screen wall is a daily chart.
+  const values=count===1?todayPrices(rows,q):visibleSeries(rows,q,24).map(r=>r[2])
   const n=Math.min(30,values.length)
   const line=Array.from({length:n},(_,i)=>values[Math.round(i*(values.length-1)/Math.max(1,n-1))])
   return {id,up:q.change>=0,line}
@@ -3908,6 +3727,7 @@ function quoteScreen(p,x,y,w,h,data,t,back){
  for(let i=4;i<w-3;i+=5)b(x+i,y+5,1,h-8,'#1d3753')
  for(let i=6;i<h-3;i+=4)b(x+2,y+i,w-4,1,'#244360')
  if(!price.length)return
+ if(price.length===1){b(x+3,y+Math.floor(h/2),2,2,color);return}
  let last
  for(let i=0;i<width;i++){
   const value=price[Math.round(i*(price.length-1)/(width-1))]
@@ -5943,7 +5763,7 @@ function refreshMarketDialog(){
  if($('liveHall'))$('liveHall').innerHTML=hallQuotes()
  if($('large')){
   const id=Number($('large').dataset.stock),item=chartItem(id)
-  $('largeDate').textContent=dateStr(calendar[s.day])
+  $('largeDate').textContent=dateStr(period===-1?date():calendar[s.day])
   $('liveDetail').innerHTML=indexDetail(item)
   chart(id,true)
  }
@@ -7912,8 +7732,8 @@ function careerPage(){
    c.owner?'营业中':level===3?'可创业':'再上 '+(levels[level+1]-c.shifts)+' 班')
  }).join('')
  lifeShow(lifeIcon('case','职业生涯'),lifeCard(earnedLine('工资与奖金',l.wages)+earnedLine('经营净收入',l.returns))+
-  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。街机挑战和普通打工都要完工才算班次。兼职跑腿计入奖金。</small>'+
-  lifePair(btn('arcade','街机打工'),lifeBack()))
+  body+'<small>每份工作独立晋升，累计 3、8、16 班升级。完工才计入班次。兼职跑腿计入奖金。</small>'+
+  lifeBack())
 }
 function professionPage(id){
  const path=paths[id],c=s.life.jobs[id],level=rankOf(c),extra=wageExtra(id)
@@ -8410,10 +8230,8 @@ function latestSummary(){
 function miniTrace(q){
  const p=$('dockMini').getContext('2d')
  p.clearRect(0,0,180,64)
- const end=unfinished()?minuteIndex(minuteOfDay()):240
- const data=period===-1&&q.open&&end>=0?
-  minuteTape(stocks[s.stock].rows,stocks[s.stock].rows[q.end-1]).prices.slice(0,end+1):
-  barsFor(s.stock,Math.max(0,period)).slice(-32).map(r=>r[2])
+ const data=period===-1?todayPrices(stocks[s.stock].rows,q):
+  barsFor(s.stock,period).slice(-32).map(r=>r[2])
  if(!data.length)return
  const hi=Math.max(...data),lo=Math.min(...data)
  const x=i=>4+i*172/Math.max(1,data.length-1),y=v=>hi===lo?32:6+(hi-v)*52/(hi-lo)
@@ -8619,6 +8437,16 @@ function claimDuty(d){
  const pay=takeShift(d.id)
  if(!pay)return null
  delete s.life.duty
+ // Keep previously earned route credit and helmet unlocks on older saves.
+ if(d.id<2){
+  const j=journey()
+  j.orders=(j.orders||0)+(d.id===0?d.orders.length:1)
+  if(!d.id&&!d.mistakes&&d.moves<=d.budget){
+   pay.helmet=!j.perfect
+   j.perfect=(j.perfect||0)+1
+   if(pay.helmet)log('成就','准时送达，橘子的金牌骑手头盔已解锁。')
+  }
+ }
  const bonus=dutyScore(d)+(d.trip?.bonus||0)
  if(bonus)payBonus(pay,bonus)
  log('打工',dutyTypes[d.id][0]+'完成'+(d.trip?' · 跨区到'+d.trip.name:'')+'，奖金 '+priceTag(bonus)+'。')
@@ -8748,6 +8576,7 @@ function finishDuty(d){
  const review=['两份餐都送到了，汤一滴也没洒。','谢谢师傅，五星好评！','钱数正好，下班回家咯。','最后一块落稳了，师傅点点头。','三个用例全绿，这次可以上线了。','小宇合上本子，说明天还想学。'][d.id]
  show(icon(jobIcons[d.id])+localJob(d.id)+' · 完工',
   '<p>'+review+'</p>'+line(dutyTypes[d.id][0]+'　'+d.step+' / '+dutyLimit(d),d.mistakes?'修正 '+d.mistakes+' 次':'一次过关')+
+  (pay.helmet?btn('closet',icon('helmet')+'橘子的骑手头盔已解锁 · 去试戴'):'')+
   (d.trip?line(d.trip.name+' · 跨区加奖',priceTag(d.trip.bonus)):'')+wageSlip(pay)+
   '<div class="inline">'+btn('work','再找份工作')+btn('close',outdoors()?'继续逛街':'回家看盘','primary')+'</div>')
  if(pay.promoted||!d.mistakes)celebrate()
@@ -8881,7 +8710,7 @@ function paintDuty(p,d,m,q,t){
 ;
 function large(id){
  const item=chartItem(id)
- show(item.name+(item.simulated?' · 模拟行情':'')+' · <span id="largeDate">'+dateStr(calendar[s.day])+'</span>',`<div id="liveDetail">${indexDetail(item)}</div><div class="tools"><div>${periods()}</div><span id="bigMa"></span></div><div class="graph" id="large" data-stock="${id}"><canvas></canvas><div hidden class="tooltip"></div></div><small><b class="gold" id="detailTime">${phase()} ${clockLabel()}</b> · ${period===-1?'蓝线为现价，金线为均价':'不复权 K 线'} · 下方为成交量 · 滑动查看详情</small>`,true)
+ show(item.name+(item.simulated?' · 模拟行情':'')+' · <span id="largeDate">'+dateStr(period===-1?date():calendar[s.day])+'</span>',`<div id="liveDetail">${indexDetail(item)}</div><div class="tools"><div>${periods()}</div><span id="bigMa"></span></div><div class="graph" id="large" data-stock="${id}"><canvas></canvas><div hidden class="tooltip"></div></div><small><b class="gold" id="detailTime">${phase()} ${clockLabel()}</b> · ${period===-1?'蓝线为现价，金线为均价':'不复权 K 线'} · 下方为成交量 · 滑动查看详情</small>`,true)
  chart(id,true)
 }
 function ending(){
@@ -8920,7 +8749,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。工作分段推进时间，完工才结薪，点「继续工作」能续上未完的一班。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站玩街机赚奖金，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。工作分段推进时间，完工才结薪，点「继续工作」能续上未完的一班。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。健康降至零或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -8973,12 +8802,6 @@ function actions(act){
   case 'arena':arena();break
   case 'fight':startFight();break
   case 'bet':bet(id);break
-  case 'arcade':arcadeMenu();break
-  case 'play':arcadeReady(id);break
-  case 'launch':launchArcade(id);break
-  case 'lane':controlGame(id);break
-  case 'cashout':cashout();break
-  case 'pause':pauseGame();break
   case 'close':dismiss();break
   case 'sound':sound=!sound;render();if(sound)beep();toast(sound?'音效已开启':'音效已关闭');break
   case 'manual':if(save('manual')){settings();toast('手动存档已保存')}else toast('存档失败');break
@@ -9064,7 +8887,7 @@ document.addEventListener('click',e=>{
  if(!button||button.disabled)return
  $('toast').className=''
  const act=button.dataset.act
- if(!['lane','sound','duty'].includes(act.split(':')[0]))beep(act.startsWith('confirm')?1:0)
+ if(!['sound','duty'].includes(act.split(':')[0]))beep(act.startsWith('confirm')?1:0)
  actions(act)
 })
 modal.addEventListener('cancel',e=>{if(modal.dataset.lock==='yes')e.preventDefault()})

@@ -100,6 +100,16 @@ function minuteTape(rows,r){
  tapes.set(rows,tape)
  return tape
 }
+// Intraday views are scoped to the civil date. A valuation can refer to
+// the last exchange session on a holiday, but its tape belongs to that day.
+function todayTapeEnd(q){
+ if(!s.intraday||oldClose()||marketClosed()||!q.open||q.r?.[0]!==date())return -1
+ return minuteIndex(minuteOfDay())
+}
+function todayPrices(rows,q){
+ const end=todayTapeEnd(q)
+ return end<0?[]:minuteTape(rows,rows[q.end-1]).prices.slice(0,end+1)
+}
 function visibleBar(rows,r,prev){
  if(!r||r[0]!==date()||!unfinished())return r
  const i=minuteIndex(minuteOfDay())

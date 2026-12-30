@@ -86,7 +86,6 @@ function drawWallet(){
  $('holding').innerHTML=`<span>持有 <b>${fmt(pos.qty,0)}</b> 股</span><span>可卖 <b>${fmt(available(),0)}</b> 股</span><span>成本 <b>${pos.qty?fmt(pos.cost/pos.qty):'--'}</b></span>`
 }
 function show(title,body,wide=false,lock=false){
- stopArcade()
  $('tradeNotice')?.remove()
  if($('toast').parentElement===content)document.body.append($('toast'))
  modal.className=wide?'wide':''
@@ -99,7 +98,7 @@ function show(title,body,wide=false,lock=false){
  modal.scrollTop=0
  if(place)stageLoop($('roomStrip'),(p,t)=>{roomStrip(p,place,t);return reduce.matches})
 }
-function dismiss(){stopArcade();modal.close();dockScreen()}
+function dismiss(){modal.close();dockScreen()}
 function finish(message){
  check();dismiss();render()
  if(s.ended)ending()
@@ -214,13 +213,12 @@ function menuCard(action,sprite,name,desc,amount,disabled=false,cost=0){
 function menuStats(left,a,right,b){
  return `<div class="menuStats"><span>${icon(left)}${a}</span><span>${icon(right)}${b}</span></div>`
 }
-function jobCards(arcade=false){
+function jobCards(){
  const stats=menuStats('bolt','精力 '+s.energy+' / 100','calendar','今日打工 '+s.shift+' / 2')
- return stats+'<div class="menuList">'+jobs.slice(0,arcade?5:jobs.length).map(([name,cost,l,h,,desc],i)=>{
+ return stats+'<div class="menuList">'+jobs.map(([,,l,h,,desc],i)=>{
   const extra=wageExtra(i),reason=jobProblem(i)
-  const reward=arcade?'去挑战':`¥${l+extra}~${h+extra}`
-  const hint=arcade?(i<2?'变道捡金币，避开路障':'把握时机，连续命中目标'):desc
-  return menuCard((arcade?'play:':'job:')+i,jobIcons[i],localJob(i),hint,reason||reward,!!reason,energyCost(i))
+  const reward=`¥${l+extra}~${h+extra}`
+  return menuCard('job:'+i,jobIcons[i],localJob(i),desc,reason||reward,!!reason,energyCost(i))
  }).join('')+'</div>'
 }
 function shopView(){
@@ -238,7 +236,7 @@ function workView(){
   '<p>'+dutyTypes[d.id][3]+'</p>'+line('已完成 '+d.step+' / '+dutyLimit(d),'待结奖金 '+priceTag(dutyScore(d)+(d.trip?.bonus||0)))+
   btn('job:'+d.id,jobProblem(d.id)||(d.step===dutyLimit(d)?'已完工 · 领取工资':'继续这班工作'),'primary',!!jobProblem(d.id))+btn('dropDuty','放弃这班，换份工作'))
  show(icon('case')+'打工补仓','<small>亲手完工才结薪。每班推进约 1 小时，中途可暂离。下方为底薪，表现好另有奖金。</small>'+jobCards()+
- btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+btn('arcade',icon('stick')+'街机挑战 · 另选玩法')+
+ btn('career',icon('cup')+'职业生涯 · 晋升 / 创业')+
  `<div class="inline menuLinks">${btn('estateTab:car',icon('taxi')+'去买车')}${btn('shop',icon('cart')+'补给 / 学编程')}</div>`)
 }
 function showPnl(){

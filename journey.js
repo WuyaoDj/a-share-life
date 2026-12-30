@@ -2,7 +2,7 @@
 // Additive upgrades: keep pre-update save slots and all old holdings intact.
 function journey(){
  return s.journey??={
-   orders:0,streetBest:0,perfect:0,cats:0,daysHeld:0,records:[],mail:{},
+   orders:0,perfect:0,cats:0,daysHeld:0,records:[],mail:{},
    hat:0,duels:0,wins:0,best:null,streak:0,background:0
  }
 }
@@ -26,7 +26,7 @@ function trackOrder(id,sell,qty,price,details={}){
 }
 const wardrobe=[
  ['原味橘子','从出租屋一直陪你到退休。',()=>true],
- ['金牌骑手','在街机打工中拿到一次满分。',j=>j.perfect>0],
+ ['金牌骑手','在步数预算内送完两份外卖，途中不送错餐。',j=>j.perfect>0],
  ['暴富小王冠','在 K 线擂台击败隔壁老王。',j=>j.wins>0],
  ['草莓蝴蝶结','完成宠物医生的来信。',j=>j.mail.cat?.done],
  ['招财元宝','拥有一套自己的房子。',j=>s.house||s.medals.includes('安家上海')]
@@ -37,8 +37,8 @@ const letters=[
   replies:[['听你的，囤点吃的。','存粮 +10 天，心情 +8','那就多吃点，长身体呢。',()=>{s.food+=10;adjust(0,0,8)}],
   ['先留点现金应急。','现金 +288 元','好。赚没赚钱都记得给家里打电话。',()=>earn(288)]]},
  {key:'route',from:'站长小周',ico:'bike',subject:'急招王牌骑手',ready:()=>true,
-  text:'高架下面这条线一直没人敢接。亲自跑一趟，攒够 6 个金币，我就把固定线路留给你。外卖、网约车都算。',
-  target:6,progress:j=>j.orders,unit:'个金币',go:'work',button:'去跑单',
+  text:'高架下面这条线一直没人敢接。跑够 6 单，我就把固定线路留给你。一班外卖算 2 单，一趟接送算 1 单。',
+  target:6,progress:j=>j.orders,unit:'单',go:'work',button:'去跑单',
   replies:[['长期合作，算我一个。','以后每次送餐、开车多赚 45 元','给你排上了。刮风下雨也有单！',()=>{}],
   ['我缺本金，先拿奖金。','一次性收入 888 元','已转账。别问我买哪只，我全套着呢。',()=>earn(888)]]},
  {key:'wang',from:'隔壁老王',ico:'wang',subject:'咱俩比一场？',ready:()=>true,

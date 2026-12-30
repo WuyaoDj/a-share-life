@@ -12,10 +12,9 @@ function deskSymbols(count){
 }
 function deskFeed(count=1){
  return deskSymbols(count).map(id=>{
-  const rows=stocks[id].rows,q=quote(id),minute=minuteIndex(minuteOfDay())
-  const live=count===1&&s.intraday&&!oldClose()&&q.open&&minute>=0
-  const values=live?minuteTape(rows,rows[q.end-1]).prices.slice(0,minute+1):
-   visibleSeries(rows,q,24).map(r=>r[2])
+  const rows=stocks[id].rows,q=quote(id)
+  // The single desk shows today's tape. The multi-screen wall is a daily chart.
+  const values=count===1?todayPrices(rows,q):visibleSeries(rows,q,24).map(r=>r[2])
   const n=Math.min(30,values.length)
   const line=Array.from({length:n},(_,i)=>values[Math.round(i*(values.length-1)/Math.max(1,n-1))])
   return {id,up:q.change>=0,line}
@@ -43,6 +42,7 @@ function quoteScreen(p,x,y,w,h,data,t,back){
  for(let i=4;i<w-3;i+=5)b(x+i,y+5,1,h-8,'#1d3753')
  for(let i=6;i<h-3;i+=4)b(x+2,y+i,w-4,1,'#244360')
  if(!price.length)return
+ if(price.length===1){b(x+3,y+Math.floor(h/2),2,2,color);return}
  let last
  for(let i=0;i<width;i++){
   const value=price[Math.round(i*(price.length-1)/(width-1))]

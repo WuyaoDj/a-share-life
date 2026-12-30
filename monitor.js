@@ -104,10 +104,8 @@ function latestSummary(){
 function miniTrace(q){
  const p=$('dockMini').getContext('2d')
  p.clearRect(0,0,180,64)
- const end=unfinished()?minuteIndex(minuteOfDay()):240
- const data=period===-1&&q.open&&end>=0?
-  minuteTape(stocks[s.stock].rows,stocks[s.stock].rows[q.end-1]).prices.slice(0,end+1):
-  barsFor(s.stock,Math.max(0,period)).slice(-32).map(r=>r[2])
+ const data=period===-1?todayPrices(stocks[s.stock].rows,q):
+  barsFor(s.stock,period).slice(-32).map(r=>r[2])
  if(!data.length)return
  const hi=Math.max(...data),lo=Math.min(...data)
  const x=i=>4+i*172/Math.max(1,data.length-1),y=v=>hi===lo?32:6+(hi-v)*52/(hi-lo)

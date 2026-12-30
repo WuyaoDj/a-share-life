@@ -195,19 +195,20 @@ function netGraph(){
 }
 
 function drawTape(id,c,p,tip,legend,w,h){
- const {rows}=chartItem(id),q=quoteRows(rows,calendar[s.day])
- const end=unfinished()?minuteIndex(minuteOfDay()):240
- const stamp=id+'-'+calendar[s.day]
+ const {rows}=chartItem(id),q=quoteRows(rows,date())
+ const end=todayTapeEnd(q)
+ const stamp=id+'-'+date()
  if(c.dataset.series!==stamp){delete c.dataset.hover;c.dataset.series=stamp}
  const gold='#ffd575',blue='#7de6ff',dim='#a6bfce'
  const label=(str,x,y,color=dim,align='center')=>{
   p.fillStyle=color;p.textAlign=align;p.fillText(str,x,y)
  }
- if(!q.open||end<0){
-  p.font='16px sans-serif'
-  label(!q.end?'暂无行情':!q.open?'今日停牌':'等待 09:30 开盘',w/2,h/2-6,gold)
-  p.font='13px monospace'
-  if(q.price)label((q.open?'盘前参考价 ':'最近收盘 ')+fmt(q.price),w/2,h/2+20)
+ if(end<0){
+  // The caller has reset the canvas, legend and hit targets. Leave the
+  // pre-open plot empty, including the price, mean and volume layers.
+  delete c.dataset.hover
+  const status=marketClosed()?'今日休市':oldClose()?'暂无分时数据':!q.end?'暂无行情':!q.open?'今日停牌':''
+  if(status){p.font='16px sans-serif';label(status,w/2,h/2+5,dim)}
   return
  }
  const t=minuteTape(rows,rows[q.end-1]),{prices,average,volumes}=t

@@ -194,6 +194,7 @@ function marketAction(a,v){
 }
 
 function indexDetail({rows}){
+ if(period===-1&&marketClosed())return ''
  const q=quoteRows(rows,calendar[s.day])
  if(!q.end)return ''
  if(!q.open||phase()==='盘前')return line(!q.open?'停牌 · 最近收盘':'盘前参考价',q.price?fmt(q.price):'--')
