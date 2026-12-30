@@ -10,19 +10,19 @@ const hostTasks={
  bailu:['温壶','试新茶','主持茶席']
 }
 const rounds={
- tangyan:['100 690 和车友吃宵夜','1190 460 试车','1130 460 修机车','190 690 吃烤串','1340 460 取配件','1100 460 打游戏','270 690 等车友'],
- mengqiu:['1150 460 画夜景','400 460 画晨雾','1270 690 交画稿','790 460 给海报打样','1040 460 扫描画稿','320 460 画剧场','1420 690 整理速写本'],
- uncle:['220 410 回家听戏','610 410 营业部泡茶','700 410 看大屏','1170 410 排队买面','650 410 找股友','620 580 长椅下棋','220 410 回家听戏'],
- k:['1380 930 剪视频','1260 520 拍早市','900 410 拍开盘','1340 510 吃午饭','780 580 录盘中点评','1180 950 直播复盘','1380 930 剪视频'],
- wang:['870 590 想明天的盘','900 590 练擂台','880 590 守擂','1220 570 饭后散步','910 590 守擂','850 590 摆夜擂','870 590 收摊'],
- zhou:['380 940 清点退件','380 940 分拣快递','690 940 送货','400 950 回站吃饭','150 420 送快递','370 940 晚班交接','380 940 清点退件'],
- lin:['1080 950 通宵修程序','1070 950 买咖啡','1200 950 远程办公','830 940 买盒饭','1130 950 写程序','720 930 顺路买菜','1080 950 通宵修程序'],
- rain:['350 420 收相机','950 950 拍晨光','350 420 网点上班','1030 580 拍老街','350 420 网点值班','1360 940 洗照片','350 420 收相机'],
- lan:['1200 410 试新菜','1170 410 开火熬汤','1330 410 备料','1320 410 午市出餐','820 930 买调味料','1210 410 晚市出餐','1200 410 试新菜'],
- landlord:['130 420 守夜','150 420 晒被子','160 580 巡水表','160 410 做午饭','280 580 择菜','180 420 等房客','130 420 守夜'],
- captain:['400 700 巡夜','350 470 开早班船','480 700 收缆绳','670 460 吃江鲜','360 470 查船票','900 730 看潮水','400 700 巡夜'],
- analyst:['1200 460 校对讲稿','630 460 布置会场','890 460 主持路演','310 680 约人喝咖啡','690 470 开会','870 960 广场散步','1200 460 校对讲稿'],
- chen:['380 480 看海外市场','940 960 晨跑','360 480 开晨会','1190 460 见客户','940 480 听路演','320 470 开复盘会','380 480 看海外市场']
+ tangyan:['grill 和车友吃宵夜','karaoke 试车','net 修机车','grill 吃烤串','boutique 取配件','net 打游戏','grill 等车友'],
+ mengqiu:['lounge 画夜景','karaoke 画晨雾','chess 交画稿','net 给海报打样','net 扫描画稿','karaoke 画剧场','salon 整理速写本'],
+ uncle:['home 回家听戏','hall 营业部泡茶','hall 看大屏','noodle 排队买面','hall 找股友','hall 长椅下棋','home 回家听戏'],
+ k:['cafe 剪视频','store 拍早市','hall 拍开盘','noodle 吃午饭','hall 录盘中点评','cafe 直播复盘','cafe 剪视频'],
+ wang:['hall 想明天的盘','hall 练擂台','hall 守擂','tailor 饭后散步','hall 守擂','hall 摆夜擂','hall 收摊'],
+ zhou:['station 清点退件','station 分拣快递','store 送货','station 回站吃饭','home 送快递','station 晚班交接','station 清点退件'],
+ lin:['cafe 通宵修程序','cafe 买咖啡','cafe 远程办公','store 买盒饭','cafe 写程序','store 顺路买菜','cafe 通宵修程序'],
+ rain:['home 收相机','cafe 拍晨光','home 网点上班','tailor 拍老街','home 网点值班','cafe 洗照片','home 收相机'],
+ lan:['noodle 试新菜','noodle 开火熬汤','noodle 备料','noodle 午市出餐','store 买调味料','noodle 晚市出餐','noodle 试新菜'],
+ landlord:['home 守夜','home 晒被子','home 巡水表','home 做午饭','home 择菜','home 等房客','home 守夜'],
+ captain:['ferry 巡夜','ferry 开早班船','ferry 收缆绳','diner 吃江鲜','ferry 查船票','fishing 看潮水','ferry 巡夜'],
+ analyst:['conference 校对讲稿','conference 布置会场','conference 主持路演','kiosk 约人喝咖啡','conference 开会','bull 广场散步','conference 校对讲稿'],
+ chen:['club 看海外市场','bull 晨跑','club 开晨会','hotel 见客户','conference 听路演','club 开复盘会','club 看海外市场']
 }
 const projects={
  qinshu:['学完理疗课程','开一间推拿工作室'],luyao:['攒齐电脑配件','办街区游戏赛'],
@@ -46,12 +46,14 @@ function itinerary(o,k=cycleSlot()){
   return {x:o.x,y:o.y,task:here(o.venue).name+' · '+job}
  }
  let slot=rounds[o.id][k]
- if(r.rebuilding&&k===5)slot=['420 960 驿站兼职','860 460 小馆兼职','1190 960 地铁口兼职','260 690 烧烤摊帮工'][o.zone]
+ if(r.rebuilding&&k===5)slot=['station 驿站兼职','diner 小馆兼职','metro 地铁口兼职','grill 烧烤摊帮工'][o.zone]
  else if(r.stage===2&&[0,5,6].includes(k)){
-  slot=({zhou:'110 580 回家陪阿敏',lin:'340 580 回新家',lan:'1350 520 深夜面摊',captain:'1160 720 江边新家',wang:'500 590 新家楼下',analyst:'370 480 陪小陆散步'})[o.id]||slot
+  slot=({zhou:'home 回家陪阿敏',lin:'home 回新家',lan:'noodle 深夜面摊',captain:'fishing 江边新家',wang:'home 新家楼下',analyst:'club 陪小陆散步'})[o.id]||slot
  }
- const [x,y,task]=slot.split(' ')
- return {x:+x,y:+y,task}
+ const [id,task]=slot.split(' '),door=here(id)
+ if(o.id==='wang'&&id==='hall')return {x:1310,y:1280,task}
+ const side=(o.i+k)%2?1:-1
+ return {x:door.x+side*(90+20*((o.i+k)%4)),y:door.y+30,task}
 }
 function startBlock(){
  for(const o of people){
@@ -103,7 +105,7 @@ function planRounds(d,box,instant=false){
   const free=(x,y)=>pass(x,y,o.zone)&&(!box||Math.abs(y-box.y)>110||Math.abs(x-box.x)>box.half+116)&&
    (o.zone!==0||Math.abs(y-tailorDoor.y)>100||Math.abs(x-tailorDoor.x)>92)&&
    busy.every(n=>Math.abs(n.x-x)>80||Math.abs(n.y-y)>100)
-  outer:for(let radius=0;radius<=1536;radius+=10)for(const side of [1,-1]){
+  outer:for(let radius=0;radius<=worldWidth;radius+=10)for(const side of [1,-1]){
    const x=goal.x+side*radius
    if(free(x,goal.y)){goal.x=x;break outer}
   }
@@ -119,7 +121,8 @@ function walkRounds(dt){
  const d=district()
  if(!d.people.length)return
  const e=errands.get(d.people[0])
- if(!e||e.slot!==cycleSlot()||e.day!==date()||e.parking!==vehicleStop.x||e.car!==s.car)planRounds(d,vehicleBounds(vehicleStop),reduce.matches)
+ const box=carHere()?vehicleBounds(vehicleStop):null
+ if(!e||e.slot!==cycleSlot()||e.day!==date()||e.parking!==box?.x||e.car!==s.car)planRounds(d,box,reduce.matches)
  for(const o of d.people){
   const {path}=errands.get(o)
   o.walk=false

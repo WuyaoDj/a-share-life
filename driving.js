@@ -60,12 +60,14 @@ function drive(trip={}){
  modal.classList.add('suite','atlas','driveMap')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
  function navigate(o,walk=false){
+  if(v.bridge)return
   v.walk=walk?o.id:null
   park.disabled=true
   planDrive(v,o);map.preview(v.zone)
  }
  const map=bindMap(c,v.zone,o=>navigate(o),v)
  function manual(){
+  if(v.bridge)return
   v.path=[];v.crossing=false;v.target=null;v.walk=null
   map.preview(v.zone)
  }
@@ -76,7 +78,7 @@ function drive(trip={}){
  order.onclick=()=>{
   if(!s.car)return estate('car')
   if(!ready||jobProblem(jobId))return workView()
-  const z=(zoneId()+1)%(canRide()?3:2)
+  const z=zoneId()===1?(canRide()?2:3):1
   const stops=districts[z].places
   const stop=stops[(days()+s.shift)%stops.length]
   ride=null
@@ -92,6 +94,7 @@ function drive(trip={}){
  stageLoop(c,(p,t,dt)=>{
   const before=v.zone
   const px=v.x,py=v.y
+  if(!v.target&&v.zone===v.preview)manualExit(v,keys)
   moveCar(v,keys,dt)
   if(before===v.zone)v.meters=(v.meters||0)+Math.hypot(v.x-px,v.y-py)*2
   if(before!==v.zone)map.preview(v.zone)
@@ -102,7 +105,7 @@ function drive(trip={}){
   const title=preview?'选择目的地':canPark?stop.name+'下车':'开到 P 位下车'
   if(park.textContent!==title)park.textContent=title
   park.disabled=!canPark
-  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
+  const msg=v.bridge?'正在通过跨江高架':preview?'点地名或 P 位出发':goal?(goal===stop?'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
   if(hint.textContent!==msg)hint.textContent=msg
   const speed=Math.round(v.speed*.105)+' km/h'
   if($('driveSpeed').textContent!==speed)$('driveSpeed').textContent=speed
@@ -110,7 +113,8 @@ function drive(trip={}){
   for(const [u,w] of v.path){left+=Math.hypot(x-u,y-w);x=u;y=w}
   const tag=preview?'':v.crossing?'跨区中':v.path.length?'约 '+Math.ceil(left*2)+' m':stop?'已停靠':'自由驾驶'
   if($('remaining').textContent!==tag)$('remaining').textContent=tag
-  map.draw(p,reduce.matches?0:t)
+  if(v.bridge)drawFlyover(p,v,c.width,c.height)
+  else map.draw(p,reduce.matches?0:t)
  })
 }
 function parkVehicle(){
@@ -119,7 +123,7 @@ function parkVehicle(){
  const stop=districts[v.zone].places[v.at]
  const a=local()
  const changed=zoneId()!==v.zone||parkedAt()!==stop
- a.zone=v.zone;a.parking=v.at
+ a.zone=v.zone;a.parking=v.at;delete a.parkZone
  if(changed)planRounds(district(),vehicleBounds(vehicleStop),true)
  Object.assign(a,besideVehicle(vehicleStop))
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000

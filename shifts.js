@@ -21,7 +21,7 @@ function newDuty(id,trip=null){
   add(second,'送红烧肉饭','饭还是热的，谢谢！','bento',60,!!cross)
  }else if(id===1){
   const z=zoneId(),pickup=trip?.from||pick(districts[z].places.filter(o=>o!==parkedAt())).id
-  const end=trip?.to||pick(districts[(z+1)%3].places).id
+  const end=trip?.to||pick(districts[z===1?2:1].places).id
   const via=pick(districts[z].places.filter(o=>o.id!==pickup&&o.id!==end))
   add(pickup,'接乘客上车','师傅，先去'+via.name+'取个东西。','face',45,true)
   add(via.id,'靠边取行李','行李放好了，去'+here(end).name+'吧。','case',55,true)
@@ -84,7 +84,7 @@ function dutyMission(d){
 function onSite(d,step){
  const a=local(),o=here(step.to)
  if(!a.outside||zoneId()!==o.zone)return false
- if(step.board)return carDistance(a)<65
+ if(step.board)return carHere()&&carDistance(a)<65
  if(d.vehicle)return !d.vehicle.path.length&&!d.vehicle.crossing&&distance(d.vehicle,bay(o))<55
  return distance(a,o)<(o.role?97:78)
 }
@@ -98,7 +98,7 @@ function chooseCustomer(d,id){
 }
 function parkDuty(d,stop){
  const a=local(),v=d.vehicle
- a.zone=v.zone;a.parking=districts[v.zone].places.indexOf(stop)
+ delete a.parkZone;a.zone=v.zone;a.parking=districts[v.zone].places.indexOf(stop)
  delete d.vehicle
  Object.assign(a,besideVehicle(vehicleStop))
 }
@@ -254,10 +254,10 @@ function driveOnStreet(d,dt){
   if(Math.abs(stick.dx)>.35)keys.add(stick.dx>0?'d':'a')
   if(Math.abs(stick.dy)>.35)keys.add(stick.dy>0?'s':'w')
  }
- if(axes(keys).some(Boolean)){
+ if(!v.bridge&&axes(keys).some(Boolean)){
   v.path=[];v.crossing=false
-  const edge=goal.zone>v.zone?1430:110
-  if(goal.zone!==v.zone&&Math.abs(edge-v.x)<24&&Math.abs(v.y-district().gate)<48)planDrive(v,goal)
+  const edge=connection(v.zone,goal.zone)
+  if(edge&&distance(edge,v)<50)planDrive(v,goal)
  }
  const {zone,x,y}=v
  moveCar(v,keys,dt)
@@ -396,8 +396,8 @@ function drawDutyOverlay(p,d,t){
   const h=o.role?151:step.board||v?144:85
   dutyPin(p,x,y-h,step.pic,o.name+' · '+step.act,t,o)
  }else if(v&&o.zone!==zoneId()){
-  const right=o.zone>v.zone,x=right?1380:155
-  dutyPin(p,x,district().gate-70,'pin',(right?'':'← ')+districts[o.zone].name+(right?' →':''),t)
+  const link=exitSigns(v.zone).find(g=>g.next===connection(v.zone,o.zone).next)
+  dutyPin(p,link.cx,link.cy-68,'pin',link.arrow+' '+districts[o.zone].name,t)
  }
  if(d.id===0&&d.step===1&&!d.trip&&!zoneId()&&!v){
   const alt=d.stops[2],other=here(alt.to)

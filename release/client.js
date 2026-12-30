@@ -1819,7 +1819,7 @@ function purchaseNote(type,id,paid,old=0){
    const town=s.journey.town
    if(town.zone)returnToStreet(town)
    else{
-    delete town.parking
+    delete town.parking;delete town.parkZone
     if(canRide()&&carDistance(town)<34)Object.assign(town,besideVehicle(vehicleStop))
    }
   }
@@ -2340,7 +2340,7 @@ function drawTape(id,c,p,tip,legend,w,h){
 
 ;
 'use strict'
-const roomImage=file=>'release/'+file+'.jpg'
+const roomImage=file=>['room','rain','home'].includes(file)?'release/'+file+'.jpg':'assets/'+file+'.png'
 const colors={账户:'#ffda62',生活:'#78d5ff',市场:'#bb9dff',打工:'#50e8c2',交易:'#ff8796',际遇:'#ffac72',成就:'#f3c55c'}
 const modal=$('modal'),content=$('content'),key='a-life-1'
 let sound=true,audioCtx,timer,stockTab=0
@@ -2537,7 +2537,7 @@ function estate(type='house'){
   `<div class="tabs estateTabs">${btn('estateTab:house','房产中介',car?'':'active')+btn('estateTab:car','车行',car?'active':'')+btn('decor','家具店','')}</div>`+
   btn('assets',icon('coins')+'安家计划 · 存款、贷款与纪念牌')+
   line('现金 ¥'+fmt(s.cash),'折抵 ¥'+fmt(basis(type)*.85,0))+
-  (car?'<small>小电驴可去滨江路。任意汽车还可去金融城，接跨区专车单。</small>':'')+
+  (car?'<small>股友小镇、滨江路和不夜城步行可达。开汽车从滨江路上高架，可到金融街。</small>':'')+
   '<div class="menuList">'+cards+'</div><small>换购时按上次购入价的 85% 折抵。旧家具和橘子一起搬走。</small>'+
   (car?btn('pickup','去街上开车'):btn('flat','回我的家')))
 }
@@ -2758,87 +2758,112 @@ function duelEnd(){
 
 ;
 'use strict'
-// World coordinates at 1536 × 1024. Each door owns its hit box and its parking bay.
-// First six slots keep the order used by older saves.
+const worldWidth=2700,worldHeight=1800
+// Keep the original district and parking indices in saves. Streets include public
+// squares, whereas roads describe only drivable lanes and parking aprons.
 const districts=[
  {
-  name:'石库门',art:'street',icon:'house',intro:'营业部 · 驿站 · 老街食肆',gate:590,
-  streets:[[105,392,1430,430],[105,430,382,572],[1168,430,1430,572],[105,572,1430,608],
-   [482,608,521,920],[967,608,1008,920],[105,920,1430,988]],
+  name:'股友小镇',art:'cottages',icon:'house',intro:'平房区 · 石库门与梧桐巷',exits:{"1":[2660,1030]},
+  avenue:1030,
+  branches:[[[710,1030],[710,550],[320,550]],[[1780,1030],[1780,510],[2160,510]],
+   [[1420,1030],[1420,1680]],[[900,1680],[1860,1680]]],
+  walks:[[[710,760],[1780,760]],[[1300,1030],[1300,1280],[1420,1280]],[[2350,1030],[2350,1680],[1860,1680]]],
   places:[
-   ['home','石库门',260,414,76,50,470,380,212,509,'house'],
-   ['hall','证券营业部',780,406,565,5,1005,380,731,596,'bars'],
-   ['noodle','上海面馆',1260,410,1110,48,1460,378,1350,478,'ramen'],
-   ['station','快递驿站',300,930,43,630,463,892,214,962,'case'],
-   ['store','便利店',760,924,545,625,948,893,716,960,'store'],
-   ['cafe','紫藤咖啡馆',1280,940,1040,636,1480,910,1350,967,'smile']
+   ['home','石库门',340,440,390,310,320,550,0,'house'],
+   ['hall','证券营业部',1270,650,560,380,1290,1030,1,'bars'],
+   ['noodle','上海面馆',2160,360,400,300,2150,510,2,'ramen'],
+   ['station','快递驿站',350,920,370,260,350,1030,3,'case'],
+   ['store','便利店',900,1530,400,310,920,1680,4,'store'],
+   ['cafe','紫藤咖啡馆',1840,1530,420,320,1860,1680,5,'smile']
   ],
   people:[
-   ['uncle','爷叔','民间股评人',586,417,'#995344','#f3dbc3'],
-   ['k','K姐','复盘博主',1255,525,'#9147a2','#64386f'],
-   ['wang','老王','K 线擂主',893,593,'#a04b39','#392f46'],
-   ['zhou','小周','快递站长',380,939,'#e98b28','#483049'],
-   ['lin','小林','独立程序员',1110,967,'#2c8179','#345069'],
-   ['rain','小雨','银行职员',960,946,'#e88b6f','#533348'],
-   ['lan','阿岚','面馆主厨',1210,411,'#369888','#49313e'],
-   ['landlord','徐阿姨','房东',166,407,'#a9536a','#685362']
+   ['uncle','爷叔','民间股评人',1390,650,'#995344','#f3dbc3'],
+   ['k','K姐','复盘博主',2520,910,'#9147a2','#64386f'],
+   ['wang','老王','K 线擂主',1150,650,'#a04b39','#392f46'],
+   ['zhou','小周','快递站长',470,920,'#e98b28','#483049'],
+   ['lin','小林','独立程序员',1960,1530,'#2c8179','#345069'],
+   ['rain','小雨','银行职员',460,440,'#e88b6f','#533348'],
+   ['lan','阿岚','面馆主厨',2280,360,'#369888','#49313e'],
+   ['landlord','徐阿姨','房东',220,440,'#a9536a','#685362']
   ]
  },
  {
-  name:'滨江路',art:'river',icon:'smile',intro:'坐轮渡 · 吃江鲜 · 拍张纪念照',gate:560,
-  streets:[[60,440,1470,740],[250,740,1260,750]],road:[530,620],
+  name:'滨江路',art:'villas',icon:'smile',intro:'洋楼区 · 江畔花园与码头',exits:{"0":[40,1030],"2":[1050,100],"3":[2660,1030]},
+  avenue:1030,
+  branches:[[[1370,1030],[1370,1580],[760,1580]],[[1370,1410],[2020,1410]],
+   [[2040,1030],[2040,670],[1580,670]]],
+  walks:[[[2040,670],[2350,670],[2350,390]],[[2020,1470],[2330,1470]],[[320,1030],[320,1580],[760,1580]]],
+  bridge:[[1050,1030],[1050,-50]],
   places:[
-   ['ferry','轮渡码头',270,460,56,94,478,432,270,540,'pin'],
-   ['diner','江畔小馆',770,460,570,65,970,432,770,540,'bento'],
-   ['photoShop','照相馆',1280,460,1090,63,1467,432,1280,540,'face'],
-   ['fishing','亲水平台',750,740,550,756,1020,971,650,610,'smile']
+   ['ferry','轮渡码头',800,1490,350,330,770,1580,0,'pin'],
+   ['diner','江畔小馆',380,690,500,500,440,1030,1,'bento'],
+   ['photoShop','照相馆',1700,520,440,460,1580,670,2,'face'],
+   ['fishing','亲水平台',2330,1460,410,110,2020,1410,-1,'smile']
   ],
-  people:[['captain','顾船长','轮渡船长',480,700,'#2a6da0','#ddd9d5']]
+  people:[['captain','顾船长','轮渡船长',920,1490,'#2a6da0','#ddd9d5']]
  },
  {
-  name:'金融城',art:'finance',icon:'tower',intro:'查战绩 · 看路演 · 接跨区专车',gate:580,
-  streets:[[60,450,1470,680],[60,680,630,710],[925,680,1470,710],
-    [395,710,420,960],[1110,710,1130,960],[60,950,1470,990]],
-  road:[540,630],
+  name:'金融街',art:'towers',icon:'tower',intro:'摩天大楼区 · 跨江高架',exits:{"1":[1420,1760]},
+  avenue:1140,
+  branches:[[[800,1140],[800,1550],[1950,1550],[1950,1140]]],
+  walks:[[[800,1360],[1120,1360],[1120,1550]],[[1950,1360],[1600,1360],[1600,1550]]],
+  bridge:[[1420,1550],[1420,1840]],
   places:[
-   ['club','股友会馆',260,470,25,20,504,435,260,550,'cup'],
-   ['conference','路演中心',770,470,520,0,1020,435,770,550,'bars'],
-   ['hotel','云顶酒店',1310,470,1060,0,1515,435,1310,550,'taxi'],
-   ['kiosk','街角咖啡',220,700,72,720,386,933,155,620,'store'],
-   ['bull','金牛广场',770,960,515,688,1030,939,640,620,'ingot'],
-   ['metro','地铁站',1300,950,1140,720,1480,935,1180,620,'house']
+   ['club','股友会馆',260,1000,350,950,280,1140,0,'cup'],
+   ['conference','路演中心',1380,980,380,930,1360,1140,2,'bars'],
+   ['hotel','云顶酒店',1970,790,300,760,1890,1140,4,'taxi'],
+   ['kiosk','街角咖啡',810,760,300,730,820,1140,1,'store'],
+   ['bull','金牛广场',1350,1440,260,170,1220,1550,-1,'ingot'],
+   ['metro','地铁站',2440,1010,350,950,2390,1140,5,'house']
   ],
-  people:[['analyst','许经理','路演主持人',1010,485,'#5f58a1','#55303e'],['chen','陈总','基金经理',435,492,'#3c617f','#35344a']]
- }
-]
-// Door and parking coordinates share the same two pavements.
-districts.push({
- name:'不夜城',icon:'duo',intro:'唱歌 · 泡汤 · 极速网吧',gate:580,
- streets:[[40,438,1496,716]],road:[534,628],
- people:[
+  people:[['analyst','许经理','路演主持人',1500,980,'#5f58a1','#55303e'],['chen','陈总','基金经理',380,1000,'#3c617f','#35344a']]
+ },
+ {
+  name:'不夜城',art:'clubs',icon:'duo',intro:'高楼区 · 霓虹大道与夜市',exits:{"1":[40,1030]},
+  avenue:1030,
+  branches:[[[1340,1030],[1340,540],[1650,540]],[[1970,1030],[1970,1680],[360,1680]],[[1970,1680],[2380,1680]]],
+  walks:[[[670,1030],[670,1680]],[[310,770],[670,770],[670,180],[1340,180],[1340,540]]],
+  places:[
+   ['karaoke','皇朝KTV',310,640,350,570,400,1030,0,'sound'],
+   ['spa','金海岸洗浴',990,800,350,530,970,1030,1,'heart'],
+   ['lounge','星河酒吧',2300,720,380,630,2370,1030,2,'cup'],
+   ['net','极速网吧',1620,360,400,250,1630,540,3,'duo'],
+   ['chess','富贵棋牌室',930,1440,390,240,940,1680,4,'handheld'],
+   ['grill','深夜烧烤',1790,900,390,240,1760,1030,5,'bento'],
+   ['boutique','名品中心',390,1560,390,370,360,1680,6,'shirt'],
+   ['suite','万豪酒店',1560,1540,380,350,1560,1680,7,'bed'],
+   ['salon','私人会所',2340,1560,350,370,2350,1680,8,'ingot']
+  ],
+  people:[
   ['suwan','苏绾','昆曲演员',0,0,'#348c87','#302443',26,'karaoke'],
   ['yening','叶宁','时装设计师',0,0,'#6d60a2','#3c2447',30,'boutique'],
   ['liman','黎曼','爵士歌手',0,0,'#ac2949','#822e45',28,'lounge'],
   ['shenzhi','沈栀','花艺师',0,0,'#4285b7','#714735',23,'suite'],
-  ['tangyan','唐焰','机车技师',1140,460,'#b24c31','#c95231',27],
-  ['mengqiu','孟秋','插画师',1270,690,'#aa7442','#603441',25],
+  ['tangyan','唐焰','机车技师',1740,440,'#b24c31','#c95231',27],
+  ['mengqiu','孟秋','插画师',510,1550,'#aa7442','#603441',25],
   ['qinshu','秦舒','理疗师',0,0,'#337e8b','#473452',32,'spa'],
   ['luyao','陆遥','网管',0,0,'#504b91','#48366a',24,'net'],
   ['fangyuan','方圆','围棋教练',0,0,'#397467','#2e2b39',29,'chess'],
   ['atan','阿炭','烧烤师傅',0,0,'#a64036','#53303a',36,'grill'],
   ['bailu','白露','茶艺师',0,0,'#765086','#432943',31,'salon']
- ],
- places:[
-  ['karaoke','皇朝KTV','sound'],['spa','金海岸洗浴','heart'],['lounge','星河酒吧','cup'],
-  ['net','极速网吧','duo'],['chess','富贵棋牌室','handheld'],
-  ['grill','深夜烧烤','bento'],['boutique','名品中心','shirt'],['suite','万豪酒店','bed'],['salon','私人会所','ingot']
- ].map(([id,name,icon],i)=>{
-  const top=i<5,w=top?300:375,x=18+w*((top?i:i-5)+.5)
-  return [id,name,x,top?463:694,x-w/2+6,top?65:730,x+w/2-6,top?425:1018,x,top?540:622,icon]
- })
-})
+ ]
+ }
+]
+function lot(zone,[id,name,x,y,w,h,px,py,sprite,icon]){
+ return {zone,id,name,x,y,w,h,px,py,sprite,icon,x1:x-w/2,x2:x+w/2,y1:y-h-24,y2:y-24}
+}
+const tailorDoor=lot(0,['tailor','梧桐裁缝铺',2400,910,380,310,0,0,6,'shirt'])
 districts.forEach((d,zone)=>{
- d.places=d.places.map(([id,name,x,y,x1,y1,x2,y2,px,py,icon])=>({id,name,x,y,x1,y1,x2,y2,px,py,icon,zone}))
+ d.places=d.places.map(o=>lot(zone,o))
+ d.houses=zone===1?[lot(zone,['villa','',2350,390,360,360,0,0,3])]:[]
+ d.doors=zone?d.places:[...d.places,tailorDoor]
+ d.roads=[[[0,d.avenue],[worldWidth,d.avenue]],...d.branches]
+ d.foot=d.walks.slice()
+ for(const o of d.doors){
+  const y=o.py||d.avenue
+  d.foot.push([[o.x,o.y],[o.x,y]])
+ }
+ d.ramp=d.bridge
  // Indoor residents route to the entrance but never join street collision or walking.
  d.residents=d.people.map(([id,name,role,x,y,color,hair,startAge,venue],i)=>{
   if(venue){
@@ -2851,27 +2876,28 @@ districts.forEach((d,zone)=>{
  d.people=d.residents.filter(o=>!o.venue)
  d.stops=[...d.people,...d.places]
 })
-const tailorDoor={id:'tailor',name:'梧桐裁缝铺',icon:'shirt',zone:0,x:476,y:405,x1:408,y1:224,x2:544,y2:391}
 districts[0].stops.push(tailorDoor)
-const walkDoors=d=>d===districts[0]?[...d.places,tailorDoor]:d.places
+const walkDoors=d=>d.doors
 const stops=districts.flatMap(d=>[...d.stops,...d.residents.filter(o=>o.venue)])
 const people=districts.flatMap(d=>d.residents)
 const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
-const zoneOpen=z=>z===3||z===0||z===1&&!!s.car||z===2&&canRide()
+const zoneOpen=z=>z===3||z===0||z===1||z===2&&canRide()
 const zoneId=()=>local().zone||0
 const district=()=>districts[zoneId()]
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const bay=o=>({x:o.px,y:o.py})
-const parkedAt=()=>district().places[local().parking]||district().places[0]
-const vehicleStop={id:'vehicle',get zone(){return zoneId()},get name(){return cars[s.car][0]},get x(){return parkedAt().px},get y(){return parkedAt().py}}
+const parkedZone=()=>local().parkZone??zoneId()
+const carHere=()=>parkedZone()===zoneId()
+const parkedAt=()=>districts[parkedZone()].places[local().parking]||districts[parkedZone()].places[0]
+const vehicleStop={id:'vehicle',get zone(){return parkedZone()},get name(){return cars[s.car][0]},get x(){return parkedAt().px},get y(){return parkedAt().py}}
 // One ground plane. The 43 px adult is 86 world units tall without a hat.
 // The same focal plane scales shoes and tyres. No per-character zoom.
 const figureScale=2,adultHeight=43*figureScale
-const streetDepth=y=>1+Math.max(0,Math.min(600,y-390))/5500
+const streetDepth=y=>1+Math.max(0,Math.min(600,y*1024/worldHeight-390))/5500
 // Width, parked height, world scale, optional height including a seated rider.
 const vehicleSizes=[
- [48,29,figureScale,49], [74,26,2.95], [74,29,2.95], [78,27,2.95],
- [50,30,figureScale,49], [72,23,2.95], [88,29,2.95]
+ [48,29,figureScale,49], [74,26,2.95], [74,29,2.93], [78,27,2.95],
+ [50,30,figureScale,49], [72,23,2.95], [88,29,2.93]
 ]
 function vehicleBounds({x,y},id=s.car,moving=false){
  const [w,parked,scale,ridden=parked]=vehicleSizes[id],h=moving?ridden:parked,z=scale*streetDepth(y)
@@ -2903,15 +2929,15 @@ function besideVehicle(stop,from){
  const positions=[1,-1].flatMap(sign=>[0,-38,38].map(dy=>({x:x+sign*(half+margin),y:y+dy,dir:-sign})))
  const score=o=>{
   const gap=Math.min(...districts[zone].people.map(n=>distance(o,n)))
-  return Math.max(0,73-gap)*12+Math.abs(o.y-y)*3+(from?distance(from,o):Math.abs(o.x-768))
+  return Math.max(0,73-gap)*12+Math.abs(o.y-y)*3+(from?distance(from,o):Math.abs(o.x-worldWidth/2))
  }
  return positions.filter(o=>pass(o.x,o.y,zone)).sort((u,v)=>score(u)-score(v))[0]
 }
 // At a narrow aspect ratio the usual lead room would put a car behind
 // the player off-screen. Ease toward a two-subject framing near the doors.
 function streetFraming(a,stop,w,h,zoom){
- const floor=Math.max(w/1536,h/1024)
- const normal=Math.max(floor,(zoom?1.44:1)*Math.max(.9,w/1150,Math.min(1.1,h/720)))
+ const floor=Math.max(w/worldWidth,h/worldHeight)
+ const normal=Math.max(floor,(zoom?1.44:1)*Math.max(.9,w/1460,Math.min(1.1,h/720)))
  const box=vehicleBounds(stop)
  const near=Math.min(1,Math.max(0,(168-carDistance(a,stop))/100))
  const bias=near*Math.min(1,Math.max(0,(630-w/normal)/180))
@@ -2924,23 +2950,71 @@ function streetFraming(a,stop,w,h,zoom){
  return {z,left:follow+(pair-follow)*bias}
 }
 function pass(x,y,zone=zoneId(),motor=false){
- const d=districts[zone]
- if(motor&&d.road&&(y<d.road[0]||y>d.road[1]))return false
- return d.streets.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b)
+ if(x<30||x>worldWidth-30||y<30||y>worldHeight-30)return false
+ return !!roadGrid(zone,motor)[Math.round(y/10)*gridWidth+Math.round(x/10)]
 }
 function inBuilding(o,x,y){return x>=o.x1&&x<=o.x2&&y>=o.y1&&y<=o.y2}
 function nearestBay(o){
  return districts[o.zone].places.reduce((a,b)=>distance(o,bay(a))<=distance(o,bay(b))?a:b)
 }
 function returnToStreet(town){
- Object.assign(town,{zone:0,parking:0,x:332,y:480,dir:1})
- if(canRide())Object.assign(town,besideVehicle({...bay(districts[0].places[0]),zone:0}))
+ const home=here('home')
+ Object.assign(town,{zone:0,parking:0,x:home.x,y:home.y,dir:1})
+ delete town.parkZone
+}
+// The Bund is the junction. Connected pairs have matching departure and arrival points.
+function connection(zone,to){
+ if(zone===to)return null
+ const next=zone===1?to:1
+ const a=districts[zone].exits[next],b=districts[next].exits[zone]
+ return {next,x:a[0],y:a[1],arrivalX:b[0],arrivalY:b[1],bridge:zone===2||next===2}
+}
+const walkLink=(from,to)=>from!==to&&from!==2&&to!==2
+function migrateStreet(town){
+ if(town.layout===4)return
+ const zone=town.zone||0,d=districts[zone],place=town.parkZone==null&&d.places[town.parking]||d.places[0]
+ const v=s.life?.duty?.vehicle
+ if(v){
+  Object.assign(v,bay(place),{zone,path:[],crossing:false,bridge:0,at:d.places.indexOf(place)})
+  Object.assign(town,bay(place))
+ }else Object.assign(town,{x:place.x,y:place.y})
+ town.layout=4
+}
+const gridWidth=worldWidth/10+1,gridHeight=worldHeight/10+1
+function roadGrid(zone,motor){
+ const d=districts[zone],key=motor?'carGrid':'footGrid'
+ if(d[key])return d[key]
+ const mask=new Uint8Array(gridWidth*gridHeight)
+ function stroke(points,r){
+  for(let i=1;i<points.length;i++){
+   const [x,y]=points[i-1],[u,v]=points[i]
+   const left=Math.max(3,Math.ceil((Math.min(x,u)-r)/10))
+   const right=Math.min(gridWidth-4,Math.floor((Math.max(x,u)+r)/10))
+   const top=Math.max(3,Math.ceil((Math.min(y,v)-r)/10))
+   const bottom=Math.min(gridHeight-4,Math.floor((Math.max(y,v)+r)/10))
+   for(let j=top;j<=bottom;j++)mask.fill(1,j*gridWidth+left,j*gridWidth+right+1)
+  }
+ }
+ d.roads.forEach((line,i)=>stroke(line,motor?i?36:63:i?74:108))
+ if(motor&&d.ramp)stroke(d.ramp,55)
+ if(!motor)d.foot.forEach(line=>stroke(line,49))
+ for(const o of [...d.doors,...d.houses]){
+  if(!motor&&o.name)stroke([[o.x-160,o.y+30],[o.x+160,o.y+30]],51)
+  if(o.px)stroke([[o.px-145,o.py],[o.px+145,o.py]],motor?25:57)
+ }
+ for(const o of [...d.doors,...d.houses]){
+  const margin=motor?40:0
+  for(let j=Math.ceil(o.y1/10);j<=(o.y2+margin)/10;j++){
+   mask.fill(0,j*gridWidth+Math.ceil((o.x1-margin)/10),j*gridWidth+Math.floor((o.x2+margin)/10)+1)
+  }
+ }
+ return d[key]=mask
 }
 function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
- // Eight-way breadth-first search, then compress straight segments.
- const legal=(x,y)=>pass(x,y,zone,motor)
- const W=154,from=Math.round(a.y/10)*W+Math.round(a.x/10)
- const came=new Int32Array(W*103),queue=[from]
+ // Four-way breadth-first search, then compress straight segments.
+ const grid=roadGrid(zone,motor),legal=(x,y)=>grid[y/10*gridWidth+x/10]
+ const W=gridWidth,from=Math.round(a.y/10)*W+Math.round(a.x/10)
+ const came=new Int32Array(W*gridHeight),queue=[from]
  came[from]=-1
  let best=from,dist=Infinity
  for(let i=0;i<queue.length;i++){
@@ -2948,10 +3022,9 @@ function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
   const err=(x-tx)**2+(y-ty)**2
   if(err<dist){best=u;dist=err}
   if(err<=25)break
-  for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+  for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1]]){
    const v=u+dx+dy*W
    if(came[v]||!legal(x+dx*10,y+dy*10))continue
-   if(dx&&dy&&(!legal(x+dx*10,y)||!legal(x,y+dy*10)))continue
    came[v]=u;queue.push(v)
   }
  }
@@ -2961,23 +3034,48 @@ function pathTo(tx,ty,a=local(),zone=zoneId(),motor=false){
   if(delta!==last)out.push([best%W*10,Math.floor(best/W)*10])
   last=delta;best=came[best]
  }
+ // A manual stop may sit between grid lines. Align the first leg too.
+ if(out.length){
+  const [x,y]=out.at(-1)
+  if(x!==a.x&&y!==a.y)out.push(Math.abs(last)===1?[a.x,y]:[x,a.y])
+ }
  return out.reverse()
 }
 function planDrive(v,o){
- if(!zoneOpen(o.zone))return
+ if(!zoneOpen(o.zone)||v.bridge)return
  v.target=o.role||o===tailorDoor?nearestBay(o):o
- const d=districts[v.zone],to=v.target
- v.crossing=to.zone!==v.zone
- const x=to.zone>v.zone?1430:110
- v.path=v.crossing?pathTo(x,d.gate,v,v.zone,true):pathTo(to.px,to.py,v,v.zone,true)
+ const link=connection(v.zone,v.target.zone)
+ v.crossing=!!link
+ const {x,y}=link||bay(v.target)
+ v.path=pathTo(x,y,v,v.zone,true)
  v.at=-1
+}
+function manualExit(v,keys){
+ const [dx,dy]=axes(keys)
+ if(!dx&&!dy)return
+ for(const next of Object.keys(districts[v.zone].exits).map(Number)){
+  const link=connection(v.zone,next)
+  if((link.bridge&&!canRide())||distance(link,v)>65)continue
+  const outward=link.bridge?(v.zone===1?-dy:dy):link.x<worldWidth/2?-dx:dx
+  if(outward>0){
+   v.target={zone:next}
+   v.crossing=true
+   return
+  }
+ }
 }
 function moveCar(v,keys,dt){
  if(v.crossing&&!v.path.length){
-  // The two street edges are linked. No change to the save until the player parks.
-  const z=v.target.zone
-  v.x=z>v.zone?110:1430;v.zone=z;v.y=districts[z].gate
-  planDrive(v,v.target)
+  const link=connection(v.zone,v.target.zone)
+  if(link.bridge){
+   if(!canRide()){v.crossing=false;return}
+   v.bridge=(v.bridge||0)+dt
+   if(v.bridge<3.2)return
+   delete v.bridge
+  }
+  v.x=link.arrivalX;v.y=link.arrivalY;v.zone=link.next
+  if(v.target.id)planDrive(v,here(v.target.id))
+  else{v.target=null;v.crossing=false}
  }
  let [dx,dy]=axes(keys)
  const next=v.path[0]
@@ -3020,49 +3118,321 @@ function advanceTraffic(v,person,dt){
 
 ;
 'use strict'
+// Source bounds in the four transparent sprite sheets, measured on a 520px-wide proof.
+const facades=[
+ [[4,54,124,167],[125,52,265,166],[266,56,391,166],[393,57,519,165],[0,196,131,310],[133,197,261,310],[263,197,392,310],[394,198,520,310]],
+ [[12,2,173,171],[179,7,339,171],[349,2,515,171],[9,172,172,344],[178,173,339,344],[343,172,519,344]],
+ [[2,2,90,340],[91,3,176,340],[178,2,261,340],[263,2,349,340],[350,3,430,340],[432,1,519,340]],
+ [[24,3,165,210],[191,1,329,210],[359,2,498,210],[7,215,175,316],[181,215,342,316],[347,212,510,316],[3,322,173,518],[175,318,345,518],[347,322,519,518]]
+]
+function paintDistrict(canvas,zone,sheet){
+ canvas.width=1536;canvas.height=1024
+ const p=canvas.getContext('2d'),d=districts[zone],dark=zone>=2
+ p.scale(canvas.width/worldWidth,canvas.height/worldHeight)
+ p.lineCap='square';p.lineJoin='miter';p.imageSmoothingEnabled=false
+ const [grass,shade,walk,curb,road,edge,leaf,mid,tip]=[
+  ['#9bbe73','#86af68','#efcf98','#b99064','#dbac76','#876549','#276449','#478854','#91bc59'],
+  ['#86b796','#70a88c','#ead9b9','#afa08b','#898692','#5e616d','#265a50','#41866b','#8bb773'],
+  ['#436579','#39586d','#8294a7','#586881','#344359','#1c2c47','#183853','#255877','#49908d'],
+  ['#443e65','#3d375b','#807298','#5f557e','#363553','#231d40','#242348','#493c76','#9460a0']
+ ][zone]
+ let seed=331+zone
+ const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ function box(x,y,w,h,c){p.fillStyle=c;p.fillRect(Math.round(x),Math.round(y),w,h)}
+ function oval(x,y,w,h,c){
+  p.fillStyle=c;p.beginPath();p.ellipse(x,y,w,h,0,0,Math.PI*2);p.fill()
+ }
+ function line(path,width,color){
+  p.beginPath()
+  for(const [x,y] of path)p.lineTo(x,y)
+  p.lineWidth=width;p.strokeStyle=color;p.stroke()
+ }
+ box(0,0,worldWidth,worldHeight,grass)
+ for(let i=0;i<64;i++)oval(rnd()*2700,rnd()*1800,70+rnd()*170,40+rnd()*100,shade+'91')
+ for(let i=0;i<2200;i++){
+  const x=rnd()*2700,y=rnd()*1800
+  box(x,y,5+rnd()*8,4,i%3?shade:'#fffab428')
+  if(i%4===0)box(x+9,y-5,4,5,shade)
+ }
+ const paved=[...d.roads,...d.foot]
+ for(const o of d.doors){
+  if(o.px)paved.push([[o.px-145,o.py],[o.px+145,o.py]])
+ }
+ // Paint complete layers so that junctions have no seams.
+ for(const [extra,color] of [[14,curb],[6,dark?'#a5acbc':'#fff0ca'],[0,walk]]){
+  paved.forEach((l,i)=>line(l,extra+(i===0?228:i<d.roads.length?158:110),color))
+  for(const o of [...d.doors,...d.houses]){
+   const w=Math.max(208,o.w/2+8)
+   p.beginPath();p.roundRect(o.x-w-extra/2,o.y-92-extra/2,2*w+extra,178+extra,24)
+   p.fillStyle=color;p.fill()
+  }
+ }
+ // Broken stone paving, with the same low contrast on the footpaths and shop forecourts.
+ for(let y=8;y<worldHeight;y+=20)for(let x=(y%40<20?0:21);x<worldWidth;x+=42){
+  if(!pass(x,y,zone)||!pass(x+40,y,zone)||!pass(x,y+17,zone)||!pass(x+40,y+17,zone))continue
+  box(x,y,39,17,(x+y)%3?'#fff8de21':'#2518360b')
+ }
+ for(const [extra,color] of [[10,edge],[0,road]]){
+  d.roads.forEach((l,i)=>line(l,(i?88:146)+extra,color))
+ }
+ if(zone){
+  p.setLineDash([48,46]);line(d.roads[0],5,'#fff2b0cf');p.setLineDash([])
+ }else{
+  for(let i=0;i<1900;i++){
+   const x=rnd()*2700,y=rnd()*1800
+   if(pass(x,y,zone,true))box(x,y,6+rnd()*12,4,'#98644140')
+  }
+ }
+ if(zone){
+  for(const x of [[0],[440,1570,2360],[550,1370,2210],[410,1090,2310]][zone]){
+   p.save();p.translate(x,d.avenue)
+   for(let i=-56;i<=56;i+=22)box(-34,i,68,13,'#ffffebaf')
+   p.restore()
+  }
+ }
+ if(d.ramp){
+  p.lineCap='butt'
+  for(const [w,c] of [[186,'#20223670'],[169,'#52516b'],[151,'#ffdb98'],[137,'#43465e']])line(d.ramp,w,c)
+  const [[x,start],[,end]]=d.ramp
+  for(let y=Math.min(start,end)+70;y<Math.max(start,end);y+=140){
+   for(const sign of [-1,1]){
+    box(x+sign*78-6,y-12,12,25,'#282639')
+    box(x+sign*78-5,y-13,10,11,'#ffcf73')
+   }
+  }
+  p.setLineDash([36,30]);line(d.ramp,5,'#fff0cb');p.setLineDash([])
+  p.lineCap='square'
+ }
+ if(zone===1){
+  box(0,1640,2700,160,'#407c99')
+  box(0,1640,2700,24,'#39546b');box(0,1640,2700,8,'#fff0d7')
+  for(let i=0;i<240;i++)box(rnd()*2700,1664+rnd()*136,15+rnd()*62,5,i%3?'#75bbca':'#aad9d4')
+  for(let x=0;x<2700;x+=90){
+   if(x>660&&x<930)continue
+   box(x,1602,92,6,'#354754');box(x,1620,92,3,'#405466')
+   box(x,1594,10,46,'#394259');box(x-2,1590,14,8,'#f1ddac')
+  }
+  for(let i=0;i<10;i++)box(690,1610+i*15,212,13,i%2?'#b58061':'#c39267')
+  for(let x of [692,886])box(x,1710,18,60,'#6c4f47')
+ }
+ function tree(x,y,r){
+  oval(x+9,y,r*.88,r*.31,'#18233740')
+  box(x-10,y-r,22,r,'#443345');box(x-5,y-r,9,r-3,'#916047')
+  function tuft(cx,cy,s,c){
+   for(let i=-s;i<s;i+=7){
+    const w=Math.floor(Math.sqrt(s*s-i*i)/5)*5
+    box(cx-w,cy+i,2*w,8,c)
+   }
+  }
+  for(const [dx,dy,k] of [[-.39,-1,.57],[.36,-1.13,.62],[0,-1.62,.69],[-.02,-.94,.48]]){
+   const u=x+dx*r,v=y+dy*r
+   tuft(u,v,r*k,leaf);tuft(u-4,v-7,r*k*.86,mid);tuft(u-10,v-r*.27,r*k*.5,tip)
+   for(let i=0;i<7;i++)box(u+r*(rnd()-.6)*.7,v-r*rnd()*.38,8,6,tip)
+  }
+ }
+ const trees=[]
+ for(let i=0;i<500;i++){
+  const x=Math.round(rnd()*2700),y=Math.round(rnd()*1800),r=42+Math.floor(rnd()*38)
+  if(zone===1&&y>1610||zone===0&&Math.hypot(x-1180,y-1260)<175)continue
+  if([...d.doors,...d.houses].some(o=>x>o.x1-55&&x<o.x2+55&&y>o.y1&&y<o.y+170))continue
+  if(trees.some(([u,v])=>Math.hypot(x-u,y-v)<(dark?240:140)))continue
+  if([0,-r,-2*r].some(dy=>[0,-r,r].some(dx=>pass(x+dx,y+dy,zone)||pass(x+dx,y+dy,zone,true))))continue
+  trees.push([x,y,r])
+ }
+ trees.sort((a,b)=>a[1]-b[1]).forEach(a=>tree(...a))
+ if(!zone){
+  for(const [h,r,c] of [[0,92,'#7c715e'],[-9,90,'#f9e5bc'],[-12,76,'#5aa7ae'],[-50,47,'#807a75'],[-57,45,'#f8e7c6'],[-61,36,'#79cdd5']]){
+   if(h===-50)box(1168,1207,24,49,'#ded2af')
+   oval(1180,1260+h,r,r*.42,c)
+  }
+ }
+ function frontage(o){
+  const {x,y,w,h,sprite}=o
+  if(sprite>=0){
+   for(let i=0;i<3;i++){
+    box(x-68+i*6,y-5-i*10,136-12*i,10,edge)
+    box(x-68+i*6,y-8-i*10,136-12*i,8,dark?'#99a0ba':'#f2e1c6')
+   }
+  }
+  oval(x+8,y-26,w*.54,33,'#19173955')
+  if(o.id==='fishing'){
+   for(let i=0;i<9;i++)box(x-200,y-126+14*i,400,12,'#bc8861')
+   box(x-202,y-136,404,10,'#624440')
+   for(let i=-2;i<=2;i++)box(x+94*i-7,y-142,14,44,'#60453c')
+  }else if(o.id==='bull'){
+   box(x-117,y-51,234,28,'#55516c');box(x-105,y-60,210,13,'#ffe0a1')
+   const gold='#d79236'
+   for(const a of [-68,-39,26,59])box(x+a,y-92,17,36,gold)
+   oval(x-10,y-108,78,42,gold);oval(x-18,y-124,63,22,'#ffc85c')
+   oval(x+57,y-101,38,34,'#9e5023')
+   line([[x+23,y-116],[x+10,y-129],[x+7,y-147]],10,'#ffe090')
+   line([[x+86,y-116],[x+102,y-129],[x+104,y-149]],10,'#ffe090')
+   box(x+41,y-109,9,8,'#442136');box(x+70,y-109,9,8,'#442136')
+   oval(x+60,y-82,26,14,'#ffc860')
+  }else if(sheet){
+   const [l,t,r,b]=facades[zone][sprite],f=sheet.naturalWidth/520
+   p.drawImage(sheet,l*f,t*f,(r-l)*f,(b-t)*f,x-w/2,y-h-24,w,h)
+  }else{
+   box(x-w/2,y-h-24,w,h,edge);box(x-32,y-120,64,96,walk)
+  }
+  if(!o.name)return
+  const width=o.name.length*35+38,top=y-(sprite<0?232:222)
+  box(x-width/2-4,top-4,width+8,58,'#211d33')
+  box(x-width/2,top,width,50,dark?'#ffd790':'#ffe4af')
+  box(x-width/2+3,top+3,width-6,44,['#674331','#1e5254','#203451','#45214e'][zone])
+  p.fillStyle='#fff1bb';p.font='bold 32px pixel,"Heiti SC",sans-serif';p.textAlign='center'
+  p.fillText(o.name,x,top+36,width-18)
+ }
+ // Short fences and garden beds belong to the lot rather than to the background.
+ for(const o of [...d.houses,...d.doors]){
+  if(o.sprite<0)continue
+  const {x,y,w}=o
+  for(const sign of [-1,1]){
+   const cx=x+sign*(w/2+22)
+   if(pass(cx,y-80,zone))continue
+   if(zone<2){
+    box(cx-31,y-75,64,10,'#795548')
+    for(let i=-2;i<=2;i++){
+     box(cx+12*i,y-89,8,44,'#956748')
+     box(cx+12*i,y-89,7,36,'#ebc48c')
+    }
+   }
+   box(cx-31,y-51,62,17,edge);box(cx-32,y-55,64,13,dark?'#a98a98':'#be7951')
+   for(let i=-2;i<=2;i++){
+    const top=y-64+(i%2)*4
+    oval(cx+12*i,top,12,13,leaf)
+    oval(cx+12*i,top-6,11,10,mid)
+    box(cx+12*i-6,top-12,7,6,dark?'#e8b4e2':'#ffe09c')
+   }
+  }
+  if(zone&&o.name){
+   const u=x-w/2+5
+   box(u-11,y-31,22,8,edge);box(u-5,y-155,10,130,'#263248')
+   box(u-13,y-165,26,34,'#20273e');box(u-9,y-162,18,22,'#ffe1a1')
+   box(u-17,y-169,34,6,'#263248')
+  }
+ }
+ d.houses.forEach(frontage)
+ d.doors.forEach(frontage)
+}
+
+;
+'use strict'
+// Road signs are hit-tested in the same coordinates in the street and the atlas.
+function exitSigns(zone){
+ return Object.keys(districts[zone].exits).map(Number).map(next=>{
+  const link=connection(zone,next)
+  const right=link.x>worldWidth/2
+  const x=link.bridge?link.x:right?worldWidth-168:168
+  const y=link.bridge?(zone===1?100:worldHeight-94):link.y-46
+  return {...link,cx:x,cy:y,arrow:link.bridge?zone===1?'↑':'↓':right?'→':'←'}
+ })
+}
+function exitAt(x,y,zone=zoneId()){
+ return exitSigns(zone).find(g=>Math.abs(x-g.cx)<150&&Math.abs(y-g.cy)<54)
+}
+function drawExits(p,zone){
+ p.save()
+ for(const g of exitSigns(zone)){
+  const {cx:x,cy:y}=g,color=g.bridge?'#ffda82':'#95fada'
+  p.fillStyle='#16162da8';p.fillRect(x-128,y-30,260,70)
+  p.fillStyle=g.bridge?'#393350':'#144449';p.fillRect(x-128,y-34,256,68)
+  p.strokeStyle=color;p.lineWidth=3;p.strokeRect(x-124,y-30,248,60)
+  p.fillStyle=color;p.font='bold 29px pixel,sans-serif';p.textAlign='center'
+  p.fillText(g.arrow+' '+districts[g.next].name+(g.bridge?' · 高架':''),x,y+10,229)
+ }
+ p.restore()
+}
+// A single flyover sequence is used by the driving map and paid journeys.
+// Project lane markings and rails along a rising, bending deck in front of the skyline.
+function drawFlyover(p,v,w,h){
+ const inbound=v.zone===1,u=Math.min(1,v.bridge/3.2),z=Math.min(w/640,h/360)
+ p.save()
+ p.fillStyle='#101933';p.fillRect(0,0,w,h)
+ p.translate(w/2,h/2);p.scale(z,z);p.translate(-320,-180)
+ const [b,edge,glow]=brushes(p),dusk=dayLight()<.5
+ const sky=p.createLinearGradient(0,0,0,182)
+ sky.addColorStop(0,dusk?'#142449':'#497db4');sky.addColorStop(.7,dusk?'#77477a':'#fdab87');sky.addColorStop(1,'#ffe1a1')
+ b(-640,-360,1920,720,sky);glow(427,99,95,'#ffda8ca8')
+ b(-640,152,1920,600,'#34567e')
+ for(let i=0;i<180;i++)b((i*77+u*97)%1050-200,158+i*31%198,40+i%33,2,i%3?'#f3c4b542':'#69b7dc77')
+ for(let layer=0;layer<2;layer++){
+  for(let i=0;i<52;i++){
+   const x=i*32-450-u*(layer?92:32),height=17+(i*43+layer*21)%75+(inbound&&i%6===0?54:0),y=159-height
+   const wall=layer?'#273252':'#665272'
+   b(x,y,31,height+4,wall);b(x+6,y-5,14,5,wall);b(x+23,y,7,height,'#16284980')
+   for(let j=0;j<height-8;j+=7)for(let k=3;k<26;k+=6)b(x+k,y+j+5,3,3,(i+j+k)%4?'#90c1db66':'#ffdb83')
+  }
+ }
+ const road=a=>{
+  const t=a/220
+  return {x:320+Math.sin(u*5+.2)*93*(1-t)*(1-t),y:141+a,r:15+1.55*a}
+ }
+ for(let i=0;i<550;i+=2){
+  const {x,y,r}=road(i)
+  b(x-r-5,y,r*2+10,3,'#121a32')
+  b(x-r,y,r*2,3,'#464461')
+  for(const side of [-1,1]){
+   b(x+side*r-4,y,8,3,'#c29375')
+   b(x+side*.9*r-1,y,Math.max(2,i/45),3,'#fff5d0')
+   if((520/(i+5)+u*16)%1<.48)b(x+side*.33*r-1,y,Math.max(1,i/50),3,'#e8e6dc')
+  }
+ }
+ for(let i=26;i>=1;i--){
+  const a=230/(i-(u*12%1)),{x,y,r}=road(a)
+  if(a>330)continue
+  for(const sign of [-1,1]){
+   const pole=x+sign*r,top=y-a*.85
+   b(pole,top,Math.max(1,a/24),y-top,'#24233a')
+   b(pole-(sign>0?a*.16:0),top,a*.19,Math.max(2,a*.03),'#ffdc86')
+   glow(pole-sign*a*.12,top,a*.2,'#ffdb7e99')
+  }
+ }
+ p.save();p.translate(320+Math.sin(u*5)*10,269+Math.sin(u*38)*1.1);p.scale(1.12,1.12)
+ drawCarEnd(p,s.car,false);p.restore()
+ b(143,18,354,49,'#10182fe6');b(143,65,354*u,3,'#ffcf64')
+ p.fillStyle='#fff4d9';p.textAlign='center';p.font='bold 18px pixel,sans-serif'
+ p.fillText((inbound?'滨江路  →  金融街':'金融街  →  滨江路')+'   ·   跨江高架',320,49)
+ p.restore()
+}
+
+;
+'use strict'
 // The town is drawn in map pixels. Collision uses feet rather than the whole sprite.
 const world=$('world'),ctx=world.getContext('2d')
-const streetArt=districts.map(()=>new Image())
+const streetArt=districts.map(()=>document.createElement('canvas'))
 function loadStreet(zone){
- if(zone===3)return // Drawn locally at the current hour.
- const img=streetArt[zone]
- if(img.getAttribute('src'))return
- const art=districts[zone].art
+ const canvas=streetArt[zone],art=districts[zone].art
+ if(canvas.sheet)return
+ const img=canvas.sheet=new Image()
+ img.onload=async()=>{
+  if(document.fonts)await document.fonts.load("32px pixel").catch(()=>{})
+  paintDistrict(canvas,zone,img)
+  canvas.ready=true
+  lightCache[zone]=null
+ }
  img.onerror=()=>{
   img.onerror=null
   if(img.src.includes('release/'))img.src='assets/'+art+'.png'
  }
  img.src=roomImage(art)
 }
-// Streets stay navigable while the large illustration is arriving.
 function simpleStreet(p,zone){
- if(zone===3)return neonStreet(p)
- const d=districts[zone],night=dayLight()<.5
- const [b,edge]=brushes(p)
- p.save()
- b(0,0,1536,1024,night?'#212440':'#7c6f80')
- for(const [x,y,r,t] of d.streets)b(x,y,r-x,t-y,night?'#46516b':'#ac9490')
- for(let x=20;x<1536;x+=64)b(x,d.gate,38,4,'#ffebb177')
- p.font='26px pixel,sans-serif';p.textAlign='center'
- for(const o of d.places){
-  const x=o.x1+8,y=o.y1+8,w=o.x2-x-8,h=o.y2-y-8
-  edge(x,y,w,h,night?'#4b3750':'#b3745d')
-  edge(x+5,y+5,w-10,30,'#324257')
-  for(let u=x+25;u<x+w-20;u+=62)for(let v=y+55;v<y+h-135;v+=74)edge(u,v,39,52,night?'#ffcf7f':'#81acb3')
-  edge(o.x-40,y+h-96,80,96,'#39344a')
-  edge(o.x-32,y+h-88,64,83,night?'#e9aa67':'#537279')
-  edge(o.x-100,y+h-145,200,43,'#253648')
-  p.fillStyle='#ffeeb9';p.fillText(o.name,o.x,y+h-113,190)
+ const canvas=streetArt[zone]
+ if(!canvas.fallback){
+  paintDistrict(canvas,zone,null)
+  canvas.fallback=true
  }
- p.restore()
+ p.drawImage(canvas,0,0,worldWidth,worldHeight)
 }
 const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let streetTime=0,oldLife=null,hoverTarget=null,previousGoal='',stick=null
 function local(){
- const town=journey().town??={outside:true,x:332,y:480,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
+ const town=journey().town??={outside:true,layout:4,x:here('home').x,y:here('home').y,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
  // Older saves recorded the exchange session index for daily deliveries.
  if(town.sideDay>=0&&town.sideDay<calendar.length)town.sideDay=calendar[town.sideDay]
+ migrateStreet(town)
  if(town.zone&&!zoneOpen(town.zone))returnToStreet(town)
  return town
 }
@@ -3071,10 +3441,10 @@ function syncTown(){
  const outdoorsNow=outdoors()
  if(s!==oldLife){
   resetMove();dutyAction=null;$('shiftPay').hidden=true;oldLife=s;hoverTarget=null;streetTraffic=null;greeting=null
-  for(const d of districts)planRounds(d,d===district()?vehicleBounds(vehicleStop):null,true)
+  for(const d of districts)planRounds(d,d===district()&&carHere()?vehicleBounds(vehicleStop):null,true)
   // Pre-upgrade saves placed the player 86 or 87 units from the car centre.
   const a=local()
-  if(!activeDuty()?.vehicle&&canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
+  if(carHere()&&!activeDuty()?.vehicle&&canRide()&&a.y===vehicleStop.y&&[86,87].includes(Math.abs(a.x-vehicleStop.x))){
    Object.assign(a,besideVehicle(vehicleStop,a))
   }
  }
@@ -3115,7 +3485,7 @@ function travel(out,hall=false){
  s.atHall=hall
  if(!out&&activeDuty())pauseDuty()
  resetMove();local().outside=out
- if(!out&&zoneId())returnToStreet(local())
+ if(!out&&(zoneId()||!carHere()))returnToStreet(local())
  dismiss();render();window.scrollTo(0,0)
  if(out)world.focus({preventScroll:true})
 }
@@ -3131,18 +3501,18 @@ new ResizeObserver(resizeWorld).observe(world)
 function camera(snap=false){
  const a=local(),v=view
  if(!v.width||!v.height)return
- const shot=streetFraming(a,activeDuty()?.vehicle||vehicleStop,v.width,v.height,v.zoom)
+ const shot=streetFraming(a,activeDuty()?.vehicle||(carHere()?vehicleStop:{x:-10000,y:0}),v.width,v.height,v.zoom)
  v.z=snap?shot.z:v.z+(shot.z-v.z)*.15
  v.w=v.width/v.z;v.h=v.height/v.z
- const cx=Math.max(0,Math.min(1536-v.w,shot.left))
- const cy=Math.max(0,Math.min(1024-v.h,a.y-v.h*(v.h>640&&!v.zoom?.53+.155*Math.max(0,Math.min(1,(620-a.y)/110)):.53)))
+ const cx=Math.max(0,Math.min(worldWidth-v.w,shot.left))
+ const cy=Math.max(0,Math.min(worldHeight-v.h,a.y-v.h*(v.h>640&&!v.zoom?.53+.155*Math.max(0,Math.min(1,(1140-a.y)/110)):.53)))
  v.x=snap?cx:v.x+(cx-v.x)*.15
  v.y=snap?cy:v.y+(cy-v.y)*.15
  // Keep the prompt below the shoes, or above the name near the southern edge.
  const e=$('interact')
  if(!e.hidden){
   const gap=v.height-(a.y-v.y)*v.z
-  const inset=a.y>720?16:v.width<860||v.width<950&&activeDuty()?91:24
+  const inset=a.y>1280?16:v.width<860||v.width<950&&activeDuty()?91:24
   const bottom=gap>inset+60?inset:Math.min(v.height-56,Math.round(gap+127*actorScale(a)*v.z+14))
   if(e.style.bottom!==bottom+'px')e.style.bottom=bottom+'px'
  }
@@ -3154,6 +3524,24 @@ function moveTo(x,y,person=null){
  if(modal.open)dismiss()
  resetMove();route=pathTo(x,y);destination=person
  $('walkHelp').hidden=true;world.focus({preventScroll:true})
+}
+function walkAcross(link,id,trip){
+ const a=local(),z=zoneId()
+ if(!walkLink(z,link.next))return
+ a.parkZone=parkedZone()
+ a.zone=link.next
+ a.x=link.arrivalX+(link.arrivalX<worldWidth/2?45:-45)
+ a.y=link.arrivalY
+ if(a.parkZone===a.zone)delete a.parkZone
+ resetMove();hoverTarget=null;streetTraffic=null;greeting=null
+ planRounds(district(),carHere()?vehicleBounds(vehicleStop):null,true)
+ loadStreet(a.zone);camera(true);syncTown();save()
+ if(id)locate(id,trip)
+ else toast('已抵达 · '+district().name)
+}
+function headForExit(link,id=null,trip=null){
+ if(link.bridge)return canRide()?locate('vehicle',{to:districts[link.next].places[0].id}):guide(2)
+ moveTo(link.x,link.y,{link,id,trip})
 }
 function locate(id,trip=null){
  const d=activeDuty()
@@ -3168,13 +3556,16 @@ function locate(id,trip=null){
  if(!target)return
  if(!outdoors())travel(true)
  if(!zoneOpen(target.zone))return guide(target.zone)
- if(target.zone!==zoneId())return locate('vehicle',{to:target.id,walk:true})
+ if(target.zone!==zoneId()){
+  if(walkLink(zoneId(),target.zone))return headForExit(connection(zoneId(),target.zone),id,trip)
+  return locate('vehicle',{to:target.id,walk:true})
+ }
  let x=target.x,y=target.y
  if(target.id==='vehicle')({x,y}=besideVehicle(target,local()))
  if(target.role){
   const sign=local().x<x?-1:1
   const sides=[sign,-sign].map(dir=>({x:x+dir*70,y}))
-  const spot=sides.find(point=>pass(point.x,y)&&carDistance(point)>24&&
+  const spot=sides.find(point=>pass(point.x,y)&&(!carHere()||carDistance(point)>24)&&
    district().people.every(o=>o===target||distance(o,point)>50))
   x=spot?.x??x+sign*70
  }
@@ -3184,8 +3575,8 @@ function locate(id,trip=null){
 function move(dt){
  const a=local(),d=activeDuty()
  const loaded=d?.id===3&&d.step>0&&d.step<3
- const unit=dt*(loaded?185:held.has('shift')?410:route.length?365:265)
- $('district').classList.toggle('south',a.y>720)
+ const unit=dt*(loaded?245:held.has('shift')?535:route.length?480:320)
+ $('district').classList.toggle('south',a.y>1280)
  if(d?.due){
   const clock=$('dutyTime'),left=d.due-dutyMinute()
   const label=left<0?'已超时':'余'+left+'分'
@@ -3216,9 +3607,14 @@ function move(dt){
    ;[a.x,a.y]=route.shift()
   }
  }
+ if(!route.length&&!destination&&vx){
+  const edge=exitSigns(zoneId()).find(g=>!g.bridge&&Math.abs(g.y-a.y)<78&&(vx<0?a.x<=g.x+18&&g.x<100:a.x>=g.x-18&&g.x>worldWidth-100))
+  if(edge)return walkAcross(edge)
+ }
  if(!route.length&&destination){
   const target=destination
   destination=null;walking=false
+  if(target.link)return walkAcross(target.link,target.id,target.trip)
   if(target.id===step?.to){
    if(!onSite(d,step)&&target.role)locate(target.id)
   }else if(target.id==='vehicle'?carDistance(a,target)<65:distance(a,target)<110)target.trip?drive(target.trip):visit(target.id)
@@ -3229,7 +3625,7 @@ function move(dt){
   return dutyPrompt(dutyStop(d))
  }
  const range=o=>o===vehicleStop?carDistance(a):distance(o,a)
- nearest=[vehicleStop,...district().stops].filter(o=>range(o)<(o===vehicleStop?65:o.role?94:78)).sort((u,v)=>range(u)-range(v))[0]
+ nearest=[...(carHere()?[vehicleStop]:[]),...district().stops].filter(o=>range(o)<(o===vehicleStop?65:o.role?94:78)).sort((u,v)=>range(u)-range(v))[0]
  const e=$('interact')
  e.hidden=!nearest||!!route.length
  e.classList.toggle('incidental',!!step)
@@ -3243,18 +3639,20 @@ function hitObject(x,y){
  const person=district().people.find(o=>Math.abs(o.x-x)<36*actorScale(o)&&y>o.y-128*actorScale(o)&&y<o.y+10)
  if(person)return person
  if(!zoneId()&&(inBuilding(tailorDoor,x,y)||Math.hypot(x-tailorDoor.x,y-tailorDoor.y)<34))return tailorDoor
- if(hitParkedCar(x,y))return vehicleStop
+ if(carHere()&&hitParkedCar(x,y))return vehicleStop
  return district().places.find(o=>inBuilding(o,x,y)||Math.hypot(x-o.x,y-o.y)<40)
 }
 function pointer(e){
  const rect=world.getBoundingClientRect()
  return [view.x+(e.clientX-rect.left)/view.z,view.y+(e.clientY-rect.top)/view.z]
 }
-world.addEventListener('pointermove',e=>{hoverTarget=hitObject(...pointer(e));world.style.cursor=hoverTarget?'pointer':'crosshair'})
+world.addEventListener('pointermove',e=>{const pos=pointer(e);hoverTarget=hitObject(...pos);world.style.cursor=hoverTarget||exitAt(...pos)?'pointer':'crosshair'})
 world.addEventListener('pointerleave',()=>{hoverTarget=null})
 function clickWorld(e){
  const [x,y]=pointer(e),target=hitObject(x,y)
  if(activeDuty()?.vehicle)return driveDutyTo()
+ const link=exitAt(x,y)
+ if(link)return headForExit(link)
  if(target)locate(target.id)
  else moveTo(x,y)
 }
@@ -3343,31 +3741,30 @@ function nameplate(o,t,tracked){
 }
 function streetScene(p,zone,t){
  const img=streetArt[zone]
- if(!img.naturalWidth)simpleStreet(p,zone)
+ if(!img.ready)simpleStreet(p,zone)
  else{
-  p.drawImage(img,0,0,1536,1024)
+  p.drawImage(img,0,0,worldWidth,worldHeight)
   if(p===ctx)focusStreet(p,zone,local(),t)
  }
- if(zone!==0){
-  // Sun glints on the Huangpu, or the lights in the financial district.
+ if(zone===1){
+  // Sun glints on the Huangpu.
   for(let i=0;i<38;i++){
    p.fillStyle=i%2?'#fffbc1b3':'#ffd0f0c2'
-   const x=(i*167+t/80)%1536
-   if(zone===1)p.fillRect(x,964+Math.sin(t/410+i)*5+i%12*4,6+i%8,3)
-   else if(x<460||x>1040)p.fillRect(x,(i*53+t/37)%730,5,3)
+   const x=(i*167+t/80)%worldWidth
+   p.fillRect(x,1680+Math.sin(t/410+i)*5+i%12*4,6+i%8,3)
   }
  }
- if(!zone)storefront(p,t,eraId(date()),p===ctx?view.x+view.w/2:768)
+ drawExits(p,zone)
  if(p===ctx&&s.life)dayStreet(p,zone,t)
  if(s.life?cityWeather()==='雨':raining()){
-  p.fillStyle='#16275d44';p.fillRect(0,0,1536,1024)
+  p.fillStyle='#16275d44';p.fillRect(0,0,worldWidth,worldHeight)
   p.fillStyle='#d3efffaa'
-  for(let k=0;k<280;k++)p.fillRect((k*227+1536-t*.09%1536)%1536,(k*11+t*.5)%1024,1.5,11)
+  for(let k=0;k<280;k++)p.fillRect((k*227+worldWidth-t*.09%worldWidth)%worldWidth,(k*11+t*.5)%worldHeight,1.5,11)
  }
  if(zone===0){exchangeBoard(p);exchangeEffects(p,t)}
 }
 function exchangeBoard(p,board=boardSnapshot()){
- p.save();p.textAlign='start'
+ p.save();p.translate(1430,502);p.scale(.95,1.12);p.translate(-611,-110);p.textAlign='start'
  const classic=eraId(board.date)<2
  if(classic){
   p.fillStyle='#937765';p.fillRect(605,105,230,87)
@@ -3385,10 +3782,10 @@ function exchangeBoard(p,board=boardSnapshot()){
 function exchangeEffects(p,t){
  for(let i=0;i<26;i++){
   const u=(t/900+i*.381)%1
-  p.fillStyle='#ccffffaa';p.fillRect(778+Math.sin(i*9)*u*48,480-47*Math.sin(Math.PI*u)+30*u,3,5)
+  p.fillStyle='#ccffffaa';p.fillRect(1180+Math.sin(i*9)*u*42,1200-47*Math.sin(Math.PI*u)+30*u,3,5)
  }
  if(seasonIndex(date())===3)for(let i=0;i<64;i++){
-  const x=(i*127+t/39)%1536,y=(i*71+t/51+Math.sin(t/400+i)*9)%1024
+  const x=(i*127+t/39)%worldWidth,y=(i*71+t/51+Math.sin(t/400+i)*9)%worldHeight
   p.fillStyle=['#fed6dd','#ffb7d5','#ecff8d'][i%3];p.fillRect(x,y,5,3)
  }
 
@@ -3402,6 +3799,12 @@ function townLoop(t){
   move(dt);camera()
  }
  const v=view,p=ctx,k=v.dpr*v.z
+ const crossing=activeDuty()?.vehicle
+ if(crossing?.bridge){
+  p.setTransform(1,0,0,1,0,0)
+  drawFlyover(p,crossing,world.width,world.height)
+  requestAnimationFrame(townLoop);return
+ }
  p.setTransform(k,0,0,k,-Math.round(v.x*k),-Math.round(v.y*k))
  p.imageSmoothingEnabled=false
  {
@@ -3428,7 +3831,7 @@ function townLoop(t){
    p.restore()
   }
   if(d)drawWorkSite(p,d,tick)
-  const group=[...passers(tick,reduce.matches?0:dt),...district().people,...(auto?[auto]:[a,vehicleStop])].sort((x,y)=>x.y-y.y)
+  const group=[...passers(tick,reduce.matches?0:dt),...district().people,...(auto?[auto]:carHere()?[a,vehicleStop]:[a])].sort((x,y)=>x.y-y.y)
   for(const o of group){
    if(o===auto)drawDutyCar(p,auto,tick)
    else if(o===vehicleStop)parkedCar(p,tick)
@@ -3437,7 +3840,7 @@ function townLoop(t){
   }
   lens(p,tick)
   if(s.life){if(!auto)streetMood(p,a,tick);foregroundWeather(p,tick)}
-  if(!auto)parkingLabel(p)
+  if(!auto&&carHere())parkingLabel(p)
   for(const o of district().people)nameplate(o,tick,goal)
   if(!auto)nameplate(a,tick,goal)
   workPins.length=0
@@ -5030,13 +5433,9 @@ function lifestyleAction(a,v,u){
 ;
 'use strict'
 // The map stays in world space. Only the street camera has a focal plane, lights and foreground.
-const streetLights=[
- [[260,315],[345,284],[578,232],[935,238],[1119,229],[1411,238],[458,427],[1095,427],[773,484,1],
-  [216,799],[351,810],[678,825],[823,825],[1085,767],[1264,836],[1457,768]],
- [[80,276],[276,325],[514,218],[773,332],[1030,218],[1284,318],[1456,278],[257,716],[934,716],[1290,716]],
- [[168,341],[364,341],[771,341],[875,354],[1182,322],[1307,283],[1451,320],[200,835],[752,810],[1315,823,1]],
- [[168,354],[468,354,1],[768,354],[1068,354,1],[1368,354],[205,782],[580,782,1],[956,782],[1331,782,1]]
-]
+const streetLights=districts.map(d=>walkDoors(d).flatMap(o=>[
+ [o.x-104,o.y-111,o.zone===3],[o.x+104,o.y-111,o.zone===1]
+]))
 const lightCache=[]
 function surface(w,h){
  const c=document.createElement('canvas')
@@ -5068,22 +5467,22 @@ function focusStreet(p,zone,hero,t){
  p.save()
  p.imageSmoothingEnabled=true
  // A shallow depth of field. Sample a cached lens blur in horizontal bands.
- for(let y=0;y<1024;y+=16){
+ for(let y=0;y<worldHeight;y+=16){
   const dy=Math.abs(y+8-focus)
   if(dy<157)continue
-  p.globalAlpha=Math.min(.93,(dy-157)/202)
-  p.drawImage(blur,0,y/2,768,8,0,y,1536,16)
+  p.globalAlpha=Math.min(.48,Math.max(0,(dy-250)/450))
+  p.drawImage(blur,0,y*512/worldHeight,768,16*512/worldHeight,0,y,worldWidth,16)
  }
  p.globalAlpha=1
- const shade=p.createLinearGradient(0,0,0,1024)
+ const shade=p.createLinearGradient(0,0,0,worldHeight)
  shade.addColorStop(0,'#14264899');shade.addColorStop(.5,'#1c234131');shade.addColorStop(1,'#141d446e')
  p.globalAlpha=.65+night*.35
- p.fillStyle=shade;p.fillRect(0,0,1536,1024)
+ p.fillStyle=shade;p.fillRect(0,0,worldWidth,worldHeight)
  p.globalAlpha=night*.23
- p.fillStyle='#10234d';p.fillRect(0,0,1536,1024)
+ p.fillStyle='#10234d';p.fillRect(0,0,worldWidth,worldHeight)
  p.globalCompositeOperation='screen'
  p.globalAlpha=.18+night*.06
- p.drawImage(light,0,0,1536,1024)
+ p.drawImage(light,0,0,worldWidth,worldHeight)
  p.globalAlpha=1
  for(const [x,y,cool] of streetLights[zone]){
   const pulse=Math.sin(t/550+x)*.035
@@ -5092,8 +5491,8 @@ function focusStreet(p,zone,hero,t){
   halo(p,x,y,106,warmth+'79')
   halo(p,x,y,39,warmth+'bd')
   halo(p,x,y,52,'#fff2ae83',.055)
-  if(y<430||y>710){
-   const ground=y>710?zone===0?945:966:zone===0?411:480
+  if(y>0){
+   const ground=y+124
    halo(p,x,ground,112,warmth+'52',.35)
    if(rain||zone===2){
     for(let i=0;i<14;i++){
@@ -5138,7 +5537,7 @@ function streetActor(p,o,t){
   }
   p.restore()
  }
- p.save();p.transform(1,0,(x-780)*-.00065,-.35,0,0)
+ p.save();p.transform(1,0,(x-worldWidth/2)*-.00037,-.35,0,0)
  p.globalAlpha*=.37;p.filter='brightness(0.12)';p.drawImage(castTile,-60,-128);p.restore()
  if(o===local()){
   if(bagState()?.kiteUntil>dutyMinute())drawStreetKite(p,o,t)
@@ -5189,7 +5588,7 @@ function lens(p,t){
  const bob=Math.sin(t/3100)*6
  p.drawImage(art,-40-x*.27+bob,-56-y*.28)
  p.translate(w/scale,0);p.scale(-1,1)
- p.drawImage(art,-36-(1536-w-x)*.29-bob,-49-y*.24)
+ p.drawImage(art,-36-(worldWidth-w-x)*.29-bob,-49-y*.24)
  p.restore()
  p.globalCompositeOperation='screen'
  for(let k=0;k<46;k++){
@@ -5245,35 +5644,36 @@ function mapTrail(p,start,points,t,z=1){
  p.restore()
 }
 function atlasBase(p,zone,t,mini=false){
- if(streetArt[zone].naturalWidth)p.drawImage(streetArt[zone],0,0,1536,1024)
+ if(streetArt[zone].ready)p.drawImage(streetArt[zone],0,0,worldWidth,worldHeight)
  else simpleStreet(p,zone)
- if(!zone){storefront(p,t,eraId(date()),768);exchangeBoard(p)}
+ if(!zone)exchangeBoard(p)
+ if(!mini)drawExits(p,zone)
  if(mini)return
  // Reserve the fronts of buildings for the painted shop signs.
  const dark=1-dayLight()
  if(dark){
-  p.save();p.globalAlpha=.44*dark;p.fillStyle='#142652';p.fillRect(0,0,1536,1024)
+  p.save();p.globalAlpha=.44*dark;p.fillStyle='#142652';p.fillRect(0,0,worldWidth,worldHeight)
   p.globalCompositeOperation='screen'
   for(const [x,y] of streetLights[zone])halo(p,x,y,122,'#ffbb5fb5',1)
   p.restore()
  }
- const g=p.createRadialGradient(768,505,285,768,505,936)
+ const g=p.createRadialGradient(1350,900,550,1350,900,1700)
  g.addColorStop(0,'#10172700');g.addColorStop(1,'#130d287a')
- p.fillStyle=g;p.fillRect(0,0,1536,1024)
+ p.fillStyle=g;p.fillRect(0,0,worldWidth,worldHeight)
 }
 let radarDraw=-100
 function drawRadar(t){
  if(t-radarDraw<85||!$('radar').offsetWidth)return
  radarDraw=t
  const p=$('radarMap').getContext('2d'),a=local(),zone=zoneId()
- p.setTransform(.25,0,0,.25,0,0)
+ p.setTransform(p.canvas.width/worldWidth,0,0,p.canvas.height/worldHeight,0,0)
  atlasBase(p,zone,0,true)
- p.fillStyle='#060f22ac';p.beginPath();p.rect(0,0,1536,1024);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
+ p.fillStyle='#060f22ac';p.beginPath();p.rect(0,0,worldWidth,worldHeight);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
  p.strokeStyle='#ffe8aabb';p.lineWidth=9;p.strokeRect(view.x,view.y,view.w,view.h)
  const v=activeDuty()?.vehicle
  mapTrail(p,a,v?.path||route,reduce.matches?0:t,2)
  const goal=here(mission()[2])
- if(!v)mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
+ if(!v&&carHere())mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
  const d=activeDuty()
  if(d?.id===0&&d.step===1&&!d.trip&&zone===0){
   const alt=here(d.stops[2].to)
@@ -5284,22 +5684,22 @@ function drawRadar(t){
  mapDot(p,a.x,a.y,22,aqua,navy,0)
 }
 function mapPanel(driving=false){
- return `<div class="mapTabs">${districts.map((d,i)=>`<button data-zone="${i}">${icon(zoneOpen(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
+ return `<div class="mapTabs"><span>跨江高架</span><span>仅限汽车</span>${districts.map((d,i)=>`<button data-zone="${i}">${icon(zoneOpen(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
  <div class="atlasGrid">
   <div class="sheet">
-   <div class="chartFrame"><canvas class="mapCanvas" width="1536" height="1024" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas></div>
+   <div class="chartFrame"><canvas class="mapCanvas" width="${worldWidth}" height="${worldHeight}" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas></div>
    <div class="mapKeys"><b id="mapLocation"></b><span id="mapInfo"></span></div>
   </div>
   <div id="mapStops"></div>
  </div>`
 }
-const mapCenter=o=>({x:o.x,y:o.id==='kiosk'?800:o.id==='fishing'?851:o.y-112})
+const mapCenter=o=>({x:o.x,y:o.y-112})
 function mapBadge(p,x,y,name,tone,ui){
  p.save();p.scale(ui,ui)
  x/=ui;y/=ui
  p.font='bold 32px pixel,sans-serif';p.textAlign='center'
  const w=Math.ceil(p.measureText(name).width/2)+22
- const cx=Math.max(w+5,Math.min(1536/ui-5-w,x)),cy=y<102?y+60:y-65
+ const cx=Math.max(w+5,Math.min(worldWidth/ui-5-w,x)),cy=y<102?y+60:y-65
  p.beginPath();p.roundRect(cx-w,cy-31,2*w,56,10);p.fillStyle='#0e2136f5';p.fill()
  p.lineWidth=3;p.strokeStyle=tone;p.stroke()
  p.fillStyle=tone;p.fillText(name,cx,cy+8)
@@ -5348,12 +5748,13 @@ function bindMap(c,zone,choose,v=null){
  syncRideBadge(content.querySelector('.rideEmblem'))
  const tabs=content.querySelectorAll('[data-zone]'),list=$('mapStops'),info=$('mapInfo')
  // Keep touch targets and marker artwork in sync at phone widths.
- const pinScale=()=>Math.min(1.55,Math.max(1,516/Math.max(1,c.clientWidth)))
+ const pinScale=()=>Math.min(2.25,Math.max(1.43,860/Math.max(1,c.clientWidth)))
  let hover=null,lastActive=null
  const current=()=>v?v.zone:zoneId()
  const goals=()=>v?v.target?.id:mission()[2]
  const onPick=o=>{
   if(!zoneOpen(zone))return estate('car')
+  if(v?.bridge)return
   if(o===vehicleStop)return locate('vehicle')
   choose(o)
  }
@@ -5363,7 +5764,7 @@ function bindMap(c,zone,choose,v=null){
   lastActive=active
   for(const b of list.querySelectorAll('[data-point]'))b.classList.toggle('traced',b.dataset.point===active)
   const open=zoneOpen(zone),goal=here(active)
-  info.textContent=!open?(zone===1?'需小电驴或汽车':'需购买汽车'):
+  info.textContent=!open?'金融街仅通高架 · 需汽车':
    hover?hover.name+(hover.host?' · '+here(hover.host).name:hover.role?' · '+itinerary(hover).task:''):
    goal?.zone===zone?(v?'目的地 · ':'任务 · ')+goal.name:v?'点选地标即可导航':'点击地标或街坊寻路'
  }
@@ -5399,15 +5800,17 @@ function bindMap(c,zone,choose,v=null){
  function find(pos){
   const d=districts[zone],doors=v?d.places:walkDoors(d),ui=pinScale()
   const closest=(objects,point,limit)=>objects.filter(o=>distance(point(o),pos)<limit).sort((a,b)=>distance(point(a),pos)-distance(point(b),pos))[0]
-  if(!v&&!activeDuty()?.vehicle&&zone===current()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
+  if(!v&&!activeDuty()?.vehicle&&zone===parkedZone()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
   return (v?closest(d.places,bay,60*ui):closest(d.people,o=>({x:o.x,y:o.y-38*ui}),46*ui))||
    closest(doors,o=>o,45*ui)||doors.find(o=>inBuilding(o,pos.x,pos.y))
  }
  c.onpointermove=e=>focus(find(stagePoint(c,e)))
  c.onpointerleave=()=>focus(null)
  c.onpointerdown=e=>{
-  if(e.button!==0)return
+  if(e.button!==0||v?.bridge)return
   const pos=stagePoint(c,e),target=find(pos)
+  const exit=exitAt(pos.x,pos.y,zone)
+  if(exit)return preview(exit.next)
   if(target)onPick(target)
   else if(v)onPick(nearestBay({...pos,zone}))
   else if(current()===zone)moveTo(pos.x,pos.y)
@@ -5442,10 +5845,11 @@ function bindMap(c,zone,choose,v=null){
     drawMapCar(p,car,t)
    }
    else if(near){
-    baySign(p,parkedAt(),t,hover===vehicleStop,false,ui)
-    personPin(p,local(),aqua,Math.sqrt(ui),true)
+    if(carHere())baySign(p,parkedAt(),t,hover===vehicleStop,false,ui)
+    personPin(p,local(),aqua,ui,true)
    }
   }
+  if(!v&&!near&&!activeDuty()?.vehicle&&zone===parkedZone())baySign(p,parkedAt(),t,false,false,ui)
   const focus=hover||here(goal)
   if(focus&&focus.zone===zone){
    const road=activeDuty()?.vehicle&&focus.id===goal
@@ -5723,7 +6127,7 @@ function parkingTag(box){
  const {x,y,half,top}=box,people=[local(),...district().people]
  const shift=Math.max(0,half-58)
  const positions=[[x,top-32],[x+shift,top-32],[x-shift,top-32],[x,y+12]]
- const clear=([cx,cy])=>cy+22<1024&&
+ const clear=([cx,cy])=>cy+22<worldHeight&&
   !people.some(o=>Math.abs(cx-o.x)<94&&cy<o.y+6&&cy+22>o.y-120*actorScale(o))&&
   !district().places.some(o=>Math.abs(o.x-cx)<68&&o.y-40<cy+22&&o.y>cy)
  const [cx,cy]=positions.find(clear)||positions[0]
@@ -5747,7 +6151,7 @@ function parkedCar(p,t){
  if(behind)p.globalAlpha=.48
  if(car){
   // The contact shadow stays under the wheels. The longer shadow follows the street lighting.
-  p.save();p.translate(x,y);p.transform(1,0,(x-780)*-.00042,-.26,0,0)
+  p.save();p.translate(x,y);p.transform(1,0,(x-worldWidth/2)*-.00025,-.26,0,0)
   p.globalAlpha*=.28;p.filter='brightness(.18)';p.drawImage(motorTile(s.car),-half,-height,half*2,height);p.restore()
   if(raining()||zoneId()===2){
    p.save();p.translate(x,y);p.scale(1,-.36);p.globalAlpha*=.18
@@ -5865,12 +6269,14 @@ function drive(trip={}){
  modal.classList.add('suite','atlas','driveMap')
  const c=$('driveStage'),hint=$('driveHint'),park=content.querySelector('[data-act="park"]'),order=content.querySelector('[data-act="rideJob"]')
  function navigate(o,walk=false){
+  if(v.bridge)return
   v.walk=walk?o.id:null
   park.disabled=true
   planDrive(v,o);map.preview(v.zone)
  }
  const map=bindMap(c,v.zone,o=>navigate(o),v)
  function manual(){
+  if(v.bridge)return
   v.path=[];v.crossing=false;v.target=null;v.walk=null
   map.preview(v.zone)
  }
@@ -5881,7 +6287,7 @@ function drive(trip={}){
  order.onclick=()=>{
   if(!s.car)return estate('car')
   if(!ready||jobProblem(jobId))return workView()
-  const z=(zoneId()+1)%(canRide()?3:2)
+  const z=zoneId()===1?(canRide()?2:3):1
   const stops=districts[z].places
   const stop=stops[(days()+s.shift)%stops.length]
   ride=null
@@ -5897,6 +6303,7 @@ function drive(trip={}){
  stageLoop(c,(p,t,dt)=>{
   const before=v.zone
   const px=v.x,py=v.y
+  if(!v.target&&v.zone===v.preview)manualExit(v,keys)
   moveCar(v,keys,dt)
   if(before===v.zone)v.meters=(v.meters||0)+Math.hypot(v.x-px,v.y-py)*2
   if(before!==v.zone)map.preview(v.zone)
@@ -5907,7 +6314,7 @@ function drive(trip={}){
   const title=preview?'选择目的地':canPark?stop.name+'下车':'开到 P 位下车'
   if(park.textContent!==title)park.textContent=title
   park.disabled=!canPark
-  const msg=preview?'点地名或 P 位出发':goal?(goal===stop?'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
+  const msg=v.bridge?'正在通过跨江高架':preview?'点地名或 P 位出发':goal?(goal===stop?'已到达 · 按 E 下车':'前往 '+districts[goal.zone].name+' · '+goal.name):'点地名导航 · 方向键驾驶'
   if(hint.textContent!==msg)hint.textContent=msg
   const speed=Math.round(v.speed*.105)+' km/h'
   if($('driveSpeed').textContent!==speed)$('driveSpeed').textContent=speed
@@ -5915,7 +6322,8 @@ function drive(trip={}){
   for(const [u,w] of v.path){left+=Math.hypot(x-u,y-w);x=u;y=w}
   const tag=preview?'':v.crossing?'跨区中':v.path.length?'约 '+Math.ceil(left*2)+' m':stop?'已停靠':'自由驾驶'
   if($('remaining').textContent!==tag)$('remaining').textContent=tag
-  map.draw(p,reduce.matches?0:t)
+  if(v.bridge)drawFlyover(p,v,c.width,c.height)
+  else map.draw(p,reduce.matches?0:t)
  })
 }
 function parkVehicle(){
@@ -5924,7 +6332,7 @@ function parkVehicle(){
  const stop=districts[v.zone].places[v.at]
  const a=local()
  const changed=zoneId()!==v.zone||parkedAt()!==stop
- a.zone=v.zone;a.parking=v.at
+ a.zone=v.zone;a.parking=v.at;delete a.parkZone
  if(changed)planRounds(district(),vehicleBounds(vehicleStop),true)
  Object.assign(a,besideVehicle(vehicleStop))
  if(s.life.assets.car)s.life.assets.car.km+=(v.meters||0)/1000
@@ -5963,12 +6371,12 @@ function visitOuting(o){
    menuCard('outing:'+id,o.icon,label,stats,used?'今天已体验':cost?'¥'+cost:'免费',used||s.cash<cost)+
    (id==='photoShop'?btn('album','查看人生相册'):id==='ferry'?btn('locate:captain','找顾船长聊聊'):'')+btn('guide','继续逛街'))
  }
- if(id==='metro')return show(title,'<p>坐地铁回石库门，酒店代驾会把车送回家门口。</p>'+btn('inside','返回石库门 · 免费','primary')+btn('close','再逛逛'))
+ if(id==='metro')return show(title,'<p>坐地铁回股友小镇，酒店代驾会把车送回家门口。</p>'+btn('inside','返回股友小镇 · 免费','primary')+btn('close','再逛逛'))
  if(id==='club'){
   const j=journey()
   return show(title,line('街坊盲盘战绩',j.wins+' 胜 / '+j.duels+' 局')+
    line('最高收益',j.best===null?'尚未开局':signed(j.best)+'%')+
-   '<p>“满仓老王？他嫌这里的咖啡太贵，又去石库门喷泉旁边摆擂台了。认准头顶的奖杯。”</p>'+
+   '<p>“满仓老王？他嫌这里的咖啡太贵，又去股友小镇喷泉旁边摆擂台了。认准头顶的奖杯。”</p>'+
    btn('locate:wang',icon('pin')+'去找老王','primary')+btn('close','先逛逛'))
  }
  if(id==='hotel'){
@@ -6024,7 +6432,7 @@ function outing(id,choice,asOf){
  finish(note)
 }
 function souvenirView(p,f,t){
- if(!streetArt[1].naturalWidth)return
+ if(!streetArt[1].ready)return
  p.drawImage(streetArt[1],0,0,1536,864,0,0,384,216)
  drawMotor(p,f.car,224,171,vehicleSizes[f.car][2]*.94)
  heroAt(p,{x:coachwork[f.car]?95:139,y:181,dir:0},t,f.age,.9,f.look||defaultLook)
@@ -6143,61 +6551,6 @@ function ferryTrip(){
 ;
 'use strict'
 const neonColors=['#ff70ae','#66e7ee','#c093ff','#64ecb3','#ffd571','#ff9464','#eee2a1','#81bdff','#ffb965']
-const nightBlocks=[]
-function neonStreet(p){
- const dark=dayLight()<.55
- const key=Number(dark)
- if(!nightBlocks[key]){
-  const sheet=surface(1536,1024),q=sheet.getContext('2d'),[b,edge]=brushes(q)
-  b(0,0,1536,1024,dark?'#161333':'#585480')
-  for(let i=0;i<34;i++){
-   const x=i*47,y=8+i*43%99
-   edge(x,y,50,200,'#272646')
-   for(let k=0;k<28;k++)b(x+5+k%4*11,y+7+Math.floor(k/4)*16,6,9,(i*7+k)%3?'#444671':'#f8b879')
-  }
-  for(let y=420;y<731;y+=18)for(let x=0;x<1600;x+=48)b(x-y%36,y,47,17,dark?'#494067':'#87799a')
-  b(0,510,1536,142,dark?'#24263f':'#4b4b65')
-  for(const y of [505,651]){
-   b(0,y,1536,5,'#bcbad1')
-   for(let x=0;x<1536;x+=45)b(x,y,22,5,'#726569')
-  }
-  for(let x=0;x<1536;x+=72)b(x,579,34,4,'#e8bb77')
-  for(const x of [300,1196])for(let y=521;y<648;y+=17)b(x,y,68,9,'#dad2dbb0')
-  districts[3].places.forEach((o,i)=>{
-   const c=neonColors[i],x=o.x1,w=o.x2-x,top=i<5,y=top?115+i*47%60:730,h=top?425-y:290
-   const sign=top?277:758
-   edge(x,y,w,h,'#181831')
-   edge(x+6,y+4,w-12,h-8,['#523550','#24425c','#392d61'][i%3])
-   for(let j=0;j<2;j++){
-    const yy=top?y+17+44*j:y+174+j*44
-    for(let k=0;k<8;k++){
-     const u=x+15+k*(w-24)/8
-     edge(u,yy,(w-24)/8-5,33,(j+i+k)%3?'#24243f':'#ed9364')
-     b(u+3,yy+4,6,21,c+'77')
-     b(u,yy+19,(w-24)/8-5,2,'#15132c')
-    }
-   }
-   edge(x+5,sign-4,w-10,72,c);edge(x+10,sign,w-20,63,'#191631')
-   q.font='bold 32px pixel,sans-serif';q.textAlign='center'
-   q.fillStyle=c;q.shadowBlur=dark?15:0;q.shadowColor=c;q.fillText(o.name,o.x,sign+43,w-24);q.shadowBlur=0
-   const door=sign+69
-   for(let j=-1;j<=1;j++){
-    edge(o.x-36+j*77,door,73,72,'#101633')
-    for(let k=0;k<2;k++)edge(o.x-33+j*77+k*34,door+4,32,61,j?c+'a8':'#ffd396')
-    b(o.x-32+j*77,door+32,64,3,'#462544')
-   }
-   for(let j=0;j<14;j++)b(x+8+j*(w-16)/14,door-2,(w-16)/14,10,j%2?c:'#3a2c51')
-   for(const u of [x+9,x+w-14])b(u,y+6,5,h-12,c)
-   if(dark){
-    const ground=top?436:711
-    halo(q,o.x,ground,175,c+'88',.45)
-    for(let k=0;k<27;k++)b(o.x-70+k*47%125,ground+(top?1:-1)*k*3,8+(k*13)%48,2,c+'66')
-   }
-  })
-  nightBlocks[key]=sheet
- }
- p.drawImage(nightBlocks[key],0,0)
-}
 // Price, minutes, mood, energy, health, satiety.
 const nightMenu={
  karaoke:[['迷你包厢',88,60,15],['欢唱大包厢',388,90,25],['江景至尊厅',8888,120,50]],
@@ -7230,12 +7583,12 @@ function dayStreet(p,zone,t){
  const g=p.createLinearGradient(0,0,0,900)
  const night=1-sun
  g.addColorStop(0,'#0e123ce8');g.addColorStop(.58,'#142254b0');g.addColorStop(1,'#19163199')
- p.globalAlpha=night*.51;p.fillStyle=g;p.fillRect(0,0,1536,1024);p.globalAlpha=1
+ p.globalAlpha=night*.51;p.fillStyle=g;p.fillRect(0,0,worldWidth,worldHeight);p.globalAlpha=1
  if(weather==='晚霞'||weather==='晨雾'){
   const dusk=weather==='晚霞'
   p.globalCompositeOperation='screen'
-  halo(p,dusk?245:1080,290,640,dusk?'#fba26c5b':'#98e7fe55',.66)
-  for(let j=0;j<4;j++)halo(p,((j*547+t/180)%2036)-240,283+j*92,477,'#ffdaba29',.18)
+  halo(p,dusk?430:worldWidth-540,290,640,dusk?'#fba26c5b':'#98e7fe55',.66)
+  for(let j=0;j<4;j++)halo(p,((j*873+t/180)%(worldWidth+500))-240,283+j*92,477,'#ffdaba29',.18)
   p.globalCompositeOperation='source-over'
  }
  if(night>0){
@@ -7256,7 +7609,7 @@ function dayStreet(p,zone,t){
  }
  p.restore()
  if(weather==='雨'||weather==='飘雪')for(let j=0;j<18;j++){
-  const x=60+(j*339)%1400,y=(zone?505:391)+(j*17)%185
+  const x=60+(j*339)%2580,y=districts[zone].avenue-80+(j*17)%185
   if(!pass(x,y,zone))continue
   halo(p,x,y,38,j%3?'#f6c89458':'#7bb4e053',.12)
   if(weather==='雨'){
@@ -7266,8 +7619,8 @@ function dayStreet(p,zone,t){
   }
  }
  if(zone===1&&t){
-  const x=(t/33+500)%1750-100
-  p.save();p.translate(x,956+2*Math.sin(t/410));p.scale(2,2)
+  const x=(t/33+500)%2900-100
+  p.save();p.translate(x,1740+2*Math.sin(t/410));p.scale(2,2)
   const [b,edge]=brushes(p)
   b(-48,5,44,1,'#fffadb80');b(-36,7,21,1,'#d7f4ff99')
   edge(-26,-4,53,8,'#9f374b');edge(-22,-12,42,9,'#ecd49b');edge(-14,-18,24,7,'#cc533f')
@@ -7392,8 +7745,8 @@ function dateBackdrop(p,f,t){
  const [b,edge,glow,disc]=brushes(p)
  if(f.scene===0){
   const block=streetArt[0]
-  if(!block?.naturalWidth)return lifeSky(p,t,f)
-  p.drawImage(block,855,152,681,285,0,0,384,139)
+  if(!block?.ready)return lifeSky(p,t,f)
+  p.drawImage(block,439,36,658,285,0,0,384,139)
   b(0,0,384,139,'#47225244')
   for(const x of [60,319])glow(x,63,67,'#ffbd578c')
   heroAt(p,{x:164,y:127,dir:1,walk:true},t,f.age,.54,f.look||defaultLook)
@@ -8087,7 +8440,7 @@ let streetTraffic=null
 function passers(t,dt){
  const zone=zoneId(),d=district(),hour=minuteOfDay()/60,year=Math.max(0,eraId(date()))
  const wet=cityWeather()==='雨',count=zone===3?Number(hour>=18||hour<2):hour<6||hour>=22?2:hour<9||hour>=17&&hour<20?6:4
- const out=[],actors=[local(),...d.people],bayBox=vehicleBounds(vehicleStop)
+ const out=[],actors=[local(),...d.people],bayBox=vehicleBounds(carHere()?vehicleStop:{x:-1000,y:0})
  function room(x,y,half){
   let a=1
   // Only soften foreground traffic if it would cover a face or a parked car.
@@ -8100,8 +8453,8 @@ function passers(t,dt){
  }
  for(let i=0;i<count;i++){
   const dir=i%2?1:-1,speed=42+(i*17)%24
-  const progress=(i*293+t*speed/1000)%1756
-  const x=dir===1?progress-110:1646-progress,y=[402,464,476,477][zone]+(i%3)*9
+  const progress=(i*293+t*speed/1000)%2920
+  const x=dir===1?progress-110:2810-progress,y=d.avenue-78+(i%3)*9
   if(x<view.x-65||x>view.x+view.w+65||y<view.y||y>view.y+view.h+130)continue
   const fade=room(x,y,wet?42:22)
   out.push({x,y,dir,walk:true,fade,look:pedestrianStyles[(i+year*2)%pedestrianStyles.length],
@@ -8109,16 +8462,17 @@ function passers(t,dt){
  }
  // Keep the same vehicle until it is fully off the street. A stop must
  // survive opening the map, walking the camera away and waiting several laps.
- const lane=zone?d.road[vehicleStop.y>=580?0:1]:578
- if(!zone&&Math.abs(vehicleStop.y-lane)<46){streetTraffic=null;return out}
+ const offset=carHere()&&vehicleStop.y>=d.avenue?-27:27
+ const lane=d.avenue+offset
+ if(carHere()&&Math.abs(vehicleStop.y-lane)<46){streetTraffic=null;return out}
  let v=streetTraffic
- if(!v||v.zone!==zone||v.y!==lane||(v.dir===1?v.x>1720:v.x< -184)){
+ if(!v||v.zone!==zone||v.offset!==offset||(v.dir===1?v.x>worldWidth+184:v.x< -184)){
   const lap=v?.zone===zone?v.lap+1:0
   const dir=zone&&(dayNumber()+zone+lap)%2===0?-1:1
   const models=year===3?[5,6,3,5]:[2,3,2,1]
   const motor=!zone?(year===0?0:4):year<2?1:models[(dayNumber()+lap)%4]
   const cruise=zone?(year<2?154:201):123
-  v=streetTraffic={zone,lap,motor,dir,x:dir===1?-154:1690,y:lane,cruise,speed:cruise,wait:0,travelled:0}
+  v=streetTraffic={zone,lap,motor,dir,x:dir===1?-154:worldWidth+154,y:lane,offset,cruise,speed:cruise,wait:0,travelled:0}
  }
  advanceTraffic(v,actors[0],dt)
  const box=vehicleBounds(v,v.motor,true)
@@ -8172,7 +8526,7 @@ function greetNeighbor(p,t){
  const z=Math.max(.85,1/view.z)
  const head=o.y-actorScale(o)*112
  const x0=(o.x-view.x)/z,y0=(head-view.y)/z-47
- const minY=local().y>720?145:75
+ const minY=local().y>1280?145:75
  if(y0*z*view.z<minY)return
  p.save();p.translate(view.x,view.y);p.scale(z,z)
  p.font='15px pixel,sans-serif';p.textAlign='center'
@@ -8286,19 +8640,19 @@ const hostTasks={
  bailu:['温壶','试新茶','主持茶席']
 }
 const rounds={
- tangyan:['100 690 和车友吃宵夜','1190 460 试车','1130 460 修机车','190 690 吃烤串','1340 460 取配件','1100 460 打游戏','270 690 等车友'],
- mengqiu:['1150 460 画夜景','400 460 画晨雾','1270 690 交画稿','790 460 给海报打样','1040 460 扫描画稿','320 460 画剧场','1420 690 整理速写本'],
- uncle:['220 410 回家听戏','610 410 营业部泡茶','700 410 看大屏','1170 410 排队买面','650 410 找股友','620 580 长椅下棋','220 410 回家听戏'],
- k:['1380 930 剪视频','1260 520 拍早市','900 410 拍开盘','1340 510 吃午饭','780 580 录盘中点评','1180 950 直播复盘','1380 930 剪视频'],
- wang:['870 590 想明天的盘','900 590 练擂台','880 590 守擂','1220 570 饭后散步','910 590 守擂','850 590 摆夜擂','870 590 收摊'],
- zhou:['380 940 清点退件','380 940 分拣快递','690 940 送货','400 950 回站吃饭','150 420 送快递','370 940 晚班交接','380 940 清点退件'],
- lin:['1080 950 通宵修程序','1070 950 买咖啡','1200 950 远程办公','830 940 买盒饭','1130 950 写程序','720 930 顺路买菜','1080 950 通宵修程序'],
- rain:['350 420 收相机','950 950 拍晨光','350 420 网点上班','1030 580 拍老街','350 420 网点值班','1360 940 洗照片','350 420 收相机'],
- lan:['1200 410 试新菜','1170 410 开火熬汤','1330 410 备料','1320 410 午市出餐','820 930 买调味料','1210 410 晚市出餐','1200 410 试新菜'],
- landlord:['130 420 守夜','150 420 晒被子','160 580 巡水表','160 410 做午饭','280 580 择菜','180 420 等房客','130 420 守夜'],
- captain:['400 700 巡夜','350 470 开早班船','480 700 收缆绳','670 460 吃江鲜','360 470 查船票','900 730 看潮水','400 700 巡夜'],
- analyst:['1200 460 校对讲稿','630 460 布置会场','890 460 主持路演','310 680 约人喝咖啡','690 470 开会','870 960 广场散步','1200 460 校对讲稿'],
- chen:['380 480 看海外市场','940 960 晨跑','360 480 开晨会','1190 460 见客户','940 480 听路演','320 470 开复盘会','380 480 看海外市场']
+ tangyan:['grill 和车友吃宵夜','karaoke 试车','net 修机车','grill 吃烤串','boutique 取配件','net 打游戏','grill 等车友'],
+ mengqiu:['lounge 画夜景','karaoke 画晨雾','chess 交画稿','net 给海报打样','net 扫描画稿','karaoke 画剧场','salon 整理速写本'],
+ uncle:['home 回家听戏','hall 营业部泡茶','hall 看大屏','noodle 排队买面','hall 找股友','hall 长椅下棋','home 回家听戏'],
+ k:['cafe 剪视频','store 拍早市','hall 拍开盘','noodle 吃午饭','hall 录盘中点评','cafe 直播复盘','cafe 剪视频'],
+ wang:['hall 想明天的盘','hall 练擂台','hall 守擂','tailor 饭后散步','hall 守擂','hall 摆夜擂','hall 收摊'],
+ zhou:['station 清点退件','station 分拣快递','store 送货','station 回站吃饭','home 送快递','station 晚班交接','station 清点退件'],
+ lin:['cafe 通宵修程序','cafe 买咖啡','cafe 远程办公','store 买盒饭','cafe 写程序','store 顺路买菜','cafe 通宵修程序'],
+ rain:['home 收相机','cafe 拍晨光','home 网点上班','tailor 拍老街','home 网点值班','cafe 洗照片','home 收相机'],
+ lan:['noodle 试新菜','noodle 开火熬汤','noodle 备料','noodle 午市出餐','store 买调味料','noodle 晚市出餐','noodle 试新菜'],
+ landlord:['home 守夜','home 晒被子','home 巡水表','home 做午饭','home 择菜','home 等房客','home 守夜'],
+ captain:['ferry 巡夜','ferry 开早班船','ferry 收缆绳','diner 吃江鲜','ferry 查船票','fishing 看潮水','ferry 巡夜'],
+ analyst:['conference 校对讲稿','conference 布置会场','conference 主持路演','kiosk 约人喝咖啡','conference 开会','bull 广场散步','conference 校对讲稿'],
+ chen:['club 看海外市场','bull 晨跑','club 开晨会','hotel 见客户','conference 听路演','club 开复盘会','club 看海外市场']
 }
 const projects={
  qinshu:['学完理疗课程','开一间推拿工作室'],luyao:['攒齐电脑配件','办街区游戏赛'],
@@ -8322,12 +8676,14 @@ function itinerary(o,k=cycleSlot()){
   return {x:o.x,y:o.y,task:here(o.venue).name+' · '+job}
  }
  let slot=rounds[o.id][k]
- if(r.rebuilding&&k===5)slot=['420 960 驿站兼职','860 460 小馆兼职','1190 960 地铁口兼职','260 690 烧烤摊帮工'][o.zone]
+ if(r.rebuilding&&k===5)slot=['station 驿站兼职','diner 小馆兼职','metro 地铁口兼职','grill 烧烤摊帮工'][o.zone]
  else if(r.stage===2&&[0,5,6].includes(k)){
-  slot=({zhou:'110 580 回家陪阿敏',lin:'340 580 回新家',lan:'1350 520 深夜面摊',captain:'1160 720 江边新家',wang:'500 590 新家楼下',analyst:'370 480 陪小陆散步'})[o.id]||slot
+  slot=({zhou:'home 回家陪阿敏',lin:'home 回新家',lan:'noodle 深夜面摊',captain:'fishing 江边新家',wang:'home 新家楼下',analyst:'club 陪小陆散步'})[o.id]||slot
  }
- const [x,y,task]=slot.split(' ')
- return {x:+x,y:+y,task}
+ const [id,task]=slot.split(' '),door=here(id)
+ if(o.id==='wang'&&id==='hall')return {x:1310,y:1280,task}
+ const side=(o.i+k)%2?1:-1
+ return {x:door.x+side*(90+20*((o.i+k)%4)),y:door.y+30,task}
 }
 function startBlock(){
  for(const o of people){
@@ -8379,7 +8735,7 @@ function planRounds(d,box,instant=false){
   const free=(x,y)=>pass(x,y,o.zone)&&(!box||Math.abs(y-box.y)>110||Math.abs(x-box.x)>box.half+116)&&
    (o.zone!==0||Math.abs(y-tailorDoor.y)>100||Math.abs(x-tailorDoor.x)>92)&&
    busy.every(n=>Math.abs(n.x-x)>80||Math.abs(n.y-y)>100)
-  outer:for(let radius=0;radius<=1536;radius+=10)for(const side of [1,-1]){
+  outer:for(let radius=0;radius<=worldWidth;radius+=10)for(const side of [1,-1]){
    const x=goal.x+side*radius
    if(free(x,goal.y)){goal.x=x;break outer}
   }
@@ -8395,7 +8751,8 @@ function walkRounds(dt){
  const d=district()
  if(!d.people.length)return
  const e=errands.get(d.people[0])
- if(!e||e.slot!==cycleSlot()||e.day!==date()||e.parking!==vehicleStop.x||e.car!==s.car)planRounds(d,vehicleBounds(vehicleStop),reduce.matches)
+ const box=carHere()?vehicleBounds(vehicleStop):null
+ if(!e||e.slot!==cycleSlot()||e.day!==date()||e.parking!==box?.x||e.car!==s.car)planRounds(d,box,reduce.matches)
  for(const o of d.people){
   const {path}=errands.get(o)
   o.walk=false
@@ -9319,7 +9676,7 @@ function newDuty(id,trip=null){
   add(second,'送红烧肉饭','饭还是热的，谢谢！','bento',60,!!cross)
  }else if(id===1){
   const z=zoneId(),pickup=trip?.from||pick(districts[z].places.filter(o=>o!==parkedAt())).id
-  const end=trip?.to||pick(districts[(z+1)%3].places).id
+  const end=trip?.to||pick(districts[z===1?2:1].places).id
   const via=pick(districts[z].places.filter(o=>o.id!==pickup&&o.id!==end))
   add(pickup,'接乘客上车','师傅，先去'+via.name+'取个东西。','face',45,true)
   add(via.id,'靠边取行李','行李放好了，去'+here(end).name+'吧。','case',55,true)
@@ -9382,7 +9739,7 @@ function dutyMission(d){
 function onSite(d,step){
  const a=local(),o=here(step.to)
  if(!a.outside||zoneId()!==o.zone)return false
- if(step.board)return carDistance(a)<65
+ if(step.board)return carHere()&&carDistance(a)<65
  if(d.vehicle)return !d.vehicle.path.length&&!d.vehicle.crossing&&distance(d.vehicle,bay(o))<55
  return distance(a,o)<(o.role?97:78)
 }
@@ -9396,7 +9753,7 @@ function chooseCustomer(d,id){
 }
 function parkDuty(d,stop){
  const a=local(),v=d.vehicle
- a.zone=v.zone;a.parking=districts[v.zone].places.indexOf(stop)
+ delete a.parkZone;a.zone=v.zone;a.parking=districts[v.zone].places.indexOf(stop)
  delete d.vehicle
  Object.assign(a,besideVehicle(vehicleStop))
 }
@@ -9552,10 +9909,10 @@ function driveOnStreet(d,dt){
   if(Math.abs(stick.dx)>.35)keys.add(stick.dx>0?'d':'a')
   if(Math.abs(stick.dy)>.35)keys.add(stick.dy>0?'s':'w')
  }
- if(axes(keys).some(Boolean)){
+ if(!v.bridge&&axes(keys).some(Boolean)){
   v.path=[];v.crossing=false
-  const edge=goal.zone>v.zone?1430:110
-  if(goal.zone!==v.zone&&Math.abs(edge-v.x)<24&&Math.abs(v.y-district().gate)<48)planDrive(v,goal)
+  const edge=connection(v.zone,goal.zone)
+  if(edge&&distance(edge,v)<50)planDrive(v,goal)
  }
  const {zone,x,y}=v
  moveCar(v,keys,dt)
@@ -9694,8 +10051,8 @@ function drawDutyOverlay(p,d,t){
   const h=o.role?151:step.board||v?144:85
   dutyPin(p,x,y-h,step.pic,o.name+' · '+step.act,t,o)
  }else if(v&&o.zone!==zoneId()){
-  const right=o.zone>v.zone,x=right?1380:155
-  dutyPin(p,x,district().gate-70,'pin',(right?'':'← ')+districts[o.zone].name+(right?' →':''),t)
+  const link=exitSigns(v.zone).find(g=>g.next===connection(v.zone,o.zone).next)
+  dutyPin(p,link.cx,link.cy-68,'pin',link.arrow+' '+districts[o.zone].name,t)
  }
  if(d.id===0&&d.step===1&&!d.trip&&!zoneId()&&!v){
   const alt=d.stops[2],other=here(alt.to)
@@ -9916,7 +10273,7 @@ function bagItems(){
  }
  add('home','assets',s.house?'房钥匙':'出租屋钥匙','homeKey','',homes[s.house][0]+' · '+homeFeatures[s.house],s.house?'我的房产':'租住中','回到家里')
  if(s.car)add('car','assets','车钥匙','carKey','',cars[s.car][0]+' · 养护费 ¥'+upkeep[s.car]+' / 天',
-  activeDuty()?.vehicle?'正在出车 · '+district().name:'停在'+district().name+' · '+parkedAt().name,activeDuty()?.vehicle?'正在驾驶':'去找我的车',!!activeDuty()?.vehicle)
+  activeDuty()?.vehicle?'正在出车 · '+district().name:'停在'+districts[parkedZone()].name+' · '+parkedAt().name,activeDuty()?.vehicle?'正在驾驶':'去找我的车',!!activeDuty()?.vehicle)
  if(s.food)add('daily','assets','日用品','supplies','×'+s.food,'米面和洗护用品。饭团单独存放在食物栏。','还可抵扣 '+s.food+' 天开支','每日自动使用',true)
  if(hasTradingPhone())add('duo','assets',tradingPhone.name,'duo','随身',tradingPhone.desc,'交易时段内可用','打开随身交易')
  if(s.course)add('course','assets','编程课证书','codebook','','小林教过你的本事，随时都能接活。','已解锁接单写代码','查看职业')
@@ -10158,10 +10515,10 @@ function drawStreetKite(p,o,t,walk=walking){
 }
 function streetSnapshot(p,f,t){
  const img=streetArt[f.zone]
- if(!img.naturalWidth)loadStreet(f.zone)
- const x=Math.max(0,Math.min(888,f.x-324)),y=Math.max(0,Math.min(660,f.y-253))
+ if(!img.ready)loadStreet(f.zone)
+ const x=Math.max(0,Math.min(worldWidth-648,f.x-324)),y=Math.max(0,Math.min(worldHeight-364,f.y-253))
  p.save();p.scale(384/648,216/364);p.translate(-x,-y)
- if(img.naturalWidth)p.drawImage(img,0,0,1536,1024)
+ if(img.ready)p.drawImage(img,0,0,worldWidth,worldHeight)
  else simpleStreet(p,f.zone)
  if(f.board)exchangeBoard(p,f.board)
  p.fillStyle='#2c183e66';p.beginPath();p.ellipse(f.x,f.y-2,22,6,0,0,2*Math.PI);p.fill()
@@ -10219,7 +10576,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在石库门的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>回家看盘可以交易、摸猫、换装和打工。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在股友小镇的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>在家摆好交易电脑，或使用爱疯duo手机即可交易。金融街仅限汽车经滨江路高架进入。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length

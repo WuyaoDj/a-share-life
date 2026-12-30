@@ -248,7 +248,7 @@ let streetTraffic=null
 function passers(t,dt){
  const zone=zoneId(),d=district(),hour=minuteOfDay()/60,year=Math.max(0,eraId(date()))
  const wet=cityWeather()==='雨',count=zone===3?Number(hour>=18||hour<2):hour<6||hour>=22?2:hour<9||hour>=17&&hour<20?6:4
- const out=[],actors=[local(),...d.people],bayBox=vehicleBounds(vehicleStop)
+ const out=[],actors=[local(),...d.people],bayBox=vehicleBounds(carHere()?vehicleStop:{x:-1000,y:0})
  function room(x,y,half){
   let a=1
   // Only soften foreground traffic if it would cover a face or a parked car.
@@ -261,8 +261,8 @@ function passers(t,dt){
  }
  for(let i=0;i<count;i++){
   const dir=i%2?1:-1,speed=42+(i*17)%24
-  const progress=(i*293+t*speed/1000)%1756
-  const x=dir===1?progress-110:1646-progress,y=[402,464,476,477][zone]+(i%3)*9
+  const progress=(i*293+t*speed/1000)%2920
+  const x=dir===1?progress-110:2810-progress,y=d.avenue-78+(i%3)*9
   if(x<view.x-65||x>view.x+view.w+65||y<view.y||y>view.y+view.h+130)continue
   const fade=room(x,y,wet?42:22)
   out.push({x,y,dir,walk:true,fade,look:pedestrianStyles[(i+year*2)%pedestrianStyles.length],
@@ -270,16 +270,17 @@ function passers(t,dt){
  }
  // Keep the same vehicle until it is fully off the street. A stop must
  // survive opening the map, walking the camera away and waiting several laps.
- const lane=zone?d.road[vehicleStop.y>=580?0:1]:578
- if(!zone&&Math.abs(vehicleStop.y-lane)<46){streetTraffic=null;return out}
+ const offset=carHere()&&vehicleStop.y>=d.avenue?-27:27
+ const lane=d.avenue+offset
+ if(carHere()&&Math.abs(vehicleStop.y-lane)<46){streetTraffic=null;return out}
  let v=streetTraffic
- if(!v||v.zone!==zone||v.y!==lane||(v.dir===1?v.x>1720:v.x< -184)){
+ if(!v||v.zone!==zone||v.offset!==offset||(v.dir===1?v.x>worldWidth+184:v.x< -184)){
   const lap=v?.zone===zone?v.lap+1:0
   const dir=zone&&(dayNumber()+zone+lap)%2===0?-1:1
   const models=year===3?[5,6,3,5]:[2,3,2,1]
   const motor=!zone?(year===0?0:4):year<2?1:models[(dayNumber()+lap)%4]
   const cruise=zone?(year<2?154:201):123
-  v=streetTraffic={zone,lap,motor,dir,x:dir===1?-154:1690,y:lane,cruise,speed:cruise,wait:0,travelled:0}
+  v=streetTraffic={zone,lap,motor,dir,x:dir===1?-154:worldWidth+154,y:lane,offset,cruise,speed:cruise,wait:0,travelled:0}
  }
  advanceTraffic(v,actors[0],dt)
  const box=vehicleBounds(v,v.motor,true)
@@ -333,7 +334,7 @@ function greetNeighbor(p,t){
  const z=Math.max(.85,1/view.z)
  const head=o.y-actorScale(o)*112
  const x0=(o.x-view.x)/z,y0=(head-view.y)/z-47
- const minY=local().y>720?145:75
+ const minY=local().y>1280?145:75
  if(y0*z*view.z<minY)return
  p.save();p.translate(view.x,view.y);p.scale(z,z)
  p.font='15px pixel,sans-serif';p.textAlign='center'

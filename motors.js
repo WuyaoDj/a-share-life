@@ -172,7 +172,7 @@ function parkingTag(box){
  const {x,y,half,top}=box,people=[local(),...district().people]
  const shift=Math.max(0,half-58)
  const positions=[[x,top-32],[x+shift,top-32],[x-shift,top-32],[x,y+12]]
- const clear=([cx,cy])=>cy+22<1024&&
+ const clear=([cx,cy])=>cy+22<worldHeight&&
   !people.some(o=>Math.abs(cx-o.x)<94&&cy<o.y+6&&cy+22>o.y-120*actorScale(o))&&
   !district().places.some(o=>Math.abs(o.x-cx)<68&&o.y-40<cy+22&&o.y>cy)
  const [cx,cy]=positions.find(clear)||positions[0]
@@ -196,7 +196,7 @@ function parkedCar(p,t){
  if(behind)p.globalAlpha=.48
  if(car){
   // The contact shadow stays under the wheels. The longer shadow follows the street lighting.
-  p.save();p.translate(x,y);p.transform(1,0,(x-780)*-.00042,-.26,0,0)
+  p.save();p.translate(x,y);p.transform(1,0,(x-worldWidth/2)*-.00025,-.26,0,0)
   p.globalAlpha*=.28;p.filter='brightness(.18)';p.drawImage(motorTile(s.car),-half,-height,half*2,height);p.restore()
   if(raining()||zoneId()===2){
    p.save();p.translate(x,y);p.scale(1,-.36);p.globalAlpha*=.18

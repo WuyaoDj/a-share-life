@@ -177,7 +177,7 @@ function bagItems(){
  }
  add('home','assets',s.house?'房钥匙':'出租屋钥匙','homeKey','',homes[s.house][0]+' · '+homeFeatures[s.house],s.house?'我的房产':'租住中','回到家里')
  if(s.car)add('car','assets','车钥匙','carKey','',cars[s.car][0]+' · 养护费 ¥'+upkeep[s.car]+' / 天',
-  activeDuty()?.vehicle?'正在出车 · '+district().name:'停在'+district().name+' · '+parkedAt().name,activeDuty()?.vehicle?'正在驾驶':'去找我的车',!!activeDuty()?.vehicle)
+  activeDuty()?.vehicle?'正在出车 · '+district().name:'停在'+districts[parkedZone()].name+' · '+parkedAt().name,activeDuty()?.vehicle?'正在驾驶':'去找我的车',!!activeDuty()?.vehicle)
  if(s.food)add('daily','assets','日用品','supplies','×'+s.food,'米面和洗护用品。饭团单独存放在食物栏。','还可抵扣 '+s.food+' 天开支','每日自动使用',true)
  if(hasTradingPhone())add('duo','assets',tradingPhone.name,'duo','随身',tradingPhone.desc,'交易时段内可用','打开随身交易')
  if(s.course)add('course','assets','编程课证书','codebook','','小林教过你的本事，随时都能接活。','已解锁接单写代码','查看职业')
@@ -419,10 +419,10 @@ function drawStreetKite(p,o,t,walk=walking){
 }
 function streetSnapshot(p,f,t){
  const img=streetArt[f.zone]
- if(!img.naturalWidth)loadStreet(f.zone)
- const x=Math.max(0,Math.min(888,f.x-324)),y=Math.max(0,Math.min(660,f.y-253))
+ if(!img.ready)loadStreet(f.zone)
+ const x=Math.max(0,Math.min(worldWidth-648,f.x-324)),y=Math.max(0,Math.min(worldHeight-364,f.y-253))
  p.save();p.scale(384/648,216/364);p.translate(-x,-y)
- if(img.naturalWidth)p.drawImage(img,0,0,1536,1024)
+ if(img.ready)p.drawImage(img,0,0,worldWidth,worldHeight)
  else simpleStreet(p,f.zone)
  if(f.board)exchangeBoard(p,f.board)
  p.fillStyle='#2c183e66';p.beginPath();p.ellipse(f.x,f.y-2,22,6,0,0,2*Math.PI);p.fill()

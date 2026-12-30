@@ -49,9 +49,48 @@ function verify(){
   s.car=car
   assert.deepEqual(districts.map((d,i)=>zoneOpen(i)),allowed)
  }
- checkAccess(0,[true,false,false,true])
+ checkAccess(0,[true,true,false,true])
  checkAccess(4,[true,true,false,true])
  for(const car of [1,2,3,5,6])checkAccess(car,[true,true,true,true])
+ // The three lower districts connect via the Bund. Only cars reach the upper arm.
+ assert.deepEqual(districts.map(d=>Object.keys(d.exits)),[['1'],['0','2','3'],['1'],['1']])
+ for(const [from,to] of [[0,3],[3,0],[0,2],[2,3]])assert.equal(connection(from,to).next,1)
+ for(const [from,d] of districts.entries()){
+  for(const line of [...d.roads,...d.foot,d.ramp||[]]){
+   for(let i=1;i<line.length;i++)assert.ok(line[i][0]===line[i-1][0]||line[i][1]===line[i-1][1],d.name)
+  }
+  for(let x=30;x<=worldWidth-30;x+=10){
+   const y=d.avenue
+   assert.ok(pass(x,y,from,true)&&pass(x,y-78,from),d.name+' traffic at '+x)
+  }
+  for(const place of d.doors){
+   assert.ok(pass(place.x,place.y,from))
+   assert.ok(!pass(place.x,place.y-65,from)&&!pass(place.x,place.y-65,from,true))
+  }
+  for(const to of Object.keys(d.exits).map(Number)){
+   const edge=connection(from,to)
+   assert.equal(pass(edge.x,edge.y,from),!edge.bridge)
+   assert.equal(walkLink(from,to),!edge.bridge)
+   assert.ok(pass(edge.x,edge.y,from,true))
+   if(!edge.bridge)assert.deepEqual(pathTo(edge.x,edge.y,d.places[0],from).at(-1),[edge.x,edge.y])
+   const v={zone:from,x:edge.x,y:edge.y,path:[],speed:0}
+   const keys=new Set([edge.bridge?from===1?'w':'s':edge.x<100?'a':'d'])
+   if(edge.bridge)for(const id of [0,4]){
+    s.car=id;manualExit(v,keys);assert.ok(!v.crossing)
+   }
+   s.car=1;manualExit(v,keys)
+   if(edge.bridge){
+    for(let k=0;k<31;k++)moveCar(v,keys,.1)
+    assert.equal(v.zone,from);assert.ok(v.bridge>3)
+   }
+   moveCar(v,keys,.11)
+   assert.equal(v.zone,to);assert.ok(!v.bridge&&!v.crossing)
+  }
+  const town={zone:from,parking:1,x:111,y:999}
+  migrateStreet(town)
+  assert.equal(distance(town,d.places[1]),0)
+  town.x+=10;migrateStreet(town);assert.equal(town.x,d.places[1].x+10)
+ }
  let driveCount=0,walkCount=0
  const places=districts.flatMap(d=>d.places)
  assert.equal(stops.length,new Set(stops.map(o=>o.id)).size)
@@ -62,6 +101,11 @@ function verify(){
   for(const target of districts[start.zone].stops){
    assert.ok(pass(target.x,target.y,target.zone),target.id)
    const path=pathTo(target.x,target.y,bay(start),start.zone)
+   let previous=bay(start)
+   for(const [x,y] of path){
+    assert.ok(x===previous.x||y===previous.y,target.id+' diagonal')
+    previous={x,y}
+   }
    const [x,y]=path.at(-1)||[start.px,start.py]
    assert.ok(distance({x,y},target)<10,start.id+' -> '+target.id)
    walkCount++
@@ -89,7 +133,7 @@ function verify(){
      assert.ok(pass(x,person.y,person.zone),name+' sidewalk '+person.id)
     }
    }
-   assert.ok(box.left>=0&&box.right<=1536,name)
+   assert.ok(box.left>=0&&box.right<=worldWidth,name)
    assert.ok(exit&&pass(exit.x,exit.y,stop.zone),name)
    assert.ok(carDistance(exit,stop)>=32&&carDistance(exit,stop)<65,name)
    const moving=vehicleBounds(stop,car,true),actor=adultHeight*streetDepth(stop.y)
@@ -106,7 +150,7 @@ function verify(){
    // Portrait phones must show the player and the entire parked car together.
    for(const width of [306,372,414]){
     const frame=streetFraming(exit,stop,width,700,false)
-    const span=width/frame.z,left=Math.max(0,Math.min(1536-span,frame.left))
+    const span=width/frame.z,left=Math.max(0,Math.min(worldWidth-span,frame.left))
     assert.ok(box.left>=left&&box.right<=left+span,name+' cropped car')
     assert.ok(exit.x-32>=left&&exit.x+32<=left+span,name+' cropped player')
    }

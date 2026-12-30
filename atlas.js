@@ -16,35 +16,36 @@ function mapTrail(p,start,points,t,z=1){
  p.restore()
 }
 function atlasBase(p,zone,t,mini=false){
- if(streetArt[zone].naturalWidth)p.drawImage(streetArt[zone],0,0,1536,1024)
+ if(streetArt[zone].ready)p.drawImage(streetArt[zone],0,0,worldWidth,worldHeight)
  else simpleStreet(p,zone)
- if(!zone){storefront(p,t,eraId(date()),768);exchangeBoard(p)}
+ if(!zone)exchangeBoard(p)
+ if(!mini)drawExits(p,zone)
  if(mini)return
  // Reserve the fronts of buildings for the painted shop signs.
  const dark=1-dayLight()
  if(dark){
-  p.save();p.globalAlpha=.44*dark;p.fillStyle='#142652';p.fillRect(0,0,1536,1024)
+  p.save();p.globalAlpha=.44*dark;p.fillStyle='#142652';p.fillRect(0,0,worldWidth,worldHeight)
   p.globalCompositeOperation='screen'
   for(const [x,y] of streetLights[zone])halo(p,x,y,122,'#ffbb5fb5',1)
   p.restore()
  }
- const g=p.createRadialGradient(768,505,285,768,505,936)
+ const g=p.createRadialGradient(1350,900,550,1350,900,1700)
  g.addColorStop(0,'#10172700');g.addColorStop(1,'#130d287a')
- p.fillStyle=g;p.fillRect(0,0,1536,1024)
+ p.fillStyle=g;p.fillRect(0,0,worldWidth,worldHeight)
 }
 let radarDraw=-100
 function drawRadar(t){
  if(t-radarDraw<85||!$('radar').offsetWidth)return
  radarDraw=t
  const p=$('radarMap').getContext('2d'),a=local(),zone=zoneId()
- p.setTransform(.25,0,0,.25,0,0)
+ p.setTransform(p.canvas.width/worldWidth,0,0,p.canvas.height/worldHeight,0,0)
  atlasBase(p,zone,0,true)
- p.fillStyle='#060f22ac';p.beginPath();p.rect(0,0,1536,1024);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
+ p.fillStyle='#060f22ac';p.beginPath();p.rect(0,0,worldWidth,worldHeight);p.rect(view.x,view.y,view.w,view.h);p.fill('evenodd')
  p.strokeStyle='#ffe8aabb';p.lineWidth=9;p.strokeRect(view.x,view.y,view.w,view.h)
  const v=activeDuty()?.vehicle
  mapTrail(p,a,v?.path||route,reduce.matches?0:t,2)
  const goal=here(mission()[2])
- if(!v)mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
+ if(!v&&carHere())mapDot(p,vehicleStop.x,vehicleStop.y,26,'#92bdff',navy,8)
  const d=activeDuty()
  if(d?.id===0&&d.step===1&&!d.trip&&zone===0){
   const alt=here(d.stops[2].to)
@@ -55,22 +56,22 @@ function drawRadar(t){
  mapDot(p,a.x,a.y,22,aqua,navy,0)
 }
 function mapPanel(driving=false){
- return `<div class="mapTabs">${districts.map((d,i)=>`<button data-zone="${i}">${icon(zoneOpen(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
+ return `<div class="mapTabs"><span>跨江高架</span><span>仅限汽车</span>${districts.map((d,i)=>`<button data-zone="${i}">${icon(zoneOpen(i)?d.icon:'lock')}${d.name}<em></em></button>`).join('')}</div>
  <div class="atlasGrid">
   <div class="sheet">
-   <div class="chartFrame"><canvas class="mapCanvas" width="1536" height="1024" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas></div>
+   <div class="chartFrame"><canvas class="mapCanvas" width="${worldWidth}" height="${worldHeight}" id="${driving?'driveStage':'townMap'}" aria-label="街区地图，点击建筑导航"></canvas></div>
    <div class="mapKeys"><b id="mapLocation"></b><span id="mapInfo"></span></div>
   </div>
   <div id="mapStops"></div>
  </div>`
 }
-const mapCenter=o=>({x:o.x,y:o.id==='kiosk'?800:o.id==='fishing'?851:o.y-112})
+const mapCenter=o=>({x:o.x,y:o.y-112})
 function mapBadge(p,x,y,name,tone,ui){
  p.save();p.scale(ui,ui)
  x/=ui;y/=ui
  p.font='bold 32px pixel,sans-serif';p.textAlign='center'
  const w=Math.ceil(p.measureText(name).width/2)+22
- const cx=Math.max(w+5,Math.min(1536/ui-5-w,x)),cy=y<102?y+60:y-65
+ const cx=Math.max(w+5,Math.min(worldWidth/ui-5-w,x)),cy=y<102?y+60:y-65
  p.beginPath();p.roundRect(cx-w,cy-31,2*w,56,10);p.fillStyle='#0e2136f5';p.fill()
  p.lineWidth=3;p.strokeStyle=tone;p.stroke()
  p.fillStyle=tone;p.fillText(name,cx,cy+8)
@@ -119,12 +120,13 @@ function bindMap(c,zone,choose,v=null){
  syncRideBadge(content.querySelector('.rideEmblem'))
  const tabs=content.querySelectorAll('[data-zone]'),list=$('mapStops'),info=$('mapInfo')
  // Keep touch targets and marker artwork in sync at phone widths.
- const pinScale=()=>Math.min(1.55,Math.max(1,516/Math.max(1,c.clientWidth)))
+ const pinScale=()=>Math.min(2.25,Math.max(1.43,860/Math.max(1,c.clientWidth)))
  let hover=null,lastActive=null
  const current=()=>v?v.zone:zoneId()
  const goals=()=>v?v.target?.id:mission()[2]
  const onPick=o=>{
   if(!zoneOpen(zone))return estate('car')
+  if(v?.bridge)return
   if(o===vehicleStop)return locate('vehicle')
   choose(o)
  }
@@ -134,7 +136,7 @@ function bindMap(c,zone,choose,v=null){
   lastActive=active
   for(const b of list.querySelectorAll('[data-point]'))b.classList.toggle('traced',b.dataset.point===active)
   const open=zoneOpen(zone),goal=here(active)
-  info.textContent=!open?(zone===1?'需小电驴或汽车':'需购买汽车'):
+  info.textContent=!open?'金融街仅通高架 · 需汽车':
    hover?hover.name+(hover.host?' · '+here(hover.host).name:hover.role?' · '+itinerary(hover).task:''):
    goal?.zone===zone?(v?'目的地 · ':'任务 · ')+goal.name:v?'点选地标即可导航':'点击地标或街坊寻路'
  }
@@ -170,15 +172,17 @@ function bindMap(c,zone,choose,v=null){
  function find(pos){
   const d=districts[zone],doors=v?d.places:walkDoors(d),ui=pinScale()
   const closest=(objects,point,limit)=>objects.filter(o=>distance(point(o),pos)<limit).sort((a,b)=>distance(point(a),pos)-distance(point(b),pos))[0]
-  if(!v&&!activeDuty()?.vehicle&&zone===current()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
+  if(!v&&!activeDuty()?.vehicle&&zone===parkedZone()&&distance(pos,vehicleStop)<46*ui)return vehicleStop
   return (v?closest(d.places,bay,60*ui):closest(d.people,o=>({x:o.x,y:o.y-38*ui}),46*ui))||
    closest(doors,o=>o,45*ui)||doors.find(o=>inBuilding(o,pos.x,pos.y))
  }
  c.onpointermove=e=>focus(find(stagePoint(c,e)))
  c.onpointerleave=()=>focus(null)
  c.onpointerdown=e=>{
-  if(e.button!==0)return
+  if(e.button!==0||v?.bridge)return
   const pos=stagePoint(c,e),target=find(pos)
+  const exit=exitAt(pos.x,pos.y,zone)
+  if(exit)return preview(exit.next)
   if(target)onPick(target)
   else if(v)onPick(nearestBay({...pos,zone}))
   else if(current()===zone)moveTo(pos.x,pos.y)
@@ -213,10 +217,11 @@ function bindMap(c,zone,choose,v=null){
     drawMapCar(p,car,t)
    }
    else if(near){
-    baySign(p,parkedAt(),t,hover===vehicleStop,false,ui)
-    personPin(p,local(),aqua,Math.sqrt(ui),true)
+    if(carHere())baySign(p,parkedAt(),t,hover===vehicleStop,false,ui)
+    personPin(p,local(),aqua,ui,true)
    }
   }
+  if(!v&&!near&&!activeDuty()?.vehicle&&zone===parkedZone())baySign(p,parkedAt(),t,false,false,ui)
   const focus=hover||here(goal)
   if(focus&&focus.zone===zone){
    const road=activeDuty()?.vehicle&&focus.id===goal
