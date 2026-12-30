@@ -208,8 +208,7 @@ function marketAction(a,v){
   case 'market':
    Object.assign(ui,{tab:v,sector:null,ascending:false,fullRank:false,search:''})
    if(outdoors()){
-    travel(false)
-    document.querySelector('.exchange').scrollIntoView({block:'nearest'})
+    openExchange()
     return true
    }
    break

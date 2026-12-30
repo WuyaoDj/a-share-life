@@ -1,12 +1,35 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js','backpack.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js','backpack.js','night.js','desktop.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
  function init(day=20150612,fund=500000){
-  s=newLife(day,fund);beginSession(true);startChronicle();check()
+  s=newLife(day,fund);s.atHall=true;beginSession(true);startChronicle();check()
  }
+ // Financial scenarios start at the brokerage. Exercise home access separately.
+ init()
+ s.atHall=false
+ assert.deepEqual(roomBases(roomState().owned).map(o=>o.id),[-1,-3])
+ assert.equal(trade(100,false),tradeLocationHint)
+ assert.equal(trade(100,true),tradeLocationHint)
+ assert.equal(s.trades,0)
+ s.atHall=true
+ assert.equal(trade(100,false),undefined)
+ s.atHall=false
+ assert.equal(furnish(tradingComputer),undefined)
+ assert.equal(trade(100,false),undefined)
+ local().outside=true
+ assert.equal(trade(100,false),tradeLocationHint)
+ local().outside=false
+ s=JSON.parse(JSON.stringify(s))
+ assert.ok(canPlaceOrder())
+ const computer=roomState().owned[tradingComputer]
+ assert.ok(arrange({...computer,x:null,y:null}))
+ assert.equal(trade(100,false),tradeLocationHint)
+ assert.ok(arrange(computer))
+ assert.equal(furnish(tradingComputer,true),undefined)
+ assert.equal(trade(100,false),tradeLocationHint)
  function balanced(){
   assert.equal(worth(),round2(s.fund+s.income-s.expenses+s.profit))
  }
@@ -23,6 +46,63 @@ function regression(assert){
   if(dayNumber()===d){sleepUntilMorning();settle()}
   assert.equal(dayNumber(),d+1)
  }
+ {
+  init(20150612,tradingPhone.price-1)
+  assert.equal(buyPocketItem('duo'),'现金不足')
+  assert.ok(!hasTradingPhone())
+  init()
+  s.atHall=false
+  const cash=s.cash
+  assert.equal(buyPocketItem('duo'),undefined)
+  assert.ok(buyPocketItem('duo'))
+  assert.equal(s.cash,cash-tradingPhone.price)
+  assert.ok(bagItems().some(o=>o.key==='duo'&&o.group==='assets'))
+  assert.ok(canPlaceOrder())
+  Object.assign(local(),{outside:true,x:332,y:480})
+  s=JSON.parse(JSON.stringify(s))
+  assert.equal(trade(100,false),undefined)
+  assert.ok(trade(100,true))
+  markTo(closeAt*minuteMs)
+  assert.ok(trade(100,false))
+  tomorrow()
+  while(marketClosed())tomorrow()
+  markTo((openAt+10)*minuteMs)
+  assert.equal(trade(100,true),undefined)
+  assert.deepEqual([local().outside,local().x,local().y],[true,332,480])
+  balanced()
+  console.log('Mobile trading purchase, save, location, session and T+1 checks passed.')
+ }
+ for(const [i,[,price,gain]] of netSeats.entries()){
+  init()
+  s.mood=40
+  const funds=s.cash
+  assert.equal(rentSeat(i),undefined)
+  assert.ok(rentSeat(i));assert.equal(s.cash,funds-price)
+  useSeat(seatHour/2)
+  assert.equal(s.mood,40+Math.floor(gain/2))
+  s=JSON.parse(JSON.stringify(s))
+  for(let n=0;n<30;n++)useSeat(minuteMs)
+  assert.equal(s.mood,40+gain)
+  assert.ok(!s.seat)
+  balanced()
+ }
+ init(20040102,2)
+ assert.ok(rentSeat(0));assert.ok(!s.seat)
+ assert.ok(desktopNews().length&&desktopNews().every(([day])=>day<date()))
+ {
+  const blocks=makeArcade('blocks',()=>.3)
+  for(let i=0;i<3;i++)blocks.move(0)
+  blocks.move(2);blocks.move(2)
+  for(let i=0;i<3;i++)blocks.move(3)
+  blocks.move(2)
+  assert.equal(blocks.score,125)
+  const snake=makeArcade('snake',()=>0)
+  for(let i=0;i<5;i++)snake.tick()
+  assert.equal(snake.score,10)
+  for(let i=0;i<7;i++)snake.tick()
+  assert.ok(snake.over)
+ }
+ console.log('Internet cafe billing, saved time, mood, archive and arcade checks passed.')
  // Upgrades grant the starter kit once, and do not duplicate asset ownership.
  {
   init()
@@ -374,7 +454,32 @@ function regression(assert){
  assert.deepEqual(todayPrices(rows,quote()),lunch)
  console.log('Weekend and 09:00 charts stay empty, 09:30 first point and lunch continuity passed.')
  init()
- assert.equal(Object.keys(s.life.friends).length,11)
+ assert.equal(Object.keys(s.life.friends).length,22)
+ assert.equal(districts[3].people.length,2)
+ const hosts=districts[3].places.map(o=>o.host)
+ assert.equal(new Set(hosts).size,9)
+ for(const door of districts[3].places){
+  const host=here(door.host)
+  assert.equal(host.venue,door.id)
+  assert.ok(!districts[3].stops.includes(host))
+  assert.ok(!districts[3].people.includes(host))
+  assert.equal(distance(host,door),0)
+  assert.ok(itinerary(host).task.includes(door.name))
+ }
+ const oldAccount=JSON.stringify(s.life.friends.uncle)
+ for(const o of districts[3].residents)delete s.life.friends[o.id]
+ startChronicle(true)
+ assert.equal(JSON.stringify(s.life.friends.uncle),oldAccount)
+ for(const o of districts[3].residents){
+  assert.ok(o.startAge>=18&&citizens[o.id]&&s.life.friends[o.id].street)
+  assert.ok(projects[o.id].length===2&&neighbors[o.id]&&nightTalk[o.id].length===4)
+  assert.ok(streetLine(o))
+  const street=s.life.friends[o.id].street
+  street.rebuilding=true
+  const shift=itinerary(o,5)
+  assert.ok(pass(shift.x,shift.y,o.zone))
+  delete street.rebuilding
+ }
  assert.ok(people.every(o=>s.life.friends[o.id].stock))
  const friends=JSON.stringify(s.life.friends)
  init();assert.equal(JSON.stringify(s.life.friends),friends)

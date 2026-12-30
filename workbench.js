@@ -55,7 +55,7 @@ function quoteScreen(p,x,y,w,h,data,t,back){
 }
 function drawDesk(p,id,w,h,t,side,back,panels){
  const [b,edge,glow,dot]=brushes(p)
- const ink='#1c172d',brass='#f0ae64',single=id===-2,six=id===7
+ const ink='#1c172d',brass='#f0ae64',single=id===tradingComputer,six=id===7
  const frame=six?'#455268':single?'#ae653d':'#77504b'
  const half=w/2,left=-half,right=half
  const boards=single?panels?.single:panels?.multi

@@ -98,14 +98,15 @@ function seePal(id){
 }
 function residentPage(id){
  const o=here(id),prefs=neighbors[id],r=s.life.friends[id]
- const near=outdoors()&&zoneId()===o.zone&&distance(local(),o)<130
+ const near=o.venue?nearVenue(here(o.venue)):outdoors()&&zoneId()===o.zone&&distance(local(),o)<130
  lifeShow(o.name+' · '+prefs[0],friendCard(id,prefs[3])+blockCard(o)+line('日常',residentStatus(r))+
   line('账户 / 本金',priceTag(residentValue(r))+' / '+priceTag(r.base))+
   line('持仓',r.stock?stocks[r.stock].name+'　'+r.qty+' 股':'空仓')+
   line('交易盈亏',colorNum(round2(residentValue(r)-r.personal-r.base)))+
   line('换仓间隔 · 约 '+prefs[2]+' 个交易日','兼职补贴 '+priceTag(r.personal))+
   s.life.posts.filter(x=>x.id===id).slice(0,2).map(x=>entry([x.day,'生活',x.text])).join('')+
-  btn(near?'assist:'+id:'locate:'+id,near?r.helpDay===date()?'今天已经帮过忙':prefs[4]+' · 精力 −9':'去'+districts[o.zone].name+'找'+o.name+' · '+prefs[4],'primary',near&&(s.energy<9||r.helpDay===date()))+
+  btn(near?'assist:'+id:'locate:'+id,near?r.helpDay===date()?'今天已经帮过忙':prefs[4]+' · 精力 −9':'去'+(o.venue?here(o.venue).name:districts[o.zone].name)+'找'+o.name+' · '+prefs[4],'primary',near&&(s.energy<9||r.helpDay===date()))+
+  (near&&o.venue?btn('visit:'+o.venue,'返回'+here(o.venue).name):'')+
   (romances[id]&&s.life.dates[id]?btn('love:'+id,'一起出去走走'):'')+
   lifePair(btn('friends','其他街坊'),lifeBack()))
  seePal(id)

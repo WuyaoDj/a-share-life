@@ -9,6 +9,7 @@ const dayTrips={
 const usedTrip=id=>local().visits?.[id]===date()
 function stampTrip(id){(local().visits??={})[id]=date()}
 function visitOuting(o){
+ if(o.zone===3)return nightVenue(o.id)
  const id=o.id
  if(o.role){
   const captain=id==='captain'

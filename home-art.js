@@ -104,6 +104,7 @@ function drawSuite(p,f,t){
   b(-8,wh*.64,13,3,'#ffc365');p.restore()
  }
  // Cabinet, plants and the reading light.
+ if(n>0){
  const cx=16
  edge(cx,27,41,62,'#522f3f')
  for(let j=0;j<3;j++){
@@ -122,13 +123,14 @@ function drawSuite(p,f,t){
   for(let i=0;i<21;i++)b(71+4*(i%7),34+5*Math.floor(i/7),2,2,i%7?'#65445c':'#e44158')
   edge(67,66,41,22,wood);b(66,62,44,5,creamHome)
   for(let x=70;x<102;x+=13){edge(x,69,12,17,shade);b(x+3,73,6,2,'#ffd988')}
-  stamp(p,n===0?'ramen':'bento',78,51)
+  stamp(p,'bento',78,51)
+ }
  }
  const lx=351
  b(lx,4,2,18,inkHome)
  for(let i=0;i<11;i++)b(lx-4-i,20+i,10+i*2,1,i===10?inkHome:'#fcad57')
  b(lx-9,29,20,2,creamHome);light(lx,34,51,'#fff18fa1')
- if(n<2){
+ if(n===1){
   // A brass kitchen clock. Photo albums retain their original time of day.
   const minute=f.minute??570,x=304,y=36
   dot(x+1,y+2,13,'#542a4044');dot(x,y,13,inkHome);dot(x,y,12,'#d68a4c')
@@ -144,8 +146,6 @@ function drawSuite(p,f,t){
  }
  if(n===2){edge(298,26,26,32,creamHome);stamp(p,'book',302,36)}
  if(n===0){
-  b(318,81,54,1,'#573743')
-  for(const x of [324,345,362]){edge(x,69,6,9,'#ffeac1');b(x,73,6,2,'#c64145')}
   b(116,3,2,33,'#512d39');b(115,36,4,3,'#80697b')
   if(rain)b(116,39+Math.floor(t/40)%48,2,5,'#9ed7fb')
  }
@@ -158,7 +158,8 @@ function drawSuite(p,f,t){
   edge(326,83,46,7,wood)
  }
  if(n===5){stamp(p,'luxury',309,75)}
- const rug=n===0?122:n===1?150:178
+ if(n>0){
+ const rug=n===1?150:178
  edge(192-rug/2,127,rug,63,cloth,shade)
  edge(195-rug/2,130,rug-6,57,cloth,'#f2bc83')
  edge(198-rug/2,133,rug-12,51,cloth,'#fdd9a666')
@@ -167,6 +168,7 @@ function drawSuite(p,f,t){
   const a=18-Math.abs(i)
   b(192-2*a,158+i,4*a+1,1,'#fff0bf12')
   b(191-2*a,158+i,3,1,'#fbc98e88');b(191+2*a,158+i,3,1,'#fbc98e88')
+ }
  }
  for(const x of [0,382])b(x,0,2,216,inkHome)
  for(const x of [84,293])light(x,110,78,'#ffaf602e')

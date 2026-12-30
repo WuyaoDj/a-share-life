@@ -3,6 +3,7 @@
 const world=$('world'),ctx=world.getContext('2d')
 const streetArt=districts.map(()=>new Image())
 function loadStreet(zone){
+ if(zone===3)return // Drawn locally at the current hour.
  const img=streetArt[zone]
  if(img.getAttribute('src'))return
  const art=districts[zone].art
@@ -14,6 +15,7 @@ function loadStreet(zone){
 }
 // Streets stay navigable while the large illustration is arriving.
 function simpleStreet(p,zone){
+ if(zone===3)return neonStreet(p)
  const d=districts[zone],night=dayLight()<.5
  const [b,edge]=brushes(p)
  p.save()
@@ -77,7 +79,19 @@ function syncTown(){
  if(previousGoal!==html){$('objective').innerHTML=html;previousGoal=html}
  if(!frame){frame=1;requestAnimationFrame(townLoop)}
 }
-function travel(out){
+function atHallDoor(){
+ return outdoors()&&zoneId()===0&&distance(local(),here('hall'))<110
+}
+function openExchange(){
+ if(outdoors())travel(false,atHallDoor())
+ else{
+  if(modal.open)dismiss()
+  render()
+ }
+ document.querySelector('.exchange').scrollIntoView({block:'nearest'})
+}
+function travel(out,hall=false){
+ s.atHall=hall
  if(!out&&activeDuty())pauseDuty()
  resetMove();local().outside=out
  if(!out&&zoneId())returnToStreet(local())
@@ -129,7 +143,7 @@ function locate(id,trip=null){
  }
  if(chooseCustomer(d,id))syncTown()
  if(d&&id===d.stops[d.step]?.to&&dutyStop(d)?.board)id='vehicle'
- const target=here(id)
+ const target=here(here(id)?.venue||id)
  if(!target)return
  if(!outdoors())travel(true)
  if(!zoneOpen(target.zone))return guide(target.zone)

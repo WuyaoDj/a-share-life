@@ -23,15 +23,17 @@ function verify(){
   assert.equal(stack.length,0)
   return {l,r,top,bottom}
  }
- for(const dir of [-1,1])for(const tick of [0,90,200]){
+ for(const dir of [-1,0,1,2])for(const tick of [0,90,200]){
   for(const look of [defaultLook,...people.map(o=>citizens[o.id]),...pedestrianStyles]){
    const b=bounds(148,p=>drawFigure(p,60,128,figureScale,look,tick,dir,!!tick))
    assert.equal(b.bottom,128)
    assert.ok(b.top>=32&&b.top<=44)
   }
-  const rain=bounds(148,p=>drawFigure(p,60,128,figureScale,pedestrianStyles[0],tick,dir,true,false,'#276880'))
-  assert.equal(rain.bottom,128)
-  assert.ok(rain.l>=0&&rain.r<=120&&rain.top>=0&&rain.top<14)
+  for(const style of [pedestrianStyles[0],...districts[3].residents.map(o=>citizens[o.id])]){
+   const rain=bounds(148,p=>drawFigure(p,60,128,figureScale,style,tick,dir,true,false,'#276880'))
+   assert.equal(rain.bottom,128)
+   assert.ok(rain.l>=0&&rain.r<=120&&rain.top>=0&&rain.top<14)
+  }
  }
  for(const id of [0,4])for(const ridden of [false,true])for(const turn of [0,1]){
   const [width,parked,,moving]=vehicleSizes[id],height=ridden?moving:parked
@@ -47,13 +49,13 @@ function verify(){
   s.car=car
   assert.deepEqual(districts.map((d,i)=>zoneOpen(i)),allowed)
  }
- checkAccess(0,[true,false,false])
- checkAccess(4,[true,true,false])
- for(const car of [1,2,3,5,6])checkAccess(car,[true,true,true])
+ checkAccess(0,[true,false,false,true])
+ checkAccess(4,[true,true,false,true])
+ for(const car of [1,2,3,5,6])checkAccess(car,[true,true,true,true])
  let driveCount=0,walkCount=0
  const places=districts.flatMap(d=>d.places)
  assert.equal(stops.length,new Set(stops.map(o=>o.id)).size)
- assert.equal(places.length,16)
+ assert.equal(places.length,25)
  for(const start of places){
   assert.ok(pass(start.px,start.py,start.zone,true))
   assert.equal(here(start.id),start)

@@ -10,6 +10,7 @@ const basis=type=>s.basis?.[type]??(type==='house'?homes:cars)[s[type]][1]
 function migrateHome(){
  if(!s.basis)s.basis={house:[0,180000,560000,1800000][s.house],car:[0,32000,128000,420000][s.car]}
 }
+const tradingComputer=9
 const decor=[
  ['窗边绿植',68,24,14,'浇水后心情 +4'],
  ['橘子的猫爬架',399,32,18,'橘子会跳上去，摸猫额外心情 +5'],
@@ -19,10 +20,13 @@ const decor=[
  ['真皮沙发',12800,58,20,'躺一会儿，精力 +12'],
  ['家庭影院',28000,62,18,'放映星空电影，心情 +18'],
  ['六屏交易台',66666,72,20,'同屏看六只股票的历史走势'],
- ['招财金牛',188888,36,16,'摸牛角，心情 +10，股价随缘']
+ ['招财金牛',188888,36,16,'摸牛角，心情 +10，股价随缘'],
+ ['交易电脑',1999,60,22,'摆放后可在家买卖股票']
 ]
 const roomState=()=>s.flat??={owned:{},used:{},x:192,y:156,dir:0}
 const placed=id=>s.flat?.owned[id]?.x!=null
+const canPlaceOrder=()=>hasTradingPhone()||(!s.journey?.town?.outside&&(s.atHall||placed(tradingComputer)))
+const tradeLocationHint='可前往证券营业部，或在家摆放交易电脑。购买爱疯duo手机后，在哪里都能下单。'
 const energyCost=id=>jobs[id][1]-(id===4&&placed(2)?8:0)
 function footprint(item){
  const [,,w,h]=decor[item.id]
@@ -31,7 +35,6 @@ function footprint(item){
 function roomBases(owned){
  const furniture=[
   {id:-1,x:44,y:110,w:56,h:24,label:'午睡'},
-  {id:-2,x:336,y:110,w:60,h:22,label:'打开看盘电脑'},
   {id:-3,x:20,y:176,w:28,h:14,label:'出门逛街'}
  ]
  return furniture.concat(Object.values(owned).filter(o=>o.x!=null).map(o=>{
@@ -73,7 +76,7 @@ function furnish(id,sell=false){
   flat.owned[id]=findSpace(id)
   flat.cover=true
   adjust(0,0,5)
-  say(['终于有一抹不吓人的绿色了。','橘子比我先住上了复式。','腰先回本了。','今晚就不做翻倍的梦了。','左边看盘，右边看猫。','周末就窝在这儿。','今晚不看K线，看星星。','六块屏幕，六倍的心跳。','牛来了，真的。'][id])
+  say(['终于有一抹不吓人的绿色了。','橘子比我先住上了复式。','腰先回本了。','今晚就不做翻倍的梦了。','左边看盘，右边看猫。','周末就窝在这儿。','今晚不看K线，看星星。','六块屏幕，六倍的心跳。','牛来了，真的。','以后在家就能下单了。'][id])
   log('生活','买下'+name+'，花费 '+price+' 元。')
   purchaseNote('decor',id,price)
  }
@@ -112,7 +115,7 @@ function memory(title,note,tag='',kind='home'){
  return pic
 }
 function milestones(){
- if(!s.photos)memory(days()===1?'初到上海':'此刻的上海','窗边一张桌，一只叫橘子的猫。','start')
+ if(!s.photos)memory(days()===1?'初到上海':'此刻的上海','窗边一张床，一只叫橘子的猫。','start')
  if(s.trades===1)memory('第一笔成交',stocks[s.stock].name+'，从今天起我也是股民了。','trade')
  if(s.worked===1)memory('第一份工','靠自己的手，挣回一点本金。','job')
  if(s.pnl<=-3000)memory('一天亏掉一个月工资','今日证券盈亏 '+signed(s.pnl)+' 元。','loss')

@@ -52,18 +52,53 @@ const districts=[
   people:[['analyst','许经理','路演主持人',1010,485,'#5f58a1','#55303e'],['chen','陈总','基金经理',435,492,'#3c617f','#35344a']]
  }
 ]
+// Door and parking coordinates share the same two pavements.
+districts.push({
+ name:'不夜城',icon:'duo',intro:'唱歌 · 泡汤 · 极速网吧',gate:580,
+ streets:[[40,438,1496,716]],road:[534,628],
+ people:[
+  ['suwan','苏绾','昆曲演员',0,0,'#348c87','#302443',26,'karaoke'],
+  ['yening','叶宁','时装设计师',0,0,'#6d60a2','#3c2447',30,'boutique'],
+  ['liman','黎曼','爵士歌手',0,0,'#ac2949','#822e45',28,'lounge'],
+  ['shenzhi','沈栀','花艺师',0,0,'#4285b7','#714735',23,'suite'],
+  ['tangyan','唐焰','机车技师',1140,460,'#b24c31','#c95231',27],
+  ['mengqiu','孟秋','插画师',1270,690,'#aa7442','#603441',25],
+  ['qinshu','秦舒','理疗师',0,0,'#337e8b','#473452',32,'spa'],
+  ['luyao','陆遥','网管',0,0,'#504b91','#48366a',24,'net'],
+  ['fangyuan','方圆','围棋教练',0,0,'#397467','#2e2b39',29,'chess'],
+  ['atan','阿炭','烧烤师傅',0,0,'#a64036','#53303a',36,'grill'],
+  ['bailu','白露','茶艺师',0,0,'#765086','#432943',31,'salon']
+ ],
+ places:[
+  ['karaoke','皇朝KTV','sound'],['spa','金海岸洗浴','heart'],['lounge','星河酒吧','cup'],
+  ['net','极速网吧','duo'],['chess','富贵棋牌室','handheld'],
+  ['grill','深夜烧烤','bento'],['boutique','名品中心','shirt'],['suite','万豪酒店','bed'],['salon','私人会所','ingot']
+ ].map(([id,name,icon],i)=>{
+  const top=i<5,w=top?300:375,x=18+w*((top?i:i-5)+.5)
+  return [id,name,x,top?463:694,x-w/2+6,top?65:730,x+w/2-6,top?425:1018,x,top?540:622,icon]
+ })
+})
 districts.forEach((d,zone)=>{
  d.places=d.places.map(([id,name,x,y,x1,y1,x2,y2,px,py,icon])=>({id,name,x,y,x1,y1,x2,y2,px,py,icon,zone}))
- d.people=d.people.map(([id,name,role,x,y,color,hair],i)=>({id,name,role,x,y,base:x,color,hair,i,zone}))
+ // Indoor residents route to the entrance but never join street collision or walking.
+ d.residents=d.people.map(([id,name,role,x,y,color,hair,startAge,venue],i)=>{
+  if(venue){
+   const door=d.places.find(o=>o.id===venue)
+   door.host=id
+   x=door.x;y=door.y
+  }
+  return {id,name,role,x,y,base:x,color,hair,startAge,i,zone,venue}
+ })
+ d.people=d.residents.filter(o=>!o.venue)
  d.stops=[...d.people,...d.places]
 })
 const tailorDoor={id:'tailor',name:'梧桐裁缝铺',icon:'shirt',zone:0,x:476,y:405,x1:408,y1:224,x2:544,y2:391}
 districts[0].stops.push(tailorDoor)
 const walkDoors=d=>d===districts[0]?[...d.places,tailorDoor]:d.places
-const stops=districts.flatMap(d=>d.stops)
-const people=districts.flatMap(d=>d.people)
+const stops=districts.flatMap(d=>[...d.stops,...d.residents.filter(o=>o.venue)])
+const people=districts.flatMap(d=>d.residents)
 const here=id=>id==='vehicle'?vehicleStop:stops.find(n=>n.id===id)
-const zoneOpen=z=>z===0||z===1&&!!s.car||z===2&&canRide()
+const zoneOpen=z=>z===3||z===0||z===1&&!!s.car||z===2&&canRide()
 const zoneId=()=>local().zone||0
 const district=()=>districts[zoneId()]
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)

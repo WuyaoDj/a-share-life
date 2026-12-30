@@ -51,7 +51,7 @@ function render(){
  updateLifeHUD();updatePortraits()
  $('sound').innerHTML=icon(sound?'sound':'mute')
  $('sound').setAttribute('aria-pressed',String(sound))
- $('place').textContent='上海 · '+homes[s.house][0]
+ $('place').textContent=s.atHall?'上海 · 证券营业部':'上海 · '+homes[s.house][0]
  updateExtras()
  const bg=document.querySelector('.scene img'),file=interior()
  if(bg.dataset.room!==file){
@@ -115,6 +115,13 @@ function lifeEvent(){
  show('人生际遇 · '+name,(s.life.duty?'<small>已保留'+localJob(s.life.duty.id)+'进度。做完选择可继续工作。</small>':'')+line(dateStr(date())+' · 今日盈亏',colorNum(s.pnl))+'<p>'+text+'</p>'+options.map(([label,delta,m,h],i)=>row('resolve:'+i,label,'心情 '+signed(m,0)+'　健康 '+signed(h,0),delta?signed(delta,0)+' 元':'免费',delta<0&&s.cash< -delta)).join(''),false,true)
 }
 function trading(sell){
+ if(!canPlaceOrder()){
+  const owned=roomState().owned[tradingComputer]
+  return show('选择交易地点','<p>'+tradeLocationHint+'</p>'+
+   btn('locate:hall','前往证券营业部','primary')+
+   btn('shopTab:more','去商店看看'+tradingPhone.name+' · '+priceTag(tradingPhone.price))+
+   (owned?btn('moveDecor:'+tradingComputer,'摆放交易电脑'):btn('viewDecor:'+tradingComputer,'购买交易电脑 · '+priceTag(decor[tradingComputer][1]))))
+ }
  const q=quote(),pos=position(),name=stocks[s.stock].name+(stocks[s.stock].simulated?' · 模拟行情':'')
  if(!canTradeNow())return jumpMenu(sessionMessage())
  if(!q.open)return toast('今日停牌，点击股票名称切换')
