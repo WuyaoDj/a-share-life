@@ -10,9 +10,9 @@ async function loadStreet(zone){
  paintDistrict(canvas,zone)
  canvas.ready=true
 }
-function simpleStreet(p,zone){
+function drawStreetBase(p,zone){
  const canvas=streetArt[zone]
- if(!canvas.fallback){
+ if(!canvas.ready&&!canvas.fallback){
   paintDistrict(canvas,zone)
   canvas.fallback=true
  }
@@ -22,7 +22,7 @@ const view={x:0,y:0,w:0,h:0,z:1,zoom:false}
 let held=new Set(),route=[],destination=null,lastFrame=0,walking=false,nearest=null,frame=0,stepTime=0
 let streetTime=0,oldLife=null,hoverTarget=null,previousGoal='',stick=null
 function local(){
- const town=journey().town??={outside:true,layout:5,x:here('home').x,y:here('home').y,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
+ const town=journey().town??={outside:true,layout:6,x:here('home').x,y:here('home').y,dir:1,stage:0,bond:{},parcel:null,sideDay:-1,deliveries:0,hint:null,history:[],round:0}
  // Older saves recorded the exchange session index for daily deliveries.
  if(town.sideDay>=0&&town.sideDay<calendar.length)town.sideDay=calendar[town.sideDay]
  migrateStreet(town)
@@ -342,18 +342,16 @@ function nameplate(o,t,tracked){
  p.restore()
 }
 function streetScene(p,zone,t){
- const img=streetArt[zone]
- if(!img.ready)simpleStreet(p,zone)
- else{
-  p.drawImage(img,0,0,worldWidth,worldHeight)
-  if(p===ctx)focusStreet(p,zone,local(),t)
- }
+ drawStreetBase(p,zone)
+ if(p===ctx&&streetArt[zone].ready)focusStreet(p,zone,local(),t)
  if(zone===1){
   // Sun glints on the Huangpu.
   for(let i=0;i<38;i++){
    p.fillStyle=i%2?'#fffbc1b3':'#ffd0f0c2'
    const x=(i*167+t/80)%worldWidth
-   p.fillRect(x,1680+Math.sin(t/410+i)*5+i%12*4,6+i%8,3)
+   const wave=Math.sin(t/410+i)*5
+   p.fillRect(x,1680+wave+i%12*4,6+i%8,3)
+   if((x<280||x>720)&&Math.abs(x-1050)>112)p.fillRect(x,180+wave+i%12*14,9+i%11,3)
   }
  }
  drawExits(p,zone)

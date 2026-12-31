@@ -34,6 +34,17 @@ function regression(assert){
  assert.equal(stockCount('luxGem'),0)
  init()
  const dock=here('ferry'),pier=here('pier')
+ assert.equal(dock.x,pier.x)
+ assert.ok(dock.y<worldHeight/2&&pier.y>worldHeight/2)
+ assert.ok(inBuilding(dock,dock.x+208,270)&&inBuilding(pier,pier.x,1710))
+ for(const [x,y,id] of [[800,1490,'ferry'],[380,690,'diner'],[1700,520,'photoShop']]){
+  const old={layout:5,zone:1,x,y}
+  migrateStreet(old)
+  assert.equal(distance(old,here(id)),0)
+  assert.ok(pass(old.x,old.y,old.zone))
+ }
+ const parkedMall={zone:2,layout:5,parking:5}
+ migrateStreet(parkedMall);assert.equal(parkedMall.parking,5)
  Object.assign(local(),{outside:true,zone:1,parking:0,x:dock.x,y:dock.y})
  s.car=0;s.cash=11;s.energy=50;s.mood=60
  assert.ok(!boardFerry('ferry'))
@@ -547,16 +558,14 @@ function regression(assert){
   assert.deepEqual(end,[b.x,b.y],o.id+' at '+k)
  }
  for(const d of districts)planRounds(d,null,true)
- const oldMs=s.clockMs
+ const oldMs=s.clockMs,model=s.car
  for(const hour of bells){
   s.clockMs=hour*60*minuteMs
-  for(const d of districts)for(const door of d.places){
+  for(const d of districts)for(const door of d.places)for(const car of carOrder){
    const stop={...bay(door),zone:door.zone}
-   const model=s.car
-   s.car=6
+   s.car=car
    planRounds(d,vehicleBounds(stop),true)
    const exit=besideVehicle(stop)
-   s.car=model
    for(const o of d.people){
     assert.ok(distance(o,exit)>72,o.id+' blocks exit at '+door.id+' at '+hour)
     assert.ok(pass(o.x,o.y,o.zone))
@@ -564,6 +573,7 @@ function regression(assert){
    }
   }
  }
+ s.car=model
  s.clockMs=oldMs
  tomorrow();tomorrow()
  assert.equal(s.life.friends.uncle.street.stage,1)
