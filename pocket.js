@@ -50,6 +50,7 @@ function openPocket(){
   <div class="pocketTools">
    ${btn('pocketList:owned',icon('case')+'持仓')+btn('pocketList:watch',icon('bars')+'自选')+btn('alerts',icon('bell')+'提醒')}
   </div>
+  ${folio().files[s.stock]?btn('file:'+s.stock,icon('mail')+'股东手记','link'):''}
  </div><div class="pocketActions">${hasTradingPhone()
   ?btn('close','收起')+btn('buy','买入','primary buy')+btn('sell','卖出','primary sell')
   :btn('close','收起继续逛')+(placed(tradingComputer)?btn('pocketHome',icon('house')+'回家交易','primary'):btn('locate:hall','前往证券营业部','primary'))}</div>`)

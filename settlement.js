@@ -9,11 +9,12 @@ function submitOrder(sell){
  finish()
  if(modal.open)return
  const ticket=document.createElement('button')
- ticket.id='tradeNotice';ticket.dataset.act='tickets';ticket.setAttribute('aria-label','打开本笔成交回单')
+ const invite=!sell&&folio().files[order.id]?.fresh
+ ticket.id='tradeNotice';ticket.dataset.act=invite?'file:'+order.id:'tickets';ticket.setAttribute('aria-label',invite?'打开股东来信':'打开本笔成交回单')
  ticket.innerHTML=`<span class="inkSeal ${sell?'sold':''}">${sell?'卖出':'买入'}<br>成交</span>
   <span><b>${stocks[order.id].name}　${fmt(order.qty,0)} 股</b>
   <small>成交价 ${fmt(order.price)}　费用 ${fmt(order.fee)}</small>
-  <small>${sell?'本笔盈亏 '+signed(order.realized):'扣款 '+priceTag(-order.flow)}　查看回单 ›</small></span>`
+  <small>${sell?'本笔盈亏 '+signed(order.realized):'扣款 '+priceTag(-order.flow)}　${invite?'股东来信':'查看回单'} ›</small></span>`
  document.body.append(ticket)
  setTimeout(()=>ticket.remove(),4200)
 }
@@ -39,7 +40,7 @@ function orderBook(page=0){
   <div>${ticketBody(o)}</div></details>`).join('')
  const pages=Math.ceil(history.length/perPage)
  show(icon('book')+'成交回单',
-  (cards?'<small>保留最近 500 笔。卖出盈亏已扣买卖费用，按持仓均价计算，分红另计。</small>'+cards:'<p>还没有成交记录。完成第一笔交易后，来这里看回单。</p>')+
+  folioButton()+(cards?'<small>保留最近 500 笔。卖出盈亏已扣买卖费用，按持仓均价计算，分红另计。</small>'+cards:'<p>还没有成交记录。完成第一笔交易后，来这里看回单。</p>')+
   (pages>1?'<div class="orderPages">'+btn('tickets:'+(page-1),'上一页','btn',page===0)+(page+1)+' / '+pages+btn('tickets:'+(page+1),'下一页','btn',page===pages-1)+'</div>':'')+
   btn('positions','返回我的持仓'))
 }

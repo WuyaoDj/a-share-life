@@ -3,6 +3,8 @@ function mission(){
  if(activeDuty())return dutyMission(activeDuty())
  const a=local()
  if(a.parcel)return ['跑腿 · '+a.parcel.fee+' 元','送给'+here(a.parcel.to).name,a.parcel.to]
+ const pin=s.life?.folio?.route
+ if(pin)return ['股东走访 · '+stocks[pin.id].name,'找'+here(pin.who).name+'核对线索',pin.who]
  switch(a.stage){
   case 0:return ['街头奇遇 · 风声','找爷叔 · '+itinerary(here('uncle')).task,'uncle']
   case 1:return ['爷叔的心愿','去上海面馆取葱油拌面','noodle']
@@ -69,6 +71,7 @@ function visit(id){
  if(dutyStop()?.to===id)return startDutyAction(id)
  if(activeDuty()?.vehicle)return driveDutyTo()
  resetMove()
+ if(s.life.folio.route?.who===id&&nearContact(id))return witnessView(s.life.folio.route.id)
  if(id==='vehicle')return drive()
  if(id==='tailor')return fittingRoom()
  const a=local(),o=here(id)

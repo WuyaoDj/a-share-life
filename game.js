@@ -172,7 +172,7 @@ function stockList(){
  $('search').oninput()
 }
 function positions(){
- show('我的持仓',btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
+ show('我的持仓',folioButton()+btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
 }
 function positionBody(){
  const {rows,value}=holdingsSnapshot()

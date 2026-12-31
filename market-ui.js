@@ -73,14 +73,14 @@ function drawJump(){
  if(next)add('下一交易日 '+dateStr(next).slice(5),openAt,utcDate(next))
  $('jumpChoices').innerHTML=line(dateStr(date())+' · '+status,'<b id="jumpTime">'+clockLabel()+'</b>')+
   (oldClose()?'<small>旧存档今天已按收盘价结算，下一交易日开始显示分时走势。</small>':'')+
-  (jumps.map(j=>j.html).join('')||'<p>已到历史行情最后一天。</p>')
+  nextPostButton()+(jumps.map(j=>j.html).join('')||'<p>已到历史行情最后一天。</p>')
 }
-function skipTime(target){
+function skipTime(target,once=false){
  const amount=target-utcDate(date())-(s.clockMs||0)
  if(!(amount>0))return drawJump()
  const wasReady=s.reviewReady,watching=(s.priceAlerts||[]).filter(a=>!a.hit)
  dismiss()
- elapseGame(amount,true)
+ elapseGame(amount,true,true,once)
  showNewDay(wasReady)
  if(!modal.open&&needsStop())return
  const hits=watching.filter(a=>a.hit)

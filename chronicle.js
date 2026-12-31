@@ -24,7 +24,7 @@ function startChronicle(legacy=false){
   if(!s.life.dayBook)startDayBook(true)
   makeResidents()
   startBlock()
-  initBag()
+  initBag();setupFolio()
   if(s.life.duty)migrateDuty()
   return
  }
@@ -36,7 +36,7 @@ function startChronicle(legacy=false){
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
  startDayBook(legacy)
- initBag();makeResidents();startBlock()
+ initBag();makeResidents();startBlock();setupFolio()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
 function note(text,kind='生活'){
@@ -84,7 +84,7 @@ function marketFeeling(){
 function trackLifeOrder(id,sell,qty,price,cost,f){
  const l=s.life
  l.fees=round2(l.fees+f)
- if(!sell)brokenWord()
+ if(!sell){brokenWord();openFile(id)}
  if(!sell&&!l.first)l.first={id,day:date(),price,qty,cost}
  if(sell)journey().records.at(-1).net=cost
  marketFeeling()

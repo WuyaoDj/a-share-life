@@ -646,6 +646,38 @@ ww.........ww
 wwwww...wwwww
 wwwww...wwwww`
 }
+sprites.vintage=`
+.....kkkkk.....
+.....kyyyk.....
+.....krrrk.....
+.....khhhk.....
+.....kwssk.....
+....kwssssk....
+...kwwssssak...
+..kwwsssssaak..
+..kwrrrrrrrhk..
+..kwryyyyyohk..
+..kwrykkkyohk..
+..kwryykyyohk..
+..kwryyyyyohk..
+..ksrrrrrrrhk..
+..kaaaaaaaaak..
+...kkkkkkkkk...`
+sprites.parcel=`
+.......kk........
+...kk.kyok.kk....
+..krykkrrkkyok...
+..koyyrhhryyok...
+...kkkrrrrkkk....
+.kkkkkkkkkkkkkkk.
+kssssssrrrssssssk
+kyyyyyyrrryyyyyyk
+kkkkkkkhhhkkkkkkk
+.koyyyyrrryyyyok.
+.koyyyyrrrywwwok.
+.koyyyyrrrywlwok.
+.kooooohrhoooook.
+..kkkkkkkkkkkkk..`
 const palette={k:'#100f23',w:'#fff8e7',l:'#abaed5',d:'#515880',b:'#22233f',s:'#ffd19b',a:'#bb5e36',y:'#ffda48',o:'#f09931',r:'#ff5b6c',h:'#b02e51',c:'#337cb9',t:'#61dafa',g:'#62edb2',e:'#269789',i:'#f5866f'}
 function pixel(name){
  const rows=sprites[name].trim().split('\n'),w=Math.max(...rows.map(r=>r.length))
@@ -2564,7 +2596,7 @@ function stockList(){
  $('search').oninput()
 }
 function positions(){
- show('我的持仓',btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
+ show('我的持仓',folioButton()+btn('closings',icon('bell')+'收盘账单')+btn('tickets',icon('book')+'成交回单 · '+journey().records.length+' 笔')+'<div id="livePositions" class="stack">'+positionBody()+'</div>')
 }
 function positionBody(){
  const {rows,value}=holdingsSnapshot()
@@ -2655,9 +2687,11 @@ function updateExtras(){
  const j=journey(),count=letters.filter(l=>{
   const item=j.mail[l.key]
   return item&&!item.done&&(!item.read||mailReady(l))
- }).length
+ }).length+folioUnread()
  $('unread').hidden=!count
  $('unread').textContent=count
+ $('pending').hidden=!count;$('pending').textContent=count
+ paintFolioBar()
  $('collection').textContent=wardrobe.filter(w=>w[2](j)).length+'/'+wardrobe.length
  document.body.classList.toggle('rain',interior()==='rain')
 }
@@ -2695,7 +2729,7 @@ function mail(){
  const j=journey(),active=letters.filter(l=>j.mail[l.key])
  const priority=l=>j.mail[l.key].done?0:mailReady(l)?3:j.mail[l.key].read?1:2
  active.sort((a,b)=>priority(b)-priority(a)||j.mail[b.key].at-j.mail[a.key].at)
- show(icon('mail')+'收件箱',line('上海 · '+dateStr(date()),'已回复 '+active.filter(l=>j.mail[l.key].done).length+' / '+letters.length)+active.map(l=>{
+ show(icon('mail')+'收件箱',postShelf()+line('上海 · '+dateStr(date()),'已回复 '+active.filter(l=>j.mail[l.key].done).length+' / '+letters.length)+active.map(l=>{
   const item=j.mail[l.key]
   const tag=item.done?'已回复':mailReady(l)?'可回复':!item.read?'新消息':Math.min(l.target,l.progress(j))+'/'+l.target
   return btn('letter:'+l.key,icon(l.ico)+'<span>'+l.from+'<small>'+l.subject+'</small></span><b>'+tag+'</b>','row chat '+(item.done?'read':''))
@@ -4711,6 +4745,8 @@ function mission(){
  if(activeDuty())return dutyMission(activeDuty())
  const a=local()
  if(a.parcel)return ['跑腿 · '+a.parcel.fee+' 元','送给'+here(a.parcel.to).name,a.parcel.to]
+ const pin=s.life?.folio?.route
+ if(pin)return ['股东走访 · '+stocks[pin.id].name,'找'+here(pin.who).name+'核对线索',pin.who]
  switch(a.stage){
   case 0:return ['街头奇遇 · 风声','找爷叔 · '+itinerary(here('uncle')).task,'uncle']
   case 1:return ['爷叔的心愿','去上海面馆取葱油拌面','noodle']
@@ -4777,6 +4813,7 @@ function visit(id){
  if(dutyStop()?.to===id)return startDutyAction(id)
  if(activeDuty()?.vehicle)return driveDutyTo()
  resetMove()
+ if(s.life.folio.route?.who===id&&nearContact(id))return witnessView(s.life.folio.route.id)
  if(id==='vehicle')return drive()
  if(id==='tailor')return fittingRoom()
  const a=local(),o=here(id)
@@ -4943,8 +4980,9 @@ function drawClock(){
 }
 
 // One path for natural time, fast-forward and early bed. Stop for decisions.
-function elapseGame(amount,protect=false){
- const start=date(),alerts=streaming?(s.priceAlerts||[]).filter(a=>!a.hit):[]
+function elapseGame(amount,protect=false,stopAtAlert=false,once=false){
+ if(once)autoSnack(true)
+ const start=date(),alerts=(streaming||stopAtAlert)?(s.priceAlerts||[]).filter(a=>!a.hit):[]
  while(amount>0&&!s.ended&&s.event===null){
   if((protect||streaming)&&danger()){streaming=false;break}
   const now=s.clockMs||0
@@ -4953,21 +4991,24 @@ function elapseGame(amount,protect=false){
    const m=minuteOfDay()
    stop=closeAt*minuteMs
    // Holdings can hit a new peak or a game ending even during a skip.
-   if(Object.keys(s.book).length||streaming)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
+   if(Object.keys(s.book).length||streaming||alerts.length)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
   }
   // Split at meal boundaries, independently of trading hours and frame rate.
   const nextMeal=(Math.floor(now/(20*minuteMs))+1)*20*minuteMs
   if(bagState())stop=Math.min(stop,nextMeal)
+  const post=s.life?.folio?.queue[0]
+  if(post)stop=Math.min(stop,Math.max(now,(post.at-dayNumber()*1440)*minuteMs))
   const step=Math.min(amount,stop-now)
   markTo(now+step)
-  if(bagState()&&!s.ended&&now+step===nextMeal)needTick(nextMeal/minuteMs)
+  if(bagState()&&!s.ended&&now+step===nextMeal)needTick(nextMeal/minuteMs,once)
   amount-=step
   if(s.clockMs>=dayMs&&!s.ended){
    advance(1,false,true)
    // No next date exists on the final historical session. Keep its closing valuation.
    if(s.clockMs>=dayMs)s.clockMs=s.ended?dayMs-1:0
   }
-  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
+  const delivered=post&&deliverPosts()
+  if(((streaming||stopAtAlert)&&alerts.some(a=>a.hit))||(streaming&&(delivered||!streamAllowed()))){
    streaming=false
    break
   }
@@ -4982,40 +5023,40 @@ function tickClock(elapsed){
  // delayed frame so a backgrounded browser cannot race through a session.
  return elapseGame(Math.min(1500,elapsed)*streamRate)
 }
-function sleepUntilMorning(){
+function sleepUntilMorning(once=false){
  if(s.ended||s.event!==null)return false
  streaming=false
- elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs,true)
+ elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs,true,false,once)
  return true
 }
 
-function sleepNow(){
+function sleepNow(once=false){
  const button=$('sleep')
  if(button.disabled||modal.open)return
  const wasReady=s.reviewReady,energy=s.energy,expenses=s.expenses
- if(!sleepUntilMorning())return
+ if(!sleepUntilMorning(once))return
  resetMove()
  button.disabled=true
  setTimeout(()=>{button.disabled=false},1500)
  showNewDay(wasReady)
  if(modal.open||needsStop())return
- const notice=document.createElement('div')
- notice.className='daybreak'
- notice.setAttribute('role','status')
- notice.innerHTML=`${icon('moon')}<b>${dateStr(date())}　${clockLabel()}</b>
-  <span>${marketClosed()?'今日休市':minuteText(openAt)+' 开盘'}　${s.energy===energy?'精力已满':'精力 +'+(s.energy-energy)}　开支 ¥${fmt(s.expenses-expenses,0)}</span>`
- document.body.append(notice)
- setTimeout(()=>notice.remove(),1750)
+ morningView({energy:s.energy-energy,spent:round2(s.expenses-expenses)})
 }
 
 function updateClock(elapsed){
  if(s.ended||s.event!==null){streaming=false;return drawClock()}
  const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
  const seatActive=modal.open&&$('netTime'),startedAt=seatActive&&dayNumber()*dayMs+s.clockMs
+ const deliveries=folio().queue.length
  const playing=streaming,oldNeeds=needsSignature(),beforeLow=Math.min(s.satiety,s.mood),newDay=tickClock(elapsed)
  if(seatActive&&!s.ended&&s.event===null)updateSeat(dayNumber()*dayMs+s.clockMs-startedAt)
  if(modal.open&&$('pcClock'))$('pcClock').textContent=clockLabel()
  if(oldNeeds!==needsSignature())refreshNeeds(beforeLow)
+ if(deliveries!==folio().queue.length&&!s.ended){
+  updateExtras();save()
+  refreshPostPage()
+  if(!modal.open)toast('新消息 · '+folioUnread()+' 份股东来信，点信封查看')
+ }
  if(playing!==streaming||(beforeLow<=15)!==danger())syncStream()
  drawClock()
  const current=phase(),changed=before!==current
@@ -5221,7 +5262,7 @@ function holdingsSnapshot(){
 }
 function holdingsBoard(board,keep){
  const {rows,value,profit}=holdingsSnapshot()
- const links=()=>`<div class="holdingLinks">${btn('tickets',icon('book')+'成交回单','link')}${btn('closings',icon('bell')+'收盘账单','link')}</div>`
+ const links=()=>`<div class="holdingLinks">${btn('folio',icon('mail')+'股东手记','link')}${btn('tickets',icon('book')+'成交回单','link')}${btn('closings',icon('bell')+'收盘账单','link')}</div>`
  if(!rows.length){
   if(!keep||!$('noPositions'))board.innerHTML=`<div id="noPositions">${icon('case')}<b>还没有持仓</b>
    <small>买入股票后，在这里跟踪持仓盈亏。</small>${btn('stocks','去选股','primary')}</div>`+links()
@@ -7704,9 +7745,9 @@ function computerView(app){
  let body=''
  if(desk){
   const programs=[['blocks','handheld','霓虹拼砖'],['snake','kite','贪吃蛇'],['news','book','世界新闻'],['forum','bars','股民论坛']]
-  if(home)programs.push(['trade','ingot','交易终端'])
+  if(home)programs.push(['trade','ingot','交易终端'],['scanner','laptop','隔夜选股'])
   body=(home?'':'<canvas id="venueArt" width="384" height="100"></canvas>')+
-   '<div class="pcScreen">'+programs.map(([id,pic,name])=>btn(id==='trade'?'deskTrade':'pc:'+id,icon(pic)+name,'pcApp')).join('')+'</div>'
+   '<div class="pcScreen">'+programs.map(([id,pic,name])=>btn(id==='trade'?'deskTrade':id==='scanner'?'scanner':'pc:'+id,icon(pic)+name,'pcApp')).join('')+'</div>'
  }else if(app==='news'){
   body='<h3>世界新闻 · 历史摘编</h3>'+desktopNews().map(([day,title,text])=>
    '<details class="lifeCard"><summary>'+dateStr(day)+'　'+title+'</summary><p>'+text+'</p></details>').join('')
@@ -7899,14 +7940,14 @@ function drawJump(){
  if(next)add('下一交易日 '+dateStr(next).slice(5),openAt,utcDate(next))
  $('jumpChoices').innerHTML=line(dateStr(date())+' · '+status,'<b id="jumpTime">'+clockLabel()+'</b>')+
   (oldClose()?'<small>旧存档今天已按收盘价结算，下一交易日开始显示分时走势。</small>':'')+
-  (jumps.map(j=>j.html).join('')||'<p>已到历史行情最后一天。</p>')
+  nextPostButton()+(jumps.map(j=>j.html).join('')||'<p>已到历史行情最后一天。</p>')
 }
-function skipTime(target){
+function skipTime(target,once=false){
  const amount=target-utcDate(date())-(s.clockMs||0)
  if(!(amount>0))return drawJump()
  const wasReady=s.reviewReady,watching=(s.priceAlerts||[]).filter(a=>!a.hit)
  dismiss()
- elapseGame(amount,true)
+ elapseGame(amount,true,true,once)
  showNewDay(wasReady)
  if(!modal.open&&needsStop())return
  const hits=watching.filter(a=>a.hit)
@@ -7973,7 +8014,7 @@ function startChronicle(legacy=false){
   if(!s.life.dayBook)startDayBook(true)
   makeResidents()
   startBlock()
-  initBag()
+  initBag();setupFolio()
   if(s.life.duty)migrateDuty()
   return
  }
@@ -7985,7 +8026,7 @@ function startChronicle(legacy=false){
   visits:[],notes:[],read:0}
  for(const k of ['house','car'])if(s[k])s.life.assets[k]={id:s[k],since:date(),legacy:true,km:0,revenue:0}
  startDayBook(legacy)
- initBag();makeResidents();startBlock()
+ initBag();makeResidents();startBlock();setupFolio()
  if(!s.ended)log('生活','沪上人生已开启。给自己定个目标，或者去认识新街坊。')
 }
 function note(text,kind='生活'){
@@ -8033,7 +8074,7 @@ function marketFeeling(){
 function trackLifeOrder(id,sell,qty,price,cost,f){
  const l=s.life
  l.fees=round2(l.fees+f)
- if(!sell)brokenWord()
+ if(!sell){brokenWord();openFile(id)}
  if(!sell&&!l.first)l.first={id,day:date(),price,qty,cost}
  if(sell)journey().records.at(-1).net=cost
  marketFeeling()
@@ -9923,7 +9964,7 @@ function chapters(){
  ]
  const grid=options.map(([act,id,name,sub])=>btn(act,icon(id)+'<span>'+name+'<small>'+sub+'</small></span>','chapter')).join('')
  lifeShow(lifeIcon('book','沪上人生'),skyBanner(dateStr(date())+' · '+age()+' 岁 · '+lifeTitle())+
-  (F.appointment?appointmentBar():'')+
+  folioButton()+(F.appointment?appointmentBar():'')+
   '<div class="chapterGrid">'+grid+'</div>'+
   btn('mind',line('心态 '+l.mind+' · '+mindName(),'心路历程 ›')+lifeBar(l.mind,l.mind<36?'#80bcfa':'#78e0bb'),'lifeCard')+
   (l.goal?goalBar():'')+
@@ -10284,6 +10325,7 @@ function openPocket(){
   <div class="pocketTools">
    ${btn('pocketList:owned',icon('case')+'持仓')+btn('pocketList:watch',icon('bars')+'自选')+btn('alerts',icon('bell')+'提醒')}
   </div>
+  ${folio().files[s.stock]?btn('file:'+s.stock,icon('mail')+'股东手记','link'):''}
  </div><div class="pocketActions">${hasTradingPhone()
   ?btn('close','收起')+btn('buy','买入','primary buy')+btn('sell','卖出','primary sell')
   :btn('close','收起继续逛')+(placed(tradingComputer)?btn('pocketHome',icon('house')+'回家交易','primary'):btn('locate:hall','前往证券营业部','primary'))}</div>`)
@@ -10367,11 +10409,12 @@ function submitOrder(sell){
  finish()
  if(modal.open)return
  const ticket=document.createElement('button')
- ticket.id='tradeNotice';ticket.dataset.act='tickets';ticket.setAttribute('aria-label','打开本笔成交回单')
+ const invite=!sell&&folio().files[order.id]?.fresh
+ ticket.id='tradeNotice';ticket.dataset.act=invite?'file:'+order.id:'tickets';ticket.setAttribute('aria-label',invite?'打开股东来信':'打开本笔成交回单')
  ticket.innerHTML=`<span class="inkSeal ${sell?'sold':''}">${sell?'卖出':'买入'}<br>成交</span>
   <span><b>${stocks[order.id].name}　${fmt(order.qty,0)} 股</b>
   <small>成交价 ${fmt(order.price)}　费用 ${fmt(order.fee)}</small>
-  <small>${sell?'本笔盈亏 '+signed(order.realized):'扣款 '+priceTag(-order.flow)}　查看回单 ›</small></span>`
+  <small>${sell?'本笔盈亏 '+signed(order.realized):'扣款 '+priceTag(-order.flow)}　${invite?'股东来信':'查看回单'} ›</small></span>`
  document.body.append(ticket)
  setTimeout(()=>ticket.remove(),4200)
 }
@@ -10397,7 +10440,7 @@ function orderBook(page=0){
   <div>${ticketBody(o)}</div></details>`).join('')
  const pages=Math.ceil(history.length/perPage)
  show(icon('book')+'成交回单',
-  (cards?'<small>保留最近 500 笔。卖出盈亏已扣买卖费用，按持仓均价计算，分红另计。</small>'+cards:'<p>还没有成交记录。完成第一笔交易后，来这里看回单。</p>')+
+  folioButton()+(cards?'<small>保留最近 500 笔。卖出盈亏已扣买卖费用，按持仓均价计算，分红另计。</small>'+cards:'<p>还没有成交记录。完成第一笔交易后，来这里看回单。</p>')+
   (pages>1?'<div class="orderPages">'+btn('tickets:'+(page-1),'上一页','btn',page===0)+(page+1)+' / '+pages+btn('tickets:'+(page+1),'下一页','btn',page===pages-1)+'</div>':'')+
   btn('positions','返回我的持仓'))
 }
@@ -11136,21 +11179,24 @@ function eatFood(key,auto=false){
  say(item.desc);log('生活',line)
  return true
 }
-function autoSnack(){
- if(!bagState()?.auto||s.satiety>20||s.ended||s.event!==null)return false
+function autoMeals(){
+ return packedMeals().filter(k=>meals[k].fill>=25&&meals[k].m>=0)
+  .sort((a,b)=>meals[a].fill-meals[b].fill)
+}
+function autoSnack(once=false){
+ if(!bagState()||(!bagState().auto&&!once)||s.satiety>20||s.ended||s.event!==null)return false
  // A coffee is not a meal. Save mood-lowering instant noodles for manual use.
- const key=packedMeals().filter(k=>meals[k].fill>=25&&meals[k].m>=0)
-  .sort((a,b)=>meals[a].fill-meals[b].fill)[0]
+ const key=autoMeals()[0]
  return key?eatFood(key,true):false
 }
 // The clock visits each 20-minute boundary once, even across long skips.
-function needTick(minute){
+function needTick(minute,once=false){
  // Food may have arrived since the last tick, even at one point of satiety.
- if(s.satiety<=1)autoSnack()
+ if(s.satiety<=1)autoSnack(once)
  feed(-1)
  checkNeeds()
  if(s.ended)return
- autoSnack()
+ autoSnack(once)
  const moodCost=Number(minute%240===0)+Number(s.satiety<=20&&minute%60===0)
  if(moodCost)adjust(0,0,-moodCost)
 }
@@ -11235,6 +11281,10 @@ function bagItems(){
   const reason=toyProblem(k)
   add(k,'fun',toy.name,toy.pic,bagState().used[k]===date()?'用过':'每日',toy.desc,
    '心情 +'+toyBoost(k)+(toy.minutes?'　耗时 '+toy.minutes+' 分钟':'　不耗时'),reason||toy.action,!!reason&&reason!=='出门放风筝')
+ }
+ for(const r of Object.values(s.life.folio?.files||{}))if(r.opened){
+  const c=caseFor(r.id)
+  add('souvenir'+r.id,'assets',c[4],c[5],'珍藏',stocks[r.id].name+' · '+dateStr(r.opened)+' 收到','股东纪念品 · '+c[0],'回看故事')
  }
  for(const [key,g] of Object.entries(luxuryGoods)){
   if(stockCount(key)>0)add(key,'gifts',g.name,key,'×'+stockCount(key),g.desc,giftEffect(g),'赠送')
@@ -11357,6 +11407,7 @@ function paintBag(message=''){
 function bagUse(key){
  const items=bagItems(),item=items.find(o=>o.key===key)
  if(!item||item.blocked||s.ended||s.event!==null||bagPick!==key)return
+ if(key.startsWith('souvenir'))return fileView(+key.slice(8))
  if(item.group==='gifts')return pickRecipient(key)
  if(key==='duo')return openPocket()
  if(key==='home')return openFlat()
@@ -11507,6 +11558,709 @@ function streetSnapshot(p,f,t){
 }
 
 ;
+'use strict'
+// Fictional neighbourhood stories. No price series, order fills or game RNG are altered here.
+// [title, first letter, evidence, explanation, keepsake, sprite, alternate witness]
+const fieldNotes={
+ '银行':['凌晨亮着的灯','储蓄所半夜还亮着灯，爷叔说大家都在排队取钱。','两张号码纸上的日期相隔一周，序号却紧挨着。','那晚是柜员换系统的演练。排队的都是穿便装的同事。','铜制小金库','ingot','lin'],
+ '证券保险':['一排空椅子','营业厅的椅子全搬走了，街坊说大客户要走。','搬家公司开的单子上，目的地只写了一个「三」。','三楼今天要开会。那些椅子明天还要原样搬回来。','老式红马甲','shirt','wang'],
+ '食品消费':['消失的四十箱','仓库老陈说，一夜少了四十箱货。爷叔已经把这事传成了「全城断货」。','两张提货单都盖了红章，车牌尾号也都是 371。','同一辆车跑了两趟。四十箱货送进会场，第二天没开封的又拉了回来。','展会纪念点心','cake','zhou'],
+ '电子科技':['没有芯片的样机','柜台排起长队，店员却说这批机器一台也开不了机。','机身背面有细小的「展」字，柜台下还藏着一卷透明线。','一百台全是展示模型。真机只有店长口袋里那一台。','透明电路板','laptop','lin'],
+ '数字传媒':['满座的午夜场','凌晨两点的电影票卖光了，影院门口却静得出奇。','同一排座位都印着同一个企业的名字。','原来是包场送员工的福利票。散场时只走出了两个保安。','首映纪念票','camera','wang'],
+ '医药健康':['蓝色冷藏箱','街口药店突然收到了二十个冷藏箱，大伙儿都在猜里面装了什么。','温度计一支没拆，箱子却贴了二十张回程单。','是试跑冷链的冰袋。小周抱怨了一路，没想到它们比货还重。','搪瓷纪念杯','coffee','zhou'],
+ '电力能源':['沉默的电表','老厂房的电表突然不动了，隔壁说工人都回了老家。','门卫手里有两张电费单，户名只差一个字。','新电表装在后巷。老厂房夜班刚散，早点摊又支起来了。','迷你街灯','bolt','lin'],
+ '新能源':['屋顶上的蓝光','小区屋顶一夜铺满蓝板，传闻下一站就是整个街区。','屋顶照片的右上角，露出两条没撕掉的租赁标签。','展会借屋顶演示安装。留下来的只有给路灯供电的那一小块。','太阳能风车','kite','lin'],
+ '资源材料':['三艘同名货船','码头连着三天来了同名货船，群里说是三笔大单。','三张照片里船头有同一道剐痕，吃水线却一天比一天浅。','同一艘船分三次卸货。拍照的人每天都换了角度。','黄铜船锚','pin','zhou'],
+ '机械军工':['夜班的轰鸣','机器厂深夜传出大动静，听说新生产线开了。','围墙外那几只木箱，印的全是十年前的编号。','老师傅们重新发动了老机器，给退休同事录一段厂歌的伴奏。','老厂齿轮','gear','lin'],
+ '基建地产':['售罄的样板间','售楼处的销控表一片红，门口却连辆车都没有。','红贴纸后面露出了一角小字，上面写着「预」。','那是给看房团暂留的房源。第二天早上，红贴纸就撕了大半。','微缩洋房','house','wang'],
+ '家电汽车':['只跑了一公里','商场外排了十二辆新货车。谁家的订单这么大？','跟车师傅的单子上，收货地址就在一公里外。','旧库房漏雨，样品临时搬去对街。有人把搬家当成了发货。','复古小货车','sedan','zhou']
+}
+const extraCases={
+ '601318':['丢了两回的伞','街坊们排队登记雨伞，传说保险公司连丢伞都赔。','柜台上摆了一百把伞，伞柄上都刻着「请归还」。','原来是营业厅推出的借伞服务。爷叔那把就借了两次，还了三次。','红伞纪念章','pin','wang'],
+ '000725':['纯蓝的电视墙','商场一整面电视墙突然变蓝。有人担心这批屏幕出了故障。','蓝光刚熄，所有屏幕又同时切成了红色。','老师傅正在逐色检查坏点。只有最角落那台屏幕藏了一颗亮星。','像素屏徽章','handheld','lin'],
+ '002027':['电梯里的第十三秒','四台电梯同时撤了广告。老王说，是广告主跑了。','每隔十二秒，屏幕上都会出现一只橘猫的尾巴。','橘猫跳上了最后一块屏幕，拼出一整幅新海报。原来是商场想玩点花样。','橘猫广告牌','kitty','lin'],
+ '600276':['没有字的说明书','药店收到了整箱奇怪的白纸，店主说那是新版说明书。','纸上有成排的小凸点，药名旁还压着一朵花。','这是给视障顾客准备的盲文样张。那朵花是方便摸到的起读标记。','花纹书签','book','zhou'],
+ '600900':['一夜亮起的江岸','滨江路突然多出一排灯，有人说新电站昨晚并网了。','路边电箱没接线，灯杆下却都有小小的蓄电池。','是码头为归航的老师傅亮起的迎船灯，天刚亮就收进了仓库。','归航灯','bolt','zhou'],
+ '300750':['凌晨消失的电池','试车队把新电池全拆了。车友群里都在传是紧急返修。','每块电池上面都贴着跑道编号，几块电池的编号刚好对调。','两支车队正在交换电池做续航对照。明天还得把司机也换一轮。','试车队电芯','bolt','lin'],
+ '601600':['轻了一半的箱子','铝材行上周进了两趟货，今天师傅单手就把货箱提了起来。','箱盖上印着一排颜色编号，箱内每格只有两指宽。','箱子装的是阳极氧化的铝板色样。最受欢迎的是旧式电车那抹绿。','翡翠铝牌','ingot','zhou'],
+ '600150':['迟到的下水礼','船厂门口花篮都摆好了，新船却迟迟不肯下水。','师傅翻着潮汐表，手表上另设了下午三点的闹钟。','三点潮水到了，船底缓缓离开支架。掌声一直响到江对岸。','黄铜船铃','bell','wang'],
+ '601816':['空座上的沙袋','一列新车开过站台，座位坐得满满当当，下车的却只有两个人。','窗边的每只袋子上都标着同样的公斤数。','是载重测试。两名工作人员一路记着每段线路的颠簸情况。','首班车车票','book','lin'],
+ '600519':['藏在瓶底的日期','老陈收到一批年份酒，外盒的年份比瓶底早了五年。爷叔急着问这酒能不能收藏。','封条完好，盒上有个模糊的「坛」字，瓶底的字旁边画着一条灌装线。','酒盒写的是老酒入坛的年份，瓶底写的是装瓶的年份。老陈亲手留了一瓶作纪念。','窖藏小酒坛','vintage','zhou'],
+ '000858':['第五张喜帖','五桌宴席开了五笔酒单，街坊都说饭店又扩张了。','五张酒单都写着同一个新郎的名字。','一场婚宴分了五桌记账，老陈怕算错，干脆每桌开一张。','喜宴小酒杯','vintage','wang'],
+ '002594':['试车队里的白手套','车行门口连排十几辆新车，司机全戴着白手套。','车钥匙挂着同一间驾校的牌子。','驾校在试用电动车，签了体验单，买几辆还要等老师傅们投票。','首发试驾车模','sedan','zhou'],
+ '600036':['最后一张存折','排队的人手里全是旧存折。听说有件大事。','队伍最前面几位都带着放大镜。','今天发纪念戳，老集邮迷们起了个大早，只为等第一枚。','开埠纪念戳','book','wang']
+}
+const dispatchers=[
+ ['zhou','查原始单据','60 分钟','去翻交接簿'],
+ ['k','对照同行','2 小时','去看最近收盘的数据'],
+ ['uncle','打听消息源','明早 09:00','去找最早传话的人']
+]
+const folioNow=()=>dayNumber()*1440+minuteOfDay()
+const nextBreakfast=()=>(dayNumber()+1)*1440+wakeMinute
+const folioDate=t=>dayFrom(Math.floor(t/1440))
+const folioTime=t=>(folioDate(t)===date()?'今日':folioDate(t)===dayFrom(dayNumber()+1)?'明日':dateStr(folioDate(t)).slice(5))+' '+minuteText(t%1440)
+const lastEvening=()=>utcDate(calendar.at(-1))/dayMs*1440+1439
+function caseFor(id){
+ return extraCases[stocks[id].code]||otherStories.get(folio().files[id]?.variant)||fieldNotes[STOCK_CATALOG[id-1][4]]
+}
+function chooseStory(id){
+ if(extraCases[stocks[id].code])return null
+ const sector=industryOf(id),used=new Set(),counts=new Map()
+ for(const r of Object.values(folio().files)){
+  if(extraCases[stocks[r.id].code])continue
+  if(industryOf(r.id)===sector)used.add(r.variant)
+  if(r.variant)counts.set(r.variant,(counts.get(r.variant)||0)+1)
+ }
+ if(!used.size)return null
+ const choices=[...otherStories.keys()].filter(key=>!used.has(key))
+ const least=Math.min(...choices.map(k=>counts.get(k)||0))
+ const pool=choices.filter(k=>(counts.get(k)||0)===least)
+ return pool.length?pool[(Number(stocks[id].code)+sector*7)%pool.length]:null
+}
+const folio=()=>s.life.folio
+function setupFolio(){
+ if(s.life.folio)return
+ s.life.folio={files:{},queue:[],scans:[],wins:0}
+ // Older games may not retain their earliest order. Never invent an entry price or date.
+ for(const key of Object.keys(s.book))openFile(+key,true)
+}
+function openFile(id,legacy=false){
+ const f=folio(),file=f.files[id]
+ if(file)return file
+ f.files[id]={id,since:legacy?null:date(),fresh:true,variant:chooseStory(id)}
+ f.pinned=id
+ if(!legacy)log('际遇',stocks[id].name+'寄来了股东信 · '+caseFor(id)[0]+'，在收件箱委托调查。')
+ return f.files[id]
+}
+function queuePost(kind,id,at){
+ const q=folio().queue
+ q.push({kind,id,at})
+ q.sort((a,b)=>a.at-b.at)
+}
+function commission(id,n){
+ const f=folio(),r=f.files[id],agent=dispatchers[n]
+ if(!r||r.agent!=null||!agent||s.ended||s.event!==null)return false
+ const due=n===2?nextBreakfast():folioNow()+[60,120][n]
+ if(due>lastEvening()||f.queue.some(p=>p.kind==='reply'&&f.files[p.id].agent===n))return false
+ r.agent=n;r.fresh=false;r.started=folioNow();f.pinned=id
+ queuePost('reply',id,due)
+ log('际遇',here(agent[0]).name+'接下了'+stocks[id].name+'的委托，约好'+folioTime(due)+'回信。')
+ return true
+}
+function observeStock(id,asOf){
+ const q=quote(id,asOf)
+ if(!q.open||q.end<2)return null
+ const rows=stocks[id].rows
+ const last=rows[q.end-2][5]
+ return {price:q.price,change:round2(q.change),volume:last?round2(q.r[5]/last):null}
+}
+function researchReply(r){
+ const [,,report,,,,witness]=caseFor(r.id)
+ r.witness=witness===dispatchers[r.agent][0]?'uncle':witness
+ if(r.agent===0)return '翻了交接簿，又打了两个电话。'+report+' 还有个细节，你得当面问问'+here(r.witness).name+'。'
+ if(r.agent===2)return '我挨个问了四个人。兜了一圈，才知道他们转的都是同一条消息。你去问问'+here(r.witness).name+'，那天人就在现场。'
+ const d=completedDay(),q=observeStock(r.id,d),members=industries[industryOf(r.id)][1]
+ const peers=members.filter(id=>id!==r.id).map(id=>observeStock(id,d)).filter(Boolean)
+ if(!q||!peers.length)return '上次收盘缺少可比行情。我给你约了目击者，先听听现场的说法。'
+ return dateStr(d)+' 收盘，'+stocks[r.id].name+' '+signed(q.change)+'%，同板块另 '+peers.length+' 只均值 '+signed(peers.reduce((a,b)=>a+b.change,0)/peers.length)+'%。光看价格确认不了传闻，去听听现场的说法。'
+}
+function meetWitness(id,pick){
+ const f=folio(),r=f.files[id]
+ if(!r?.reply||r.met||!nearContact(r.witness)||s.ended||s.event!==null)return false
+ const options=interpretations[caseFor(id)[0]]
+ if(!options?.[pick])return false
+ r.guess=pick
+ r.solved=pick===options[2]
+ if(r.solved)adjust(0,0,3)
+ r.met=date();r.fresh=false
+ delete f.route
+ bond(r.witness)
+ if(nextBreakfast()<=lastEvening())queuePost('parcel',id,nextBreakfast())
+ else r.parcel=true
+ log('际遇',stocks[id].name+' · 和'+here(r.witness).name+'核实了「'+caseFor(id)[0]+'」。')
+ return true
+}
+function nearContact(who){
+ const o=here(who)
+ return !!o&&local().outside&&zoneId()===o.zone&&distance(local(),o)<110
+}
+function unbox(id){
+ const r=folio().files[id]
+ if(!r?.parcel||r.opened||s.ended||s.event!==null)return false
+ r.opened=date();r.fresh=false
+ storeItem('souvenir'+id,1)
+ adjust(0,0,5)
+ log('生活','拆开了'+stocks[id].name+'的包裹，收藏「'+caseFor(id)[4]+'」。')
+ return true
+}
+// A forecast is a paper note. Commit before the next opening, reveal only after that close.
+function raceDay(){
+ return calendar[s.day+(unfinished()&&minuteOfDay()<openAt?0:1)]
+}
+function recordCall(id,up){
+ const r=folio().files[id],day=raceDay()
+ if(!r?.met||!day||r.call&&!r.call.result||s.ended||s.event!==null)return false
+ r.call={day,up}
+ queuePost('call',id,utcDate(day)/dayMs*1440+closeAt)
+ return true
+}
+function settleCall(r){
+ const q=observeStock(r.id,r.call.day),idx=round2(quote(0,r.call.day).change)
+ const win=q&&(q.change>idx)===r.call.up
+ r.call.result={move:q?.change??null,idx,win}
+ if(win){folio().wins++;adjust(0,0,3)}
+}
+const screeningRules=['收盘低于 30 元','成交量达到前一日的 1.5 倍','涨幅超过上证','当日收跌','只看自选']
+const scanLimit=()=>placed(7)?5:placed(4)?4:placed(tradingComputer)?3:1
+function startScan(rules){
+ const f=folio(),at=nextBreakfast()
+ if(s.ended||s.event!==null||!rules.length||rules.length>scanLimit()||at>lastEvening()||
+    !rules.every(i=>Number.isInteger(i)&&screeningRules[i])||f.scan)return false
+ f.scan={rules:[...new Set(rules)],watch:[...(s.watchlist||[])]}
+ queuePost('scan',0,at)
+ return true
+}
+function screenStocks(scan,asOf){
+ const idx=round2(quote(0,asOf).change),hits=[]
+ let checked=0
+ for(let id=1;id<stocks.length;id++){
+  const q=observeStock(id,asOf)
+  if(!q)continue
+  checked++
+  const tests=[q.price<30,q.volume>=1.5,q.change>idx,q.change<0,scan.watch.includes(id)]
+  if(scan.rules.every(i=>tests[i]))hits.push({id,...q})
+ }
+ hits.sort((a,b)=>b.change-a.change||a.id-b.id)
+ return {asOf,checked,rules:scan.rules,total:hits.length,hits:hits.slice(0,12)}
+}
+function postLabel(p){
+ if(p.kind==='scan')return '小林的隔夜选股报告'
+ const r=folio().files[p.id]
+ if(p.kind==='match')return here(folio().match.who).name+' · 纸条对答案'
+ return stocks[p.id].name+' · '+(p.kind==='parcel'?'股东包裹':p.kind==='call'?'收盘对答案':here(dispatchers[r.agent][0]).name+'的回信')
+}
+// Called at simulated minute boundaries, including fast-forward, with no timer or network dependency.
+function deliverPosts(){
+ const f=s.life?.folio
+ if(!f?.queue.length||f.queue[0].at>folioNow()||s.ended)return false
+ do{
+  const p=f.queue.shift(),r=f.files[p.id]
+  if(p.kind==='match')scoreGuest(f.match)
+  else if(p.kind==='scan'){
+   f.scans.unshift({...screenStocks(f.scan,completedDay()),received:date(),fresh:true})
+   f.scans.length=Math.min(5,f.scans.length);delete f.scan
+  }else{
+   if(p.kind==='reply')r.reply=researchReply(r)
+   if(p.kind==='parcel')r.parcel=true
+   if(p.kind==='call')settleCall(r)
+   r.fresh=true
+  }
+  log('际遇',postLabel(p)+'已送达。')
+ }while(f.queue.length&&f.queue[0].at<=folioNow())
+ return true
+}
+function folioUnread(){
+ const f=folio()
+ return Number(!!(f.match?.result&&!f.match.seen))+Object.values(f.files).filter(r=>r.fresh).length+f.scans.filter(o=>o.fresh).length
+}
+
+// Visitors use a fixed, already-closed market snapshot. One visit per civil day, including holidays.
+const doorstep=[
+ ['lin','我给筛选程序加了个小功能。要不要试着找一只比大盘抗跌的股票？','laptop'],
+ ['uncle','早点铺老板把股票代码写在了油纸背面。我把那张纸带来了。','rice'],
+ ['k','收盘前你在忙什么？我给你留了一张同行对照表。','bars'],
+ ['zhou','我送件时听见两个老板都在聊这家公司。先查查行情吧。','parcel'],
+ ['wang','来看看我抄的交易笔记。名字我遮了，你猜是哪一行？','book']
+]
+function guestAt(n){
+ return doorstep[(n+Math.abs(s.start))%doorstep.length]
+}
+const visitDay=()=>dayNumber()-(minuteOfDay()<wakeMinute?1:0)
+function receiveGuest(){
+ const f=folio(),n=visitDay()
+ if(f.guest?.day===n||s.ended||s.event!==null)return false
+ const [who]=guestAt(n)
+ const cutoff=dayFrom(n),asOf=calendar[s.day] < cutoff?calendar[s.day]:calendar.slice(0,s.day+1).reverse().find(d=>d<cutoff)
+ const pool=[]
+ if(asOf)for(let id=1;id<stocks.length;id++){
+  const q=observeStock(id,asOf)
+  if(q)pool.push({id,...q})
+ }
+ const owned=pool.filter(x=>position(x.id).qty)
+ const focus=owned.length?owned[n%owned.length]:null
+ const group=focus?pool.filter(x=>x.id!==focus.id&&industryOf(x.id)===industryOf(focus.id)):[]
+ const list=group.length?group:pool
+ const lead=list[(n*17+s.start)%list.length]
+ f.guest={day:n,who,asOf,lead,focus:group.length?focus:null}
+ bond(who)
+ if(who==='zhou'||who==='uncle')storeItem('rice',1)
+ else adjust(0,0,3)
+ log('际遇',here(who).name+'来访，'+(lead?'把'+stocks[lead.id].name+'写在了纸条上。':'和你聊了聊开盘的事。'))
+ return true
+}
+
+// The first-hand clue is delivered in conversation. The alternatives never encode stock returns.
+const interpretations={
+ '丢了两回的伞':['登记理赔','登记借用',1],
+ '纯蓝的电视墙':['在测坏点','集体死机',0],
+ '电梯里的第十三秒':['客户撤单','新广告预告',1],
+ '没有字的说明书':['盲文试印','漏印文字',0],
+ '一夜亮起的江岸':['电站送电','临时亮灯',1],
+ '凌晨消失的电池':['交叉测试','整批返修',0],
+ '轻了一半的箱子':['路上少货','寄来色样',1],
+ '迟到的下水礼':['在等潮水','临时返工',0],
+ '空座上的沙袋':['托运包裹','模拟满载',1],
+ '凌晨亮着的灯':['员工在排练','真有人挤兑',0],
+ '一排空椅子':['客户搬走了','内部调家具',1],
+ '消失的四十箱':['备货去了会场','卖给了两家店',0],
+ '没有芯片的样机':['整批坏了','大多是模型',1],
+ '满座的午夜场':['电影火了','有人包场',1],
+ '蓝色冷藏箱':['测试运输','紧急补货',0],
+ '沉默的电表':['已经停工','换了计量点',1],
+ '屋顶上的蓝光':['借场地展示','全是新订单',0],
+ '三艘同名货船':['同一艘船','三艘新船',0],
+ '夜班的轰鸣':['新线投产','旧机重启',1],
+ '售罄的样板间':['只是暂留','已经成交',0],
+ '只跑了一公里':['卖给了邻居','临时移库',1],
+ '藏在瓶底的日期':['分两次记年份','有人换过酒',0],
+ '第五张喜帖':['有五场婚宴','是同一家办酒',1],
+ '试车队里的白手套':['已签购车单','驾校在试车',1],
+ '最后一张存折':['纪念活动','存折被停用',0]
+}
+function followGuest(choice){
+ const f=folio(),g=f.guest,day=raceDay()
+ if(!g?.lead||g.day!==visitDay()||!day||s.ended||s.event!==null||f.match&&!f.match.seen)return false
+ if(f.match?.day===day)return false
+ f.match={id:g.lead.id,against:g.focus?.id||0,choice,day,who:g.who}
+ queuePost('match',g.lead.id,utcDate(day)/dayMs*1440+closeAt)
+ return true
+}
+function scoreGuest(m){
+ const left=observeStock(m.id,m.day),right=observeStock(m.against,m.day)
+ m.result={left:left?.change??null,right:right?.change??null}
+ m.win=!!left&&!!right&&(left.change>right.change)===m.choice
+ if(m.win){bond(m.who);folio().wins++}
+}
+function mealPlan(until){
+ let level=s.satiety,used=0,missing=0
+ const mealsLeft=autoMeals().map(key=>({key,count:stockCount(key)}))
+ const available=mealsLeft.reduce((total,m)=>total+m.count,0)
+ // The quick advance pauses at 15. Estimate with the same smallest-first priority as autoSnack.
+ const ticks=Math.max(0,Math.floor(until/20)-Math.floor(folioNow()/20))
+ for(let k=0;k<=ticks;k++){
+  if(k)level--
+  if(level<=20){
+   const meal=mealsLeft.find(m=>m.count)
+   if(meal){level=clamp(level+meals[meal.key].fill);used++;meal.count--}
+   else if(level<=15){level+=meals.rice.fill;missing++}
+  }
+ }
+ return {available,used,missing,warning:s.satiety-ticks<=15}
+}
+
+// Each additional business in a sector gets a different story. Keys are saved once,
+// so a sale, a reload or a change in the ordering of the catalog can't reroll a clue.
+// [title, letter, evidence, explanation, keepsake, sprite, witness, choice A, choice B, answer]
+const neighbourhoodCases=[
+ ['凌晨四点的花篮','总部还没开门，花篮已经摆到了对街。有人认定今天要签大单。','每条缎带背后都写着同一个工号，最小的花篮上还歪歪扭扭写着「爷爷」。','开门的那位师傅今天退休。三十年前，是他保管公司的第一把钥匙。','门卫的铜钥匙','pin','zhou','给老员工送行','有客户签约',0],
+ ['会场里的双胞胎','发布会照片里人山人海，老王却说，自己明明只摆了半场椅子。','两张照片里，那位戴草帽的大伯挨着两块不同的门牌，鞋带都散在同一边。','摄影师请前排观众搬到了后排，又拍了张合照。那位大伯就是爷叔。','草帽大合影','camera','wang','来了两拨人','同一拨人挪座',1],
+ ['全城都在招人','一夜之间，街边橱窗里贴了十几张招聘启事。听说公司准备大扩张。','十一张海报的联系电话不同，角落里的职位编号却一模一样，人数栏只画了一竖。','一个职位托了十一家中介。老王一上午接了六通电话，全让他下午去同一间办公室。','应聘号码牌','book','lin','多家代招一人','新开十一个岗',0],
+ ['只收一块钱','收款簿上突然多出上百笔一元钱。爷叔说公司在偷偷降价。','每笔钱过了十秒就原路退回。收银台旁有本厚厚的操作手册。','新收款机上线，全楼同事轮流掏一块钱试退款。最后一位师傅只好找我借。','打孔一元币','ingot','zhou','低价促销','收款机试用',1],
+ ['门口的红地毯','大楼门口忽然铺上红毯，连窗户也擦了三遍。贵客什么时候到？','红毯只铺到台阶前，台阶后面有两根粉笔线，保安在反复演练敬礼。','剧组借门厅拍了场戏。保安只有一句台词，拍了九遍，最后还给剪了。','龙套纪念照','camera','wang','在拍外景','等人来签约',0],
+ ['越洋来的信','小周一天送了三十封外国来信。办公室都在传，公司接到了海外大单。','邮戳来自六个国家，收信人都是资料室的许师傅。隔着信封摸到硬纸片。','许师傅退休前想集齐六地邮票。驻外的同事每人寄了几张明信片回来。','远洋明信片','mail','zhou','海外订单','同事帮集邮',1],
+ ['两份不同的年报','同一桌上放了两本年报，厚的一本比薄的多出一倍。哪本藏了秘密？','两本最后一句话完全一样，厚的那本每页只有十行字。','厚的那本给老股东看，字放大了一倍。爷叔终于不用举着放大镜念了。','大字本年报','book','lin','大字印刷版','增加了附录',0],
+ ['失踪的公司招牌','楼顶的招牌连夜拆掉，街坊都在猜新东家叫什么名字。','工人给每个字背后都写了编号，拆下来的旧灯管堆了一地。','字还是那几个字，灯全换成了省电的。师傅顺便从里面救出一窝麻雀。','招牌旧灯泡','bolt','lin','换了东家','招牌换灯',1],
+ ['半价的工作服','裁缝铺摆出一排崭新的工服，只卖半价。有人说是员工走了一半。','袖口短得出奇，领标写着 110、120，口袋里还有几颗奶糖。','上周办了亲子开放日。剩下的童装穿在小朋友身上，恰好能当一回爸爸。','小小工作服','shirt','wang','亲子活动余货','员工退了制服',0],
+ ['多出的十二层','邀请函写着去三十楼开会。可我数过，这栋楼明明只有十八层。','邀请函底部写着沿江路，信封上却是滨江路。电话区号也变了。','会议开在外地分部。爷叔这才想起，邀请函里那张火车票被他拿去当书签了。','错站车票','book','zhou','楼层写错了','走错了城市',1],
+ ['一封没寄的辞职信','复印店捡到一沓辞职信，每张都印着公司抬头，老板说这下可坏了。','落款全是同一个名字，日期空着。页脚有一行「请圈出三处错误」。','人事部在出培训考题。复印店老板一眼找到了四处，人事主管请他吃了顿面。','红笔批注本','book','lin','培训用例题','集体辞职',0],
+ ['永远满员的班车','公司新开的班车天天满员，站台上却听不到一句上班的抱怨。','车上人都背着小书包，第一站是小学，最后一站是少年宫。','暑假托管班开张了。司机师傅说，一车小孩比早高峰还热闹。','黄色巴士模型','sedan','zhou','员工加班车','接送职工子女',1],
+ ['会议室的锣声','楼里接连响起三次锣声。群里说，今天连签了三笔大单。','白板上只写着 21 比 19，桌子中间有一道夹网留下的印子。','午休乒乓球赛打满三局。守门师傅用老铜锣报分，整条街都听到了。','冠军小铜锣','bell','wang','内部球赛','签约庆典',0],
+ ['消失的夜宵','深夜送到前台的一百盒饭，五分钟就没了。是谁在楼上熬夜赶工？','楼层灯全灭着，门口的雨棚下摆了一排扫帚和反光背心。','公司借门口的空地，给夜班环卫工人发热饭。小周也分到了一碗汤。','不锈钢饭盒','rice','zhou','员工通宵赶工','送给夜班街坊',1],
+ ['保险箱里的磁带','有人从银行保险箱取回一盒磁带。传说里面录着十年前的一笔交易。','磁带两面各写着半首歌名，旁边还有一张第一届职工合唱团的名单。','老员工把第一次上台的录音留到十周年再听。当年的领唱今天带着女儿一起唱。','十年纪念磁带','handheld','wang','老同事的歌声','谈判的录音',0],
+ ['数不清的分店','通讯录多了二十个新地址，爷叔说公司要把生意铺满上海。','每条地址后面都标了周几开放，二十个地方共用一部电话和一辆面包车。','是巡回服务点。一辆车每天换一条街，师傅连午饭都在车上吃。','巡回服务车模','sedan','lin','开出二十家店','一辆车轮流跑',1],
+ ['大厅里的倒计时','前台挂起一块倒计时牌，大家守着整点，想看公司要公布什么。','倒计时旁贴着楼层图，红笔画的路线全指向楼后那片空地。','消防演习计时。最快赶到集合点的是楼下卖生煎的阿姨，她说锅不能离人。','演习小哨子','bell','lin','应急演练','新品发布',0],
+ ['空白的股东座位','股东会第一排留了一把空椅子。散会了，等的那个人还没到。','椅面没有名牌，只有一个三脚架。旁边的小屏幕里有人举起了手。','外地股东通过视频举手发问。那把椅子上坐着一台借来的摄像机。','连线纪念相机','camera','wang','嘉宾缺席','远程参会',1]
+]
+const otherStories=new Map(neighbourhoodCases.map(row=>[row[0],row.slice(0,7)]))
+for(const row of neighbourhoodCases)interpretations[row[0]]=row.slice(7)
+
+;
+'use strict'
+// The stationery, daybreak and night scene use the game's pixel grid and reduced-motion setting.
+function postScene(heading,detail,night=false){
+ return '<div class="postScene '+(night?'nocturne':'')+'"><canvas aria-hidden="true" id="postSky" width="288" height="64"></canvas><div><b>'+heading+'</b><small>'+detail+'</small></div></div>'
+}
+function animatePost(night=false){
+ const canvas=$('postSky')
+ if(!canvas)return
+ stageLoop(canvas,(p,time)=>{
+  const t=reduce.matches?0:time
+  const box=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(Math.floor(x),Math.floor(y),w,h)}
+  const colors=night?['#191c45','#302b5a','#543965','#90506b','#e18a73']:['#365682','#758eb0','#ca9c9a','#ffbf89','#ffe3a2']
+  colors.forEach((c,i)=>box(0,10*i,288,11,c))
+  for(let i=0;i<30;i++)box((i*101+23)%288,(i*17)%32,1,1,Math.sin(t/720+i)>.15?'#fff4ac':'#ffffff45')
+  for(let j=-10;j<=10;j++){
+   const w=Math.round(Math.sqrt(106-j*j))
+   box(229-w,21+j,w*2,1,night?'#fff1b4':'#fffac8')
+  }
+  if(night)for(let j=-9;j<=9;j++){
+   const w=Math.round(Math.sqrt(85-j*j))
+   box(224-w,17+j,w*2,1,colors[Math.floor((17+j)/10)])
+  }
+  for(let i=0;i<9;i++)box(((i*51+t/380)%335)-35,11+i*3,9+i*2,1,'#ffd6b264')
+  for(let z=0;z<2;z++)for(let i=0;i<34;i++){
+   const x=i*9-z*4,h=(i*31+z*7)%17+4,y=48-h+z*3
+   box(x,y,8,h,night?['#503558','#242142'][z]:['#90677a','#423757'][z])
+   for(let k=0;k<h-4;k+=4)if((k+i)%3)box(x+2,y+2+k,4,1,(i+k)%4?'#efbb8077':'#ffdc84')
+  }
+  for(const [x,h] of [[188,29],[257,20],[269,33]]){
+   box(x,48-h,10,h,'#24213e');box(x+2,45-h,6,3,'#343258')
+   for(let j=0;j<h-4;j+=4)box(x+2,49-h+j,6,1,'#ffe69785')
+  }
+  box(207,6,1,44,'#362048');box(205,19,5,30,'#38253f')
+  for(const [y,w] of [[19,4],[33,7]]){
+   box(208-w,y-2,2*w,5,'#492044');box(209-w,y-4,w*2-2,9,'#67264b')
+   box(208-w,y,2*w,1,'#ffd778');box(209-w,y-3,w,2,'#ff8b81')
+  }
+  box(0,48,288,16,night?'#282640':'#495679')
+  for(let i=0;i<125;i++)box((i*43+Math.sin(t/850+i)*2)%288,49+(i*19)%14,i%7+1,1,i%3?'#dd92ac55':'#ffcc83ac')
+  const x=242-(t/240)%275
+  box(x,55,25,3,'#18182f');box(x+3,52,15,3,'#ffe5ac');box(x+6,50,7,2,'#562f45')
+  box(x+2,58,19,1,'#c97762');box(x+25,58,12,1,'#ffffff88')
+  return reduce.matches
+ })
+}
+const postRow=(action,pic,title,sub,tag='查看',cls='',disabled=false)=>btn(action,icon(pic)+'<span>'+title+'<small>'+sub+'</small></span><b>'+tag+'</b>','postRow '+cls,disabled)
+const fileStatus=r=>r.parcel&&!r.opened?'拆包裹':r.call?.result&&r.fresh?'已揭晓':r.met?r.opened?'已收藏':'已走访':r.reply?'去见面':r.agent==null?'查一查':'调查中'
+const letterList=()=>Object.values(folio().files).sort((a,b)=>Number(b.fresh)-Number(a.fresh)||Number(!!s.book[b.id])-Number(!!s.book[a.id])||Number(b.id===folio().pinned)-Number(a.id===folio().pinned)||(b.since||0)-(a.since||0))
+function fileButton(r){
+ const stock=stocks[r.id],title=stock.name+' · '+caseFor(r.id)[0]
+ return postRow('file:'+r.id,r.parcel&&!r.opened?'parcel':r.fresh?'mail':'book',title,
+  (position(r.id).qty?fmt(position(r.id).qty,0)+' 股':'已清仓')+'　'+(r.reply?here(r.witness).name+'是目击者':r.agent!=null?here(dispatchers[r.agent][0]).name+'在查证':'收到一封股东信'),fileStatus(r),r.fresh?'newPost':'')
+}
+function folioButton(){
+ const count=folioUnread(),files=Object.values(folio().files)
+ return postRow('folio','book','股东手记',files.length?'已收录 '+files.length+' 家企业 · '+files.filter(r=>r.opened).length+' 件珍藏':'来访、企业故事与隔夜选股',count?count+' 条新信':'翻开 ›',count?'newPost':'')
+}
+function paintFolioBar(){
+ const bar=$('folioBar'),f=folio(),r=letterList()[0],p=f.queue[0]
+ bar.hidden=!r&&!p&&!f.scans.length&&!f.match
+ if(bar.hidden)return
+ const title=r?.fresh?stocks[r.id].name+' · '+fileStatus(r):f.scans[0]?.fresh?'隔夜选股报告已到':p?folioTime(p.at)+' '+postLabel(p):'股东手记 · 见街坊，查线索'
+ bar.innerHTML=icon('mail')+'<span>'+title+'</span>'+icon('right')
+ bar.dataset.act=r?.fresh?'file:'+r.id:f.scans[0]?.fresh?'reports':'folio'
+}
+function nextPostButton(){
+ const p=folio().queue[0]
+ return p?postRow('untilPost','bell','等到下一封消息',postLabel(p),folioTime(p.at),'newPost'):''
+}
+function morningGuest(){
+ const n=visitDay(),[id,,pic]=guestAt(n),read=folio().guest?.day===n
+ return postRow('doorstep',pic,here(id).name+(read?'留下的纸条':'来串门了'),read?'回看今日线索':'带来了一条街头见闻 · 09:00 换人',read?'回看':'听一听')
+}
+function reportButton(){
+ const scan=folio().scans[0]
+ return scan?postRow('reports','bars','选股报告 · '+scan.total+' 只入选',dateStr(scan.asOf)+' 收盘数据',scan.fresh?'新报告':'翻阅',scan.fresh?'newPost':''):''
+}
+function postShelf(){
+ return folioButton()+matchButton()+letterList().filter(r=>r.fresh).slice(0,2).map(fileButton).join('')+reportButton()+morningGuest()+nextPostButton()
+}
+function showFolio(requested=0,heldOnly=false){
+ streaming=false
+ const files=letterList(),f=folio(),held=files.filter(r=>s.book[r.id])
+ const list=heldOnly?held:files,perPage=6,pages=Math.ceil(list.length/perPage)
+ const page=Math.max(0,Math.min(requested,pages-1)),filter=heldOnly?1:0
+ const tabs=held.length&&held.length<files.length?lifePair(
+  btn('folio:0:0','全部 '+files.length,heldOnly?'btn':'primary'),
+  btn('folio:0:1','持仓中 '+held.length,heldOnly?'primary':'btn')):''
+ const pager=pages>1?'<div class="orderPages">'+btn('folio:'+(page-1)+':'+filter,'上一页','btn',page===0)+
+  (page+1)+' / '+pages+btn('folio:'+(page+1)+':'+filter,'下一页','btn',page===pages-1)+'</div>':''
+ show(icon('book')+'股东手记',postScene('沪上来信',files.length+' 家企业　'+files.filter(r=>r.opened).length+' 件收藏　猜中 '+f.wins+' 次')+
+  '<div id="postHome" data-page="'+page+'" data-filter="'+filter+'" class="postList">'+matchButton()+nextPostButton()+reportButton()+lifePair(btn('scanner',icon('laptop')+'隔夜选股'),btn('schedule',icon('calendar')+'日程'))+
+  (files.length?tabs+pager+list.slice(page*perPage,(page+1)*perPage).map(fileButton).join('')+pager:lifeCard('<p>在营业部买入第一只股票，收下股东来信。查证传闻、去街上见知情人，还能收到纪念包裹。</p>'+btn('locate:hall','去证券营业部','primary')))+
+  morningGuest()+'</div><small>企业情节为虚构。手记在清仓后保留，重新买入会接续之前的故事。</small>'+btn('mail','返回收件箱'))
+ animatePost()
+}
+function guestView(){
+ const first=receiveGuest(),g=folio().guest
+ if(!g)return
+ const [who,opening]=guestAt(g.day)
+ if(first)updateTown()
+ const x=g.lead,y=g.focus
+ show(icon('mail')+'今日来客',speaker(who,opening)+
+  (x?lifeCard(line(dateStr(g.asOf)+' 收盘',STOCK_CATALOG[x.id-1][4])+
+   line(stocks[x.id].name+' · '+priceTag(x.price),colorNum(x.change,'%'))+
+   (y?line('当时持有的'+stocks[y.id].name,colorNum(y.change,'%')):'')+
+   '<p>'+(y?'同行差了 '+fmt(Math.abs(y.change-x.change))+' 个百分点，猜猜下一次收盘谁会领先？':'这张纸条上的数字来自最近一个收盘日。')+'</p>')+stockTools(x.id):'<p>今天没带行情，坐下来聊了会儿天。</p>')+
+  guestChoice(g)+'<small>今日见面礼 · '+(who==='zhou'||who==='uncle'?'饭团 ×1 已入包':'心情 +3')+'　交情 +1（上限 5）</small>'+lifePair(btn('scanner','隔夜选股'),btn('folio','股东手记')))
+ portraits()
+}
+function speaker(who,words){
+ return '<div class="postTalk"><canvas width="92" height="92" data-guest="'+who+'"></canvas><div><b>'+here(who).name+'</b><p>'+words+'</p></div></div>'
+}
+function portraits(){
+ for(const c of content.querySelectorAll('[data-guest]'))chatPortrait(c,here(c.dataset.guest))
+}
+function stockTools(id){
+ return lifePair(btn('readQuote:'+id,icon('bars')+'看行情'),btn('noteWatch:'+id,watched(id)?'已自选 ★':'加入自选 ☆'))
+}
+function fileView(id){
+ const f=folio(),r=f.files[id]
+ if(!r)return showFolio()
+ streaming=false
+ r.fresh=false;f.pinned=id;updateExtras();save()
+ const stock=stocks[id],c=caseFor(id),held=position(id).qty
+ const queue=f.queue.filter(p=>p.id===id)
+ const card='<section class="stockPaper" id="postFile" data-id="'+id+'"><span>股东凭证　'+stock.code+'</span><strong>'+stock.name+'</strong><span>'+
+ (r.since?dateStr(r.since)+' 入股':'往期持仓')+'　'+(held?fmt(held,0)+' 股':'已清仓')+'</span><em>'+icon(c[5])+'</em></section>'
+ let body=''
+ if(!r.met){
+  body='<section class="clipping"><small>第一章　街头来信</small><h3>'+c[0]+'</h3><p>'+c[1]+'</p></section>'
+  if(r.agent==null){
+   body+='<h3>找谁查一查？</h3><div class="postList">'+dispatchers.map(([who,label,time],n)=>{
+    const busy=f.queue.some(p=>p.kind==='reply'&&f.files[p.id].agent===n)
+    const late=(n===2?nextBreakfast():folioNow()+[60,120][n])>lastEvening()
+    return postRow('askDesk:'+id+':'+n,['parcel','bars','face'][n],here(who).name+' · '+label,dispatchers[n][3],busy?'忙碌中':late?'来不及':time,'',busy||late)
+   }).join('')+'</div>'
+  }else if(!r.reply){
+   body+=speaker(dispatchers[r.agent][0],'我'+dispatchers[r.agent][3]+'，有消息就给你回信。')+nextPostButton()+btn('street','出门逛逛')
+  }else{
+   body+='<h3>第二章　有人看到了</h3>'+speaker(dispatchers[r.agent][0],r.reply)+
+    btn('trackLead:'+id,icon('pin')+'去找'+here(r.witness).name+'核实','primary')+
+    (f.route?.id===id?btn('cancelLead','先放一放，取消跟踪','link'):'')
+  }
+ }else{
+  body='<h3>第三章　'+c[0]+'</h3>'+speaker(r.witness,c[3])+
+   (r.guess!=null?line('当时猜「'+interpretations[c[0]][r.guess]+'」',r.solved?'猜中了 · 心情 +3':'原来如此'):'')+
+   (r.opened?postRow('bagUseMemo:'+id,c[5],c[4],dateStr(r.opened)+' 收入背包','查看'):r.parcel?
+    postRow('unbox:'+id,'parcel','一份有你名字的包裹','拆开后作为纪念品永久保存','拆开','newPost'):
+    line('纪念包裹',folioTime(queue.find(p=>p.kind==='parcel').at)+' 送到'))+
+   '<details class="clipping"><summary>翻看原始来信与回信</summary><p>'+c[1]+'</p><p>'+r.reply+'</p><p>'+c[2]+'</p></details>'+
+   callPanel(r)+(queue.length?nextPostButton():'')
+ }
+ show(icon('book')+'股东手记',card+body+stockTools(id)+lifePair(btn('folio','全部手记'),btn('tickets','成交回单'))+'<small>虚构的企业故事，不预示后续涨跌。</small>')
+ portraits()
+}
+function callPanel(r){
+ const c=r.call,result=c?.result
+ if(c&&!result)return lifeCard(line(dateStr(c.day)+' 收盘揭晓',c.up?'我猜跑赢上证':'我猜没有跑赢'))
+ const next=raceDay()
+ return lifeCard((result?line(dateStr(c.day)+' · '+(result.move==null?'停牌或资料不足':result.win?'猜中了 · 心情 +3':'这回猜错了'),c.up?'猜跑赢':'猜没赢')+
+  (result.move==null?'':line('个股 '+signed(result.move)+'%','上证 '+signed(result.idx)+'%')):'')+
+  (next?'<p>'+dateStr(next)+' 收盘，当天涨幅能跑赢上证吗？</p><small>只记判断，不下单。清仓后也能对答案。</small>'+
+   lifePair(btn('callStock:'+r.id+':1','能跑赢'),btn('callStock:'+r.id+':0','没跑赢')):''))
+}
+function witnessView(id){
+ const r=folio().files[id]
+ if(!r||!nearContact(r.witness))return
+ show(icon('pin')+'实地走访',speaker(r.witness,'你也在查'+stocks[id].name+'？我留了点东西给你看。')+
+  lifeCard('<small>现场线索</small><p>'+caseFor(id)[2]+'</p>')+
+  '<h3>你觉得是怎么回事？</h3>'+lifePair(...interpretations[caseFor(id)[0]].slice(0,2).map((label,n)=>btn('verifyStock:'+id+':'+n,label)))+btn('cancelLead','以后再来'))
+ portraits()
+}
+
+function scanView(){
+ streaming=false
+ const f=folio(),scan=f.scan,limit=scanLimit()
+ const equipment=placed(7)?'六屏交易台':placed(4)?'双屏看盘桌':placed(tradingComputer)?'交易电脑':'小林帮忙筛选'
+ const lines=screeningRules.map((name,i)=>'<label><input type="checkbox" value="'+i+'" '+(scan?.rules.includes(i)?'checked ':'')+(scan?'disabled':'')+'><span>'+name+'</span></label>').join('')
+ show(icon('laptop')+'隔夜选股',line(equipment,'最多 '+limit+' 项条件')+
+  '<p>用明早前最后一次收盘的数据，找出满足全部条件的股票。预订免费，只报结果。</p>'+
+  '<div id="scanForm" class="postChecks">'+lines+'</div>'+
+  (scan?line('已交给小林','明早 09:00 收件')+nextPostButton():btn('doScan','明早 09:00 收报告','primary',nextBreakfast()>lastEvening()))+
+  reportButton()+'<small>放好交易电脑可选 3 项，双屏 4 项，六屏 5 项。自选名单以提交时为准。停牌和缺失数据会跳过。</small>'+
+  lifePair(btn('decor','去挑设备'),btn('folio','回到手记')))
+}
+function scanReports(i=0){
+ const list=folio().scans,scan=list[i]
+ if(!scan)return scanView()
+ scan.fresh=false;updateExtras();save()
+ show(icon('bars')+'隔夜选股报告',line(dateStr(scan.received)+' 送达','按 '+dateStr(scan.asOf)+' 收盘')+
+   lifeCard('<h3>'+scan.checked+' 只可比　'+scan.total+' 只符合</h3><p>'+scan.rules.map(n=>screeningRules[n]).join(' · ')+'</p>')+
+   (scan.total?'<small>按当日涨幅列出前 12 只 · 点名称看行情，点星号加入自选</small><div class="postList">'+
+    scan.hits.map(x=>'<div class="scanHit">'+btn('readQuote:'+x.id,'<span>'+stocks[x.id].name+'<small>¥'+fmt(x.price)+(x.volume==null?'':' · 量 '+fmt(x.volume)+' 倍')+'</small></span>'+colorNum(x.change,'%'),'')+
+    '<button class="scanStar" aria-label="'+stocks[x.id].name+' 自选" aria-pressed="'+watched(x.id)+'" data-act="noteWatch:'+x.id+'">'+(watched(x.id)?'★':'☆')+'</button>'+'</div>').join('')+'</div>':
+    '<p>这次没有符合条件的股票。试试放宽条件，或换一批自选股。</p>')+
+   (list.length>1?lifePair(btn('reports:'+(i+1),'更早一份','btn',i===list.length-1),btn('reports:'+(i-1),'更新一份','btn',!i)):'')+
+   lifePair(btn('scanner','继续筛选'),btn('folio','回到手记')))
+}
+function agenda(tomorrow=false){
+ const f=folio(),n=dayNumber()+1,end=n*1440+1439
+ const [, ,pic]=guestAt(n)
+ const items=f.queue.filter(p=>!tomorrow||p.at<=end)
+ const rows=items.map(p=>[p.at,postLabel(p),p.kind==='parcel'?'parcel':p.kind==='scan'?'laptop':'mail'])
+ if(s.life.family.appointment>=n&&(!tomorrow||s.life.family.appointment===n))rows.push([s.life.family.appointment*1440+1080,'和伴侣赴约','heart'])
+ if(nextBreakfast()<=lastEvening()){
+  rows.push([nextBreakfast(),'有人带着纸条来串门',pic])
+  const next=calendar[s.day+1]
+  if(next&&(!tomorrow||next===dayFrom(n)))rows.push([utcDate(next)/dayMs*1440+openAt,'下一次开盘'+(Object.values(s.book).some(x=>x.locked)?' · 新买的股票解除当日锁定':''),'bars'])
+ }
+ return '<div class="postAgenda">'+rows.sort((a,b)=>a[0]-b[0]).map(([at,text,art])=>'<div><time>'+folioTime(at)+'</time>'+icon(art)+'<span>'+text+'</span></div>').join('')+'</div>'
+}
+function scheduleView(){
+ show(icon('calendar')+'接下来的约定',agenda()+nextPostButton()+lifePair(btn('scanner','隔夜选股'),btn('folio','股东手记')))
+}
+function bedtime(){
+ if(s.ended||s.event!==null||dutyAction)return
+ streaming=false
+ const n=dayNumber()+1,b=s.life.dayBook
+ const {available:stock,warning:need}=mealPlan(nextBreakfast())
+ const card='<div class="postBalance" id="nightRecap" data-day="'+dayNumber()+'"><div>证券盈亏'+colorNum(s.pnl)+'</div><div>打工收入'+colorNum(s.life.wages-b.wages)+'</div><div>今日支出<b>'+priceTag(round2(s.expenses-b.expenses))+'</b></div></div>'
+ show(icon('moon')+'睡前手记',postScene('今晚收笔',dateStr(date())+'　·　'+(unfinished()?'盘中暂计':'今日日记'),true)+card+
+  '<h3>明天值得期待的事</h3>'+agenda(true)+
+  (folio().scan||nextBreakfast()>lastEvening()?'':btn('bedScan',icon('laptop')+'睡前让小林筛几只股票','link'))+
+  (activeDuty()?'<small>还有工单在手，睡觉期间会继续计时。</small>':'')+
+  (need?'<div class="nightFood">'+icon('rice')+'<span>饱腹 '+s.satiety+' · 背包有 '+stock+' 份可自动吃的主食<br>饱腹或心情过低会提前醒来。</span></div>':'')+
+  (need&&!bagState().auto&&stock?btn('doSleep:'+n+':eat','仅今晚加餐 · 睡到 09:00','primary'):'')+
+  btn('doSleep:'+n,s.day===calendar.length-1?'结束最后一天':(bagState().auto?'自动加餐 · ':need?'不加餐 · ':'')+'睡到明早 09:00',need&&!bagState().auto&&stock?'btn':'primary')+
+  (need?btn('bag:food','先看背包','link'):'')+(s.life.goal?goalBar():''))
+ animatePost(true)
+}
+function turnIn(n,snack){
+ if(n!==dayNumber()+1)return bedtime()
+ dismiss()
+ sleepNow(snack)
+}
+function morningView(rest){
+ const fresh=letterList().filter(r=>r.fresh)
+ show(icon('mail')+'早安，阿强',postScene('新的一天',dateStr(date())+'　·　'+(marketClosed()?'休市，街坊照常见面':'09:30 开盘'))+
+  (rest?line('精力 '+s.energy+(rest.energy?' ('+signed(rest.energy,0)+')':''),'过夜开支 '+priceTag(rest.spent)):'')+
+  '<div class="postList" id="morningPost">'+fresh.slice(0,3).map(fileButton).join('')+
+  (folio().scans[0]?.fresh?reportButton():'')+matchButton()+morningGuest()+'</div>'+
+  lifePair(btn('mail','全部消息'),btn('close','开始今天','primary')))
+ animatePost()
+}
+function unwrapView(id){
+ const c=caseFor(id)
+ updateTown()
+ show(icon('parcel')+'收到股东包裹','<div class="postGift">'+icon(c[5])+'<h3>'+c[4]+'</h3><span>'+stocks[id].name+'　·　'+dateStr(date())+'</span></div>'+
+  line('已放入背包 · 家当','心情 +5')+lifePair(btn('bagUseMemo:'+id,'查看珍藏'),btn('file:'+id,'回到手记','primary')))
+ celebrate()
+}
+function refreshPostPage(){
+ if(!modal.open||s.ended||s.event!==null)return
+ if($('postFile'))fileView(+$('postFile').dataset.id)
+ else if($('postHome'))showFolio(+$('postHome').dataset.page,$('postHome').dataset.filter==='1')
+ else if($('morningPost'))morningView()
+ else if($('guestMatch'))guestResult()
+ else if($('waitFood'))showFolio()
+ else if($('nightRecap'))bedtime()
+ else if($('scanForm')&&!folio().scan&&$('scanForm').querySelector(':disabled'))scanView()
+ else if(content.querySelector('[data-act="letter:mom"]'))mail()
+}
+function postAction(a,v,u){
+ const id=+v
+ switch(a){
+  case 'folio':showFolio(id||0,u==='1');break
+  case 'file':fileView(id);break
+  case 'schedule':scheduleView();break
+  case 'doorstep':
+   if(folio().guest?.day!==visitDay()&&gameBoot.notice()){
+    gameBoot.completeMarket();toast('正在补齐行情，稍后再听街坊的消息。');break
+   }
+   guestView();break
+  case 'guestGuess':if(followGuest(id===1))guestResult();else guestView();break
+  case 'guestResult':guestResult();break
+  case 'bedScan':case 'scanner':scanView();if(a==='bedScan')$('scanForm').dataset.bed='1';break
+  case 'reports':scanReports(id||0);break
+  case 'doScan':{
+   const form=$('scanForm')
+   if(!form)return true
+   const rules=Array.from(form.querySelectorAll(':checked'),el=>+el.value)
+   if(gameBoot.notice()){gameBoot.completeMarket();toast('正在补齐行情，稍后再提交。');break}
+   if(!startScan(rules)){toast('请选 1 至 '+scanLimit()+' 项条件');break}
+   save()
+   if(form.dataset.bed)bedtime()
+   else scanView()
+   toast('小林收到了，明早九点给你结果。')
+   break
+  }
+  case 'readQuote':if(!quote(id).end)toast('行情还在载入，请稍后再看');else if(outdoors())pickQuote(id);else actions('select:'+id);break
+  case 'noteWatch':{
+   const on=watched(id)
+   s.watchlist=on?s.watchlist.filter(n=>n!==id):[...(s.watchlist||[]),id]
+   for(const b of content.querySelectorAll('[data-act="noteWatch:'+id+'"]')){
+    b.setAttribute('aria-pressed',String(!on))
+    b.textContent=b.classList.contains('scanStar')?(on?'☆':'★'):(on?'加入自选 ☆':'已自选 ★')
+   }
+   if(!outdoors())renderMarket()
+   save();toast(stocks[id].name+(on?' 已移出自选':' 已加入自选'));break
+  }
+  case 'askDesk':
+   if(u==='1'&&gameBoot.notice()){gameBoot.completeMarket();toast('正在补齐同行行情，稍后再找 K 姐。');break}
+   if(commission(id,+u)){fileView(id);toast('已接下委托 · 可继续生活或等回信')}else toast('这位街坊现在没空');break
+  case 'untilPost':{
+   const next=folio().queue[0]
+   if(!next){showFolio();break}
+   streaming=false
+   const meal=mealPlan(next.at)
+   if(!v&&meal.warning&&(!bagState().auto||meal.missing)){mealPause(next,meal);break}
+   skipTime(next.at*minuteMs,v==='eat')
+   if(!modal.open&&!s.ended&&s.event===null&&folioNow()>=next.at){
+    if(next.kind==='scan')scanReports()
+    else if(next.kind==='match')guestResult()
+    else fileView(next.id)
+   }
+   break
+  }
+  case 'trackLead':{
+   const r=folio().files[id]
+   if(!r?.reply||r.met)return true
+   if(activeDuty()?.vehicle){toast('请先暂停驾驶工单再去走访。');break}
+   folio().route={who:r.witness,id}
+   save();syncTown()
+   if(nearContact(r.witness))witnessView(id)
+   else locate(r.witness)
+   break
+  }
+  case 'cancelLead':delete folio().route;finish('已取消跟踪，线索保存在股东手记');break
+  case 'verifyStock':if(meetWitness(id,+u)){updateTown();fileView(id)}else toast('靠近约好的街坊再聊');break
+  case 'callStock':if(recordCall(id,u==='1'))fileView(id);break
+  case 'unbox':if(unbox(id))unwrapView(id);break
+  case 'bagUseMemo':openBag('assets','souvenir'+id);break
+  case 'doSleep':turnIn(id,u==='eat');break
+  default:return false
+ }
+ return true
+}
+
+function mealPause(p,plan){
+ const {available,used,missing}=plan
+ show(icon('rice')+'等消息前先看看背包','<div id="waitFood">'+line(postLabel(p),folioTime(p.at))+'</div>'+
+  lifeCard(line('当前饱腹',s.satiety+' / 100')+line('可自动吃的主食',available+' 份')+
+   '<p>预计吃掉 '+used+' 份主食。'+(missing?'还差约 '+missing+' 个饭团，途中可能提前停下。':'现有主食预计够用。')+'</p>')+
+  '<small>只使用已有食物，不会自动花钱。遇到股价提醒、人生际遇或状态过低，快进会提前停下。</small>'+
+  (missing?btn('shop',icon('cart')+'去补货','primary'):'')+
+  (used&&!bagState().auto?btn('untilPost:eat','仅这次自动加餐并快进',missing?'btn':'primary'):'')+
+  btn('untilPost:go','按原设置继续快进')+btn('folio','回到手记','link'))
+}
+function matchButton(){
+ const m=folio().match
+ return m?postRow('guestResult','book',here(m.who).name+'的纸条',stocks[m.id].name+' 对 '+stocks[m.against].name,
+  m.result?(m.seen?'回看':'揭晓了'):'等收盘',m.result&&!m.seen?'newPost':''):''
+}
+function guestChoice(g){
+ const day=raceDay(),m=folio().match
+ if(m&&(!m.seen||m.day===day))return matchButton()
+ if(!day||!g.lead)return ''
+ return lifeCard('<p>'+dateStr(day)+' 收盘，'+stocks[g.lead.id].name+' 当天涨幅会超过'+stocks[g.focus?.id||0].name+'吗？</p>'+
+  '<small>在纸条上留个判断，猜中增加交情。不会下单。</small>'+
+  lifePair(btn('guestGuess:1','会超过'),btn('guestGuess:0','不会超过')))
+}
+function guestResult(){
+ const m=folio().match
+ if(!m)return showFolio()
+ const x=stocks[m.id].name,y=stocks[m.against].name,r=m.result
+ if(r){m.seen=true;updateExtras();save()}
+ const label=!r?'收盘见分晓':r.left==null||r.right==null?'行情不足，本次作罢':m.win?'你说中了！交情 +1':'没猜中，下回再比。'
+ show(icon('book')+here(m.who).name+'的纸条','<div id="guestMatch">'+speaker(m.who,label)+'</div>'+
+  lifeCard(line(dateStr(m.day)+' 收盘',m.choice?'我猜会超过':'我猜不会超过')+
+  [x,y].map((name,i)=>line(name,r?.[i?'right':'left']==null?'—':colorNum(i?r.right:r.left,'%'))).join(''))+
+  (r?'':nextPostButton())+stockTools(m.id)+btn('folio','全部手记'))
+ portraits()
+}
+
+;
 function large(id){
  const item=chartItem(id)
  show(item.name+(item.simulated?' · 模拟行情':'')+' · <span id="largeDate">'+dateStr(period===-1?date():calendar[s.day])+'</span>',`<div id="liveDetail">${indexDetail(item)}</div><div class="tools"><div>${periods()}</div><span id="bigMa"></span></div><div class="graph" id="large" data-stock="${id}"><canvas></canvas><div hidden class="tooltip"></div></div><small><b class="gold" id="detailTime">${phase()} ${clockLabel()}</b> · ${period===-1?'蓝线为现价，金线为均价':'不复权 K 线'} · 下方为成交量 · 滑动查看详情</small>`,true)
@@ -11550,7 +12304,7 @@ function reset(firstGame=false){
  }
 }
 function help(){
- show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在股友小镇的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>在家摆好交易电脑，或使用爱疯duo手机即可交易。从滨江路去金融街可开车上高架，也可到码头乘船。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
+ show('玩法说明',`<h3>在上海活下去，顺便赚点钱。</h3><p>买入后打开信封里的「股东手记」，委托街坊查证、到街上见证人、拆包裹。在「隔夜选股」交给小林选条件，次早 09:00 收报告。即使清仓，已收到的来信和约定也一直保留。企业故事、线索和纪念品为虚构，猜测不会下单。</p><p>点顶部「沪上人生」，找街坊、约会、规划职业或存首付。点背包或按 B 吃饭、换装、玩玩具、用钥匙。每 20 分钟消耗 1 点饱腹，每 4 小时消耗 1 点心情，饿着还会额外掉心情。饱腹或心情到 0，本局结束。背包里的自动加餐只用已有食物。</p><p>点街上的公文包接单，点任务卡寻路，靠近金色目标按 E 或点绿色按钮。接单后可以边工作边看盘，完工才结薪。点「平行人生」随时对照别的选择，生成纪念海报。</p><p>点击店铺或人物自动走过去，手机可在街道拖动摇杆，也可以用方向键或 WASD 移动，Shift 跑步，E 互动，M 打开地图。走路、进店、接单时随行看盘持续更新，窄屏点行情条展开分时和 K 线。按 Q 或点手机可以换股。点左下角任务可以自动寻路。在股友小镇的地图里点「老王·擂台」，找老王聊聊就能挑战或继续 K 线擂台。先和爷叔聊聊，游戏里的“内部消息”都是虚构的，纸上对赌不会替你下单。</p><p>在家摆好交易电脑，或使用爱疯duo手机即可交易。从滨江路去金融街可开车上高架，也可到码头乘船。点「我的持仓」可以翻看成交回单。到驿站接急件赚跑腿费，点信封回复消息，完成委托解锁新奖励。</p><p>回家点「我的家」走动、买家具、布置房间。点击物品使用，靠近也能按 E 互动。街区点击车或右下角座驾图标，点地图切换街区，选目的地后到 P 位下车。小电驴能去滨江路，汽车能去滨江路和金融城。相册保存交房、提车和人生片段，消费回顾可关闭提醒。</p><p>点击股票名称选股，时钟以 48 倍速运行，现实 30 分钟过一天。交易日 09:30 至 11:30、13:00 至 15:00 可买卖，每 1.25 秒走一个模拟交易分钟。「连播」每秒走 10 个游戏分钟，收盘或触发价格提醒时恢复常速。交易日 15 点有收盘动画，点「今日盈亏」可翻最近 20 份账单。点股票市场上方的快进可直达午后、收盘或下次开盘。休市日可以打工和逛街。遇到人生选择时暂停，关闭页面后保留进度。</p><p>每天最多打两份工、午睡一次。点时钟旁的「提前睡觉」直接到次日早上 ${minuteText(wakeMinute)}，正常结算一天开支，周末也会逐日经过。买汽车解锁跑滴滴，小电驴提高送餐收入，上编程课可以接单。摸摸猫也能改善心情。点头像可以试穿套装、帽子和眼镜，购买后在「我的衣柜」免费换装。拍照会留下当天的穿搭。</p><p>当前房租每天 ${streetPrices().rent} 元，生活费每天 ${streetPrices().food} 元，价格随年代变化，周末也要付。现金为负会损害健康和心情，可卖股、卖房或打工偿还。长期心情低落、精力透支也会影响健康。</p><p>活到 2025 年底，或从设置里提前退休。饱腹、心情、健康任一归零，或净资产低于负两万元会提前结局。你也可以在设置里重新开局，选择「股海冒险」随机入市，或用「时光回溯」指定入市时间。</p>${btn('source','查看交易规则')+btn('close','开始打拼','primary')}`)
 }
 function source(){
  const simulated=stocks.filter(item=>item.simulated).length
@@ -11561,7 +12315,7 @@ function actions(act){
  if(['bag','jump','sleep','skipTime','goDate','buy','sell','reset','settings','restore'].includes(a)&&streaming){
   streaming=false;drawClock();syncStream()
  }
- if(bagAction(a,v)||lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
+ if(postAction(a,v,u)||bagAction(a,v)||lifestyleAction(a,v,u)||marketAction(a,v)||lifeAction(a,v,u))return
  if(a==='period'){
   period=id;$('periods').innerHTML=periods();chart();paintMonitor()
   if(modal.open&&$('large'))large(Number($('large').dataset.stock))
@@ -11697,7 +12451,7 @@ function actions(act){
   case 'target':$('alertTarget').value=(quote().price*(1+id/100)).toFixed(2);break
   case 'setAlert':addAlert();break
   case 'removeAlert':s.priceAlerts.splice(id,1);save();drawAlerts();drawSession();if(outdoors())syncPocket();break
-  case 'sleep':sleepNow();break
+  case 'sleep':bedtime();break
   case 'rest':result(rest(),'午觉睡醒了，精力 +'+(placed(3)?60:45));break
   case 'cat':{
    const msg=pet()

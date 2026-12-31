@@ -70,21 +70,24 @@ function eatFood(key,auto=false){
  say(item.desc);log('生活',line)
  return true
 }
-function autoSnack(){
- if(!bagState()?.auto||s.satiety>20||s.ended||s.event!==null)return false
+function autoMeals(){
+ return packedMeals().filter(k=>meals[k].fill>=25&&meals[k].m>=0)
+  .sort((a,b)=>meals[a].fill-meals[b].fill)
+}
+function autoSnack(once=false){
+ if(!bagState()||(!bagState().auto&&!once)||s.satiety>20||s.ended||s.event!==null)return false
  // A coffee is not a meal. Save mood-lowering instant noodles for manual use.
- const key=packedMeals().filter(k=>meals[k].fill>=25&&meals[k].m>=0)
-  .sort((a,b)=>meals[a].fill-meals[b].fill)[0]
+ const key=autoMeals()[0]
  return key?eatFood(key,true):false
 }
 // The clock visits each 20-minute boundary once, even across long skips.
-function needTick(minute){
+function needTick(minute,once=false){
  // Food may have arrived since the last tick, even at one point of satiety.
- if(s.satiety<=1)autoSnack()
+ if(s.satiety<=1)autoSnack(once)
  feed(-1)
  checkNeeds()
  if(s.ended)return
- autoSnack()
+ autoSnack(once)
  const moodCost=Number(minute%240===0)+Number(s.satiety<=20&&minute%60===0)
  if(moodCost)adjust(0,0,-moodCost)
 }
@@ -169,6 +172,10 @@ function bagItems(){
   const reason=toyProblem(k)
   add(k,'fun',toy.name,toy.pic,bagState().used[k]===date()?'用过':'每日',toy.desc,
    '心情 +'+toyBoost(k)+(toy.minutes?'　耗时 '+toy.minutes+' 分钟':'　不耗时'),reason||toy.action,!!reason&&reason!=='出门放风筝')
+ }
+ for(const r of Object.values(s.life.folio?.files||{}))if(r.opened){
+  const c=caseFor(r.id)
+  add('souvenir'+r.id,'assets',c[4],c[5],'珍藏',stocks[r.id].name+' · '+dateStr(r.opened)+' 收到','股东纪念品 · '+c[0],'回看故事')
  }
  for(const [key,g] of Object.entries(luxuryGoods)){
   if(stockCount(key)>0)add(key,'gifts',g.name,key,'×'+stockCount(key),g.desc,giftEffect(g),'赠送')
@@ -291,6 +298,7 @@ function paintBag(message=''){
 function bagUse(key){
  const items=bagItems(),item=items.find(o=>o.key===key)
  if(!item||item.blocked||s.ended||s.event!==null||bagPick!==key)return
+ if(key.startsWith('souvenir'))return fileView(+key.slice(8))
  if(item.group==='gifts')return pickRecipient(key)
  if(key==='duo')return openPocket()
  if(key==='home')return openFlat()

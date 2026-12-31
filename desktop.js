@@ -41,9 +41,9 @@ function computerView(app){
  let body=''
  if(desk){
   const programs=[['blocks','handheld','霓虹拼砖'],['snake','kite','贪吃蛇'],['news','book','世界新闻'],['forum','bars','股民论坛']]
-  if(home)programs.push(['trade','ingot','交易终端'])
+  if(home)programs.push(['trade','ingot','交易终端'],['scanner','laptop','隔夜选股'])
   body=(home?'':'<canvas id="venueArt" width="384" height="100"></canvas>')+
-   '<div class="pcScreen">'+programs.map(([id,pic,name])=>btn(id==='trade'?'deskTrade':'pc:'+id,icon(pic)+name,'pcApp')).join('')+'</div>'
+   '<div class="pcScreen">'+programs.map(([id,pic,name])=>btn(id==='trade'?'deskTrade':id==='scanner'?'scanner':'pc:'+id,icon(pic)+name,'pcApp')).join('')+'</div>'
  }else if(app==='news'){
   body='<h3>世界新闻 · 历史摘编</h3>'+desktopNews().map(([day,title,text])=>
    '<details class="lifeCard"><summary>'+dateStr(day)+'　'+title+'</summary><p>'+text+'</p></details>').join('')

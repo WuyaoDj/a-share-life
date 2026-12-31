@@ -100,11 +100,13 @@ const gameBoot=(()=>{
   const ids=new Set([state.stock,j?.duel?.id,j?.town?.hint?.id,l?.first?.id,
    ...Object.keys(state.book||{}).map(Number),...(state.priceAlerts||[]).map(a=>a.id),
    ...Object.values(l?.friends||{}).map(a=>a.stock),
+   ...(l?.folio?.queue||[]).map(p=>p.id),l?.folio?.match?.against,
    ...(j?.records||[]).filter(a=>a.sell&&a.net!=null).map(a=>a.id),
    ...(state.slips||[]).filter(a=>a.value==null).flatMap(a=>a.lots.map(v=>v.id))])
+  const needsMarket=l?.folio?.scan||l?.folio?.queue?.some(p=>p.kind==='reply'&&l.folio.files[p.id]?.agent===1)
   return WEB_PACKS.map((_,i)=>i).filter(i=>{
    const [,from,n]=WEB_PACKS[i]
-   return !completed.has(i)&&[...ids].some(id=>id>=from&&id<from+n)
+   return !completed.has(i)&&(needsMarket||[...ids].some(id=>id>=from&&id<from+n))
   })
  }
  let background=false,problem=false

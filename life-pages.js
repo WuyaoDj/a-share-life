@@ -60,7 +60,7 @@ function chapters(){
  ]
  const grid=options.map(([act,id,name,sub])=>btn(act,icon(id)+'<span>'+name+'<small>'+sub+'</small></span>','chapter')).join('')
  lifeShow(lifeIcon('book','沪上人生'),skyBanner(dateStr(date())+' · '+age()+' 岁 · '+lifeTitle())+
-  (F.appointment?appointmentBar():'')+
+  folioButton()+(F.appointment?appointmentBar():'')+
   '<div class="chapterGrid">'+grid+'</div>'+
   btn('mind',line('心态 '+l.mind+' · '+mindName(),'心路历程 ›')+lifeBar(l.mind,l.mind<36?'#80bcfa':'#78e0bb'),'lifeCard')+
   (l.goal?goalBar():'')+

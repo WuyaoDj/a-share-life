@@ -149,7 +149,7 @@ function holdingsSnapshot(){
 }
 function holdingsBoard(board,keep){
  const {rows,value,profit}=holdingsSnapshot()
- const links=()=>`<div class="holdingLinks">${btn('tickets',icon('book')+'成交回单','link')}${btn('closings',icon('bell')+'收盘账单','link')}</div>`
+ const links=()=>`<div class="holdingLinks">${btn('folio',icon('mail')+'股东手记','link')}${btn('tickets',icon('book')+'成交回单','link')}${btn('closings',icon('bell')+'收盘账单','link')}</div>`
  if(!rows.length){
   if(!keep||!$('noPositions'))board.innerHTML=`<div id="noPositions">${icon('case')}<b>还没有持仓</b>
    <small>买入股票后，在这里跟踪持仓盈亏。</small>${btn('stocks','去选股','primary')}</div>`+links()

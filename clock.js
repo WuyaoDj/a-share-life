@@ -17,8 +17,9 @@ function drawClock(){
 }
 
 // One path for natural time, fast-forward and early bed. Stop for decisions.
-function elapseGame(amount,protect=false){
- const start=date(),alerts=streaming?(s.priceAlerts||[]).filter(a=>!a.hit):[]
+function elapseGame(amount,protect=false,stopAtAlert=false,once=false){
+ if(once)autoSnack(true)
+ const start=date(),alerts=(streaming||stopAtAlert)?(s.priceAlerts||[]).filter(a=>!a.hit):[]
  while(amount>0&&!s.ended&&s.event===null){
   if((protect||streaming)&&danger()){streaming=false;break}
   const now=s.clockMs||0
@@ -27,21 +28,24 @@ function elapseGame(amount,protect=false){
    const m=minuteOfDay()
    stop=closeAt*minuteMs
    // Holdings can hit a new peak or a game ending even during a skip.
-   if(Object.keys(s.book).length||streaming)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
+   if(Object.keys(s.book).length||streaming||alerts.length)stop=minuteMs*(m<openAt?openAt:m>=breakAt&&m<resumeAt?resumeAt:m+1)
   }
   // Split at meal boundaries, independently of trading hours and frame rate.
   const nextMeal=(Math.floor(now/(20*minuteMs))+1)*20*minuteMs
   if(bagState())stop=Math.min(stop,nextMeal)
+  const post=s.life?.folio?.queue[0]
+  if(post)stop=Math.min(stop,Math.max(now,(post.at-dayNumber()*1440)*minuteMs))
   const step=Math.min(amount,stop-now)
   markTo(now+step)
-  if(bagState()&&!s.ended&&now+step===nextMeal)needTick(nextMeal/minuteMs)
+  if(bagState()&&!s.ended&&now+step===nextMeal)needTick(nextMeal/minuteMs,once)
   amount-=step
   if(s.clockMs>=dayMs&&!s.ended){
    advance(1,false,true)
    // No next date exists on the final historical session. Keep its closing valuation.
    if(s.clockMs>=dayMs)s.clockMs=s.ended?dayMs-1:0
   }
-  if(streaming&&(alerts.some(a=>a.hit)||!streamAllowed())){
+  const delivered=post&&deliverPosts()
+  if(((streaming||stopAtAlert)&&alerts.some(a=>a.hit))||(streaming&&(delivered||!streamAllowed()))){
    streaming=false
    break
   }
@@ -56,40 +60,40 @@ function tickClock(elapsed){
  // delayed frame so a backgrounded browser cannot race through a session.
  return elapseGame(Math.min(1500,elapsed)*streamRate)
 }
-function sleepUntilMorning(){
+function sleepUntilMorning(once=false){
  if(s.ended||s.event!==null)return false
  streaming=false
- elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs,true)
+ elapseGame(dayMs-(s.clockMs||0)+wakeMinute*minuteMs,true,false,once)
  return true
 }
 
-function sleepNow(){
+function sleepNow(once=false){
  const button=$('sleep')
  if(button.disabled||modal.open)return
  const wasReady=s.reviewReady,energy=s.energy,expenses=s.expenses
- if(!sleepUntilMorning())return
+ if(!sleepUntilMorning(once))return
  resetMove()
  button.disabled=true
  setTimeout(()=>{button.disabled=false},1500)
  showNewDay(wasReady)
  if(modal.open||needsStop())return
- const notice=document.createElement('div')
- notice.className='daybreak'
- notice.setAttribute('role','status')
- notice.innerHTML=`${icon('moon')}<b>${dateStr(date())}　${clockLabel()}</b>
-  <span>${marketClosed()?'今日休市':minuteText(openAt)+' 开盘'}　${s.energy===energy?'精力已满':'精力 +'+(s.energy-energy)}　开支 ¥${fmt(s.expenses-expenses,0)}</span>`
- document.body.append(notice)
- setTimeout(()=>notice.remove(),1750)
+ morningView({energy:s.energy-energy,spent:round2(s.expenses-expenses)})
 }
 
 function updateClock(elapsed){
  if(s.ended||s.event!==null){streaming=false;return drawClock()}
  const wasReady=s.reviewReady,before=phase(),index=minuteIndex(minuteOfDay())
  const seatActive=modal.open&&$('netTime'),startedAt=seatActive&&dayNumber()*dayMs+s.clockMs
+ const deliveries=folio().queue.length
  const playing=streaming,oldNeeds=needsSignature(),beforeLow=Math.min(s.satiety,s.mood),newDay=tickClock(elapsed)
  if(seatActive&&!s.ended&&s.event===null)updateSeat(dayNumber()*dayMs+s.clockMs-startedAt)
  if(modal.open&&$('pcClock'))$('pcClock').textContent=clockLabel()
  if(oldNeeds!==needsSignature())refreshNeeds(beforeLow)
+ if(deliveries!==folio().queue.length&&!s.ended){
+  updateExtras();save()
+  refreshPostPage()
+  if(!modal.open)toast('新消息 · '+folioUnread()+' 份股东来信，点信封查看')
+ }
  if(playing!==streaming||(beforeLow<=15)!==danger())syncStream()
  drawClock()
  const current=phase(),changed=before!==current

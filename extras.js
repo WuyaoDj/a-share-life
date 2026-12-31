@@ -5,9 +5,11 @@ function updateExtras(){
  const j=journey(),count=letters.filter(l=>{
   const item=j.mail[l.key]
   return item&&!item.done&&(!item.read||mailReady(l))
- }).length
+ }).length+folioUnread()
  $('unread').hidden=!count
  $('unread').textContent=count
+ $('pending').hidden=!count;$('pending').textContent=count
+ paintFolioBar()
  $('collection').textContent=wardrobe.filter(w=>w[2](j)).length+'/'+wardrobe.length
  document.body.classList.toggle('rain',interior()==='rain')
 }
@@ -45,7 +47,7 @@ function mail(){
  const j=journey(),active=letters.filter(l=>j.mail[l.key])
  const priority=l=>j.mail[l.key].done?0:mailReady(l)?3:j.mail[l.key].read?1:2
  active.sort((a,b)=>priority(b)-priority(a)||j.mail[b.key].at-j.mail[a.key].at)
- show(icon('mail')+'收件箱',line('上海 · '+dateStr(date()),'已回复 '+active.filter(l=>j.mail[l.key].done).length+' / '+letters.length)+active.map(l=>{
+ show(icon('mail')+'收件箱',postShelf()+line('上海 · '+dateStr(date()),'已回复 '+active.filter(l=>j.mail[l.key].done).length+' / '+letters.length)+active.map(l=>{
   const item=j.mail[l.key]
   const tag=item.done?'已回复':mailReady(l)?'可回复':!item.read?'新消息':Math.min(l.target,l.progress(j))+'/'+l.target
   return btn('letter:'+l.key,icon(l.ico)+'<span>'+l.from+'<small>'+l.subject+'</small></span><b>'+tag+'</b>','row chat '+(item.done?'read':''))

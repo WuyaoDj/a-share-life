@@ -1,11 +1,106 @@
 // Node-only regression checks for the same clock, accounts and save format used in the UI.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js','backpack.js','luxury.js','outings.js','night.js','desktop.js']
+const files=['assets/stocks.js','assets/market.js','assets/indices.js','engine.js','intraday.js','living.js','lifestyle.js','market-board.js','journey.js','clock.js','city.js','story.js','chronicle.js','residents.js','gazette.js','life-art.js','tailor.js','citizens.js','workbench.js','neighborhood.js','hearth.js','life-pages.js','pocket.js','settlement.js','shifts.js','backpack.js','luxury.js','outings.js','night.js','desktop.js','shareholders.js']
 const code=files.map(name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')).join('\n')
 Function('assert',code+'\nfunction local(){return journey().town??={bond:{}}}\n('+regression.toString()+')(assert)')(assert)
 function regression(assert){
  function init(day=20150612,fund=500000){
   s=newLife(day,fund);s.atHall=true;beginSession(true);startChronicle();check()
+ }
+ // A full portfolio is deterministic without changing the financial RNG. Re-entering
+ // a position, even in a different order after reload, cannot swap letters or prizes.
+ for(const reverse of [false,true]){
+  init()
+  const seed=s.seed,ids=stocks.slice(1).map((_,i)=>i+1)
+  if(reverse)ids.reverse()
+  for(const id of ids)openFile(id,true)
+  for(const [,group] of industries){
+   const titles=group.map(id=>caseFor(id)[0])
+   assert.equal(new Set(titles).size,group.length)
+  }
+  const saved=ids.map(id=>caseFor(id))
+  assert.equal(new Set(saved.map(c=>c[0])).size,Object.keys(interpretations).length)
+  for(const c of saved){
+   const guesses=interpretations[c[0]]
+   assert.ok(here(c[6])&&guesses.length===3&&guesses[guesses[2]])
+  }
+  assert.equal(seed,s.seed)
+  s=JSON.parse(JSON.stringify(s));startChronicle(true)
+  assert.deepEqual(ids.map(id=>caseFor(openFile(id).id)),saved)
+ }
+ // A Friday purchase, a daytime reply, simultaneous Saturday deliveries and Monday scoring.
+ {
+  init()
+  for(let id=1;id<stocks.length;id++){
+   const c=caseFor(id)
+   assert.ok(c&&here(c[6])&&interpretations[c[0]]?.length===3)
+  }
+  assert.equal(trade(100,false),undefined)
+  assert.equal(folioUnread(),1)
+  const seed=s.seed
+  assert.ok(commission(1,1))
+  assert.ok(!commission(1,2))
+  assert.equal(trade(100,false),undefined)
+  assert.equal(Object.keys(folio().files).length,1)
+  assert.ok(!startScan([1,2]))
+  assert.ok(startScan([2]))
+  assert.ok(!startScan([0]))
+  elapseGame(119*minuteMs)
+  assert.ok(!folio().files[1].reply)
+  s=JSON.parse(JSON.stringify(s));startChronicle(true)
+  elapseGame(minuteMs)
+  const f=folio(),r=f.files[1]
+  assert.match(r.reply,/2015.06.11/)
+  assert.equal(r.witness,'zhou')
+  assert.ok(!meetWitness(1,0))
+  const witness=here(r.witness)
+  Object.assign(local(),{zone:0,outside:true,x:witness.x,y:witness.y})
+  assert.ok(meetWitness(1,0)&&r.solved)
+  assert.ok(!meetWitness(1,0)&&!unbox(1))
+  assert.ok(recordCall(1,true)&&!recordCall(1,false))
+  assert.equal(r.call.day,20150615)
+  assert.equal(f.queue.length,3)
+  assert.equal(f.queue[0].at,f.queue[1].at)
+  assert.equal(s.seed,seed)
+  assert.equal(mealPlan(nextBreakfast()).used,1)
+  sleepUntilMorning(true)
+  assert.equal(date(),20150613);assert.equal(clockLabel(),'09:00')
+  assert.ok(!bagState().auto&&r.parcel)
+  assert.equal(f.scans[0].asOf,20150612)
+  assert.ok(f.scans[0].hits.length&&f.scans[0].hits.every(x=>x.change>observeStock(0,20150612).change))
+  assert.ok(unbox(1)&&!unbox(1))
+  assert.equal(stockCount('souvenir1'),1)
+  assert.equal(bagItems().filter(o=>o.key==='souvenir1').length,1)
+  assert.ok(receiveGuest()&&!receiveGuest())
+  assert.equal(f.guest.asOf,20150612)
+  assert.ok(followGuest(true)&&!followGuest(false))
+  assert.ok(mealPlan(f.queue[0].at).missing>0)
+  storeItem('rice',8)
+  elapseGame((f.queue[0].at-folioNow()-1)*minuteMs,true,true,true)
+  assert.equal(date(),20150615);assert.equal(clockLabel(),'14:59')
+  assert.ok(!r.call.result&&!f.match.result)
+  local().outside=false
+  assert.equal(trade(200,true),undefined)
+  elapseGame(minuteMs)
+  assert.ok(r.call.result&&f.match.result)
+  assert.equal(r.call.result.move,round2(quote(1).change))
+  assert.ok(!f.queue.length&&!bagState().auto)
+  assert.equal(stockCount('souvenir1'),1)
+  assert.equal(openFile(1),r)
+  init()
+  trade(100,false);delete s.life.folio;startChronicle(true)
+  assert.equal(folio().files[1].since,null)
+  assert.ok(commission(1,2))
+  s.priceAlerts=[{id:1,target:1,up:true}]
+  elapseGame(150*minuteMs,true,true)
+  assert.equal(clockLabel(),'09:31')
+  sleepUntilMorning(true)
+  assert.ok(folio().files[1].reply)
+  assert.equal(folio().files[1].witness,'zhou')
+  roomState().owned[7]={x:12}
+  assert.equal(scanLimit(),5)
+  assert.ok(startScan([0,1,2]))
+  console.log('Shareholder letters, visits, forecast cutoffs, weekend scan, guest challenge, fast-forward and legacy saves passed.')
  }
  init()
  const mall=here('mall')
