@@ -427,8 +427,7 @@ function streetSnapshot(p,f,t){
  if(!img.ready)loadStreet(f.zone)
  const x=Math.max(0,Math.min(worldWidth-648,f.x-324)),y=Math.max(0,Math.min(worldHeight-364,f.y-253))
  p.save();p.scale(384/648,216/364);p.translate(-x,-y)
- if(img.ready)p.drawImage(img,0,0,worldWidth,worldHeight)
- else simpleStreet(p,f.zone)
+ drawStreetBase(p,f.zone)
  if(f.board)exchangeBoard(p,f.board)
  p.fillStyle='#2c183e66';p.beginPath();p.ellipse(f.x,f.y-2,22,6,0,0,2*Math.PI);p.fill()
  if(f.kite){

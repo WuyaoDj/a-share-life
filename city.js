@@ -32,16 +32,16 @@ const districts=[
   name:'滨江路',icon:'smile',intro:'洋楼区 · 江畔花园与码头',exits:{"0":[40,1030],"2":[1050,100],"3":[2660,1030]},
   avenue:1030,
   branches:[[[1370,1030],[1370,1580],[760,1580]],[[1370,1410],[2020,1410]],
-   [[2040,1030],[2040,670],[1580,670]]],
-  walks:[[[2040,670],[2350,670],[2350,390]],[[2020,1470],[2330,1470]],[[320,1030],[320,1580],[760,1580]]],
+   [[2040,1030],[2040,850],[1580,850]]],
+  walks:[[[2040,850],[2350,850],[2350,770]],[[2020,1470],[2330,1470]],[[320,1030],[320,1580],[760,1580]]],
   bridge:[[1050,1030],[1050,-50]],
   places:[
-   ['ferry','轮渡码头',800,1490,350,330,770,1580,0,'pin'],
-   ['diner','江畔小馆',380,690,500,500,440,1030,1,'bento'],
-   ['photoShop','照相馆',1700,520,440,460,1580,670,2,'face'],
+   ['ferry','轮渡码头',400,730,350,330,400,1030,0,'pin'],
+   ['diner','江畔小馆',760,1500,500,350,760,1580,1,'bento'],
+   ['photoShop','照相馆',1700,740,440,340,1580,850,2,'face'],
    ['fishing','亲水平台',2330,1460,410,110,2020,1410,-1,'smile']
   ],
-  people:[['captain','顾船长','轮渡船长',920,1490,'#2a6da0','#ddd9d5']]
+  people:[['captain','顾船长','轮渡船长',540,760,'#2a6da0','#ddd9d5']]
  },
  {
   name:'金融街',icon:'tower',intro:'证券交易所 · 跨江高架与轮渡',exits:{1:[1420,1760]},
@@ -96,7 +96,7 @@ function lot(zone,[id,name,x,y,w,h,px,py,sprite,icon]){
 const tailorDoor=lot(0,['tailor','梧桐裁缝铺',2400,910,380,310,0,0,6,'shirt'])
 districts.forEach((d,zone)=>{
  d.places=d.places.map(o=>lot(zone,o))
- d.houses=zone===1?[lot(zone,['villa','',2350,390,360,360,0,0,3])]:[]
+ d.houses=zone===1?[lot(zone,['villa','',2350,770,360,360,0,0,3])]:[]
  d.doors=zone?d.places:[...d.places,tailorDoor]
  d.roads=[[[0,d.avenue],[worldWidth,d.avenue]],...d.branches]
  d.foot=d.walks.slice()
@@ -112,7 +112,7 @@ districts.forEach((d,zone)=>{
    door.host=id
    x=door.x;y=door.y
   }
-  return {id,name,role,x,y,base:x,color,hair,startAge,i,zone,venue}
+  return {id,name,role,x,y,color,hair,startAge,i,zone,venue}
  })
  d.people=d.residents.filter(o=>!o.venue)
  d.stops=[...d.people,...d.places]
@@ -149,20 +149,6 @@ function carDistance(point,stop=vehicleStop){
  const {x,y,half}=vehicleBounds(stop)
  return Math.hypot(Math.max(0,Math.abs(point.x-x)-half),point.y-y)
 }
-function sidewalkX(person,x,box){
- // Keep pedestrians and their nameplates clear of the parked car.
- if(person.y<box.top-8||person.y>box.y+132)return x
- const side=person.base<box.x?-1:1
- const gap=person.id==='wang'?62:48
- const edge=box.x+side*(box.half+gap)
- const safe=side>0?Math.max(x,edge):Math.min(x,edge)
- if(pass(safe,person.y,person.zone))return safe
- // A long car near a narrow alley may leave less room than a full nameplate.
- for(let offset=1;offset<gap;offset++){
-  if(pass(safe-side*offset,person.y,person.zone))return safe-side*offset
- }
- return x
-}
 function besideVehicle(stop,from){
  const {x,y,half}=vehicleBounds(stop)
  const zone=stop.zone,margin=Math.ceil(35*streetDepth(y))
@@ -194,7 +180,16 @@ function pass(x,y,zone=zoneId(),motor=false){
  if(x<30||x>worldWidth-30||y<30||y>worldHeight-30)return false
  return !!roadGrid(zone,motor)[Math.round(y/10)*gridWidth+Math.round(x/10)]
 }
-function inBuilding(o,x,y){return x>=o.x1&&x<=o.x2&&y>=o.y1&&y<=o.y2}
+function inBuilding(o,x,y){
+ // The gangways and boat select the terminal without extending the walkable area.
+ const dx=x-o.x
+ if(o.id==='ferry'){
+  if(Math.abs(dx)<=104&&y>=210&&y<=o.y1)return true
+  if(dx>=116&&dx<=313&&y>=196&&y<=303)return true
+ }
+ if(o.id==='pier'&&Math.abs(dx)<=100&&y>=1610&&y<=1780)return true
+ return x>=o.x1&&x<=o.x2&&y>=o.y1&&y<=o.y2
+}
 function nearestBay(o){
  return districts[o.zone].places.reduce((a,b)=>distance(o,bay(a))<=distance(o,bay(b))?a:b)
 }
@@ -218,17 +213,35 @@ function connection(zone,to){
 }
 const walkLink=(from,to)=>from!==to&&from!==2&&to!==2
 function migrateStreet(town){
- if(town.layout===5)return
+ if(town.layout===6)return
+ if(town.layout===5){
+  town.layout=6
+  if(town.zone!==1)return
+  const v=s.life?.duty?.vehicle
+  if(v){
+   const stop=districts[1].places[v.at]||nearestBay({...v,zone:1})
+   Object.assign(v,bay(stop),{path:[],at:districts[1].places.indexOf(stop),crossing:false,bridge:0,speed:0})
+   Object.assign(town,bay(stop))
+  }else{
+   const old=[[800,1490,'ferry'],[380,690,'diner'],[1700,520,'photoShop']]
+   const match=old.find(([x,y])=>Math.hypot(town.x-x,town.y-y)<110)
+   if(match||!pass(town.x,town.y,1)){
+    const {x,y}=match?here(match[2]):nearestBay(town)
+    Object.assign(town,{x,y})
+   }
+  }
+  return
+ }
  // The two discontinued stops now share the landing. Keep the other parking indices.
  if((town.parkZone??town.zone)===2&&town.parking===5)town.parking=3
- if(town.layout===4&&town.zone!==2){town.layout=5;return}
+ if(town.layout===4&&town.zone!==2){town.layout=5;return migrateStreet(town)}
  const zone=town.zone||0,d=districts[zone],place=town.parkZone==null&&d.places[town.parking]||d.places[0]
  const v=s.life?.duty?.vehicle
  if(v){
   Object.assign(v,bay(place),{zone,path:[],crossing:false,bridge:0,at:d.places.indexOf(place)})
   Object.assign(town,bay(place))
  }else Object.assign(town,{x:place.x,y:place.y})
- town.layout=5
+ town.layout=6
 }
 const gridWidth=worldWidth/10+1,gridHeight=worldHeight/10+1
 function roadGrid(zone,motor){

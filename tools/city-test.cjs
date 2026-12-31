@@ -127,12 +127,6 @@ function verify(){
   for(const car of carOrder){
    s.car=car
    const box=vehicleBounds(stop),exit=besideVehicle(stop),name=place.id+' / car '+car
-   for(const person of districts[place.zone].people){
-    for(const delta of [-36,0,36]){
-     const x=sidewalkX(person,person.base+delta,box)
-     assert.ok(pass(x,person.y,person.zone),name+' sidewalk '+person.id)
-    }
-   }
    assert.ok(box.left>=0&&box.right<=worldWidth,name)
    assert.ok(exit&&pass(exit.x,exit.y,stop.zone),name)
    assert.ok(carDistance(exit,stop)>=32&&carDistance(exit,stop)<65,name)

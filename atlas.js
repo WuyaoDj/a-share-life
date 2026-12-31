@@ -16,8 +16,7 @@ function mapTrail(p,start,points,t,z=1){
  p.restore()
 }
 function atlasBase(p,zone,t,mini=false){
- if(streetArt[zone].ready)p.drawImage(streetArt[zone],0,0,worldWidth,worldHeight)
- else simpleStreet(p,zone)
+ drawStreetBase(p,zone)
  if(!zone)exchangeBoard(p)
  if(!mini)drawExits(p,zone)
  if(mini)return
